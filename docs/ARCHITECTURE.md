@@ -262,3 +262,18 @@ is the only credential; whoever has it can read and write that space. Optional: 
 `npx wrangler@4 pages dev dist --port 8788` and `POST http://localhost:8788/api/sync`. Done once on 2026-11-29 (unknown code, create,
 duplicate create, push, pull, foreign origin 403, GET 405, erase) with the expected answers. Do not pass `--d1=DB` to `pages dev`: it
 uses a different local database than `d1 execute`, and the function then fails with "no such table".
+
+## Polish (Phase 4C)
+
+- **Automatic day / night** (`core/dayNight.ts`, `settings.autoDayNight`, default off, not synced): day is 06:00-17:59 local, night the
+  rest. `settings.startDayNight()` (called in `main.ts`) sets the scene from the clock and plans the next switch with one `setTimeout`
+  to the next 06:00 / 18:00, re-checking when the tab becomes visible. Any explicit choice (dock button, preset, mix link) sets the
+  time of day by hand and therefore turns automatic mode off. Saved as an additive field of `lofi.settings` (still version 3).
+- **First-run hints** (`lib/ui/coach.svelte.ts`, `CoachMarks.svelte`, lazy): three cards (mixer, focus, day / night), each pointing at its
+  dock button (`data-coach` attribute, outline via `.coach-target`), placed above the button in portrait and to its right in
+  landscape. Shown once (`lofi.coach = 1`); Skip, Esc or opening any panel ends them; Settings can show them again. The e2e helper marks
+  them as seen unless a test asks for them (`start(page, { coach: true })`), so they never cover the dock in other tests.
+- **Packaging:** `__APP_VERSION__` (from `package.json`, now 0.4.0) and `__BUILD_DATE__` are injected by Vite (`define`) and shown at
+  the bottom of Settings; Settings → Music and licences also lists the asset packs (`packs.ts`) with their licence text.
+- Not done in 4C: MatePad crops and panel proportions (they need the real CSS viewport from Settings → Device check; the stand-in
+  1100×733 stays), Kanban board, QR code for the sync link, a scene picker (there is only one scene).

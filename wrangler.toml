@@ -2,7 +2,7 @@
 # The D1 database id is a placeholder: create the database and paste its id here (docs/DEPLOY.md, written in Phase 5).
 name = "lofi-focus"
 pages_build_output_dir = "dist"
-compatibility_date = "2026-01-01"
+compatibility_date = "2025-11-01"
 
 [[d1_databases]]
 binding = "DB"

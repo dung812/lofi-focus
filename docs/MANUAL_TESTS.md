@@ -97,3 +97,14 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
 23. **Language and pomodoro settings** travel too (change the language on one device).
 24. **Secrecy.** The code is hidden until "Show code"; "Delete data on the server" empties the space (check on the other device
     that it reports that the code does not exist).
+
+## Phase 4C - Polish
+
+25. **First-run hints.** In a fresh browser profile (or Settings, "Xem lại gợi ý lần đầu") tap the start overlay: after a second three
+    cards appear one after another, each next to the right dock button, never covering it or going off screen. On the S24 (dock at the
+    bottom) and on the MatePad in both orientations. Are the texts clear? Do they come back after a reload (they must not)?
+26. **Automatic day / night.** Settings, switch on "Tự đổi ngày / đêm theo giờ máy": the scene follows the clock; leave the app open
+    across 18:00 (or 06:00) and check the scene crossfades by itself. Pressing the day / night button turns the mode off.
+27. **Version and sources.** The bottom of Settings shows the version and build date; Settings, Music and licences lists the three
+    asset packs.
+28. **MatePad.** Send the Settings, Device check result: the scene crops (`focus` points) and panel proportions are adjusted from it.

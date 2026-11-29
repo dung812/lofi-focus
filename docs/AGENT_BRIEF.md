@@ -6,7 +6,24 @@ to build next. **Update the "Current state" section at the end of every phase.**
 The full, ready-to-paste prompt for each phase is in `docs/prompts/` (`PHASE_2.md` is done; `PHASE_3.md` is next). The agent
 writes the next phase's prompt at the end of its phase.
 
-## Current state (end of Phase 4B - sync; 4C polish is next)
+## Current state (end of Phase 4 - Phase 5, deployment, is next)
+
+Phase 4 is **done** (4A presets / share links / offline pack, 4B sync, 4C polish). `pnpm verify` green (**230 unit tests**), `pnpm test:e2e` green (**417 Playwright tests passed**, 39 skipped by design), Lighthouse 100 / 100 / 100 / 91, initial JS about 73 KB gzip (budget 80). Next prompt: `docs/prompts/PHASE_5.md`
+(deploy on Cloudflare Pages + D1, mostly Dung's own steps in the dashboards, `docs/DEPLOY.md` to be written there).
+
+What 4C added (details in `docs/ARCHITECTURE.md`, "Polish (Phase 4C)"):
+
+- **Automatic day / night** (Settings, default off): follows the device clock (day 06:00-17:59); the dock button, a preset or a mix
+  link set it by hand and turn the automatic mode off. Pure logic in `core/dayNight.ts`.
+- **First-run hints**: three dismissible cards pointing at the dock buttons (mixer, focus, day / night), shown once, can be shown
+  again from Settings. They load lazily (about 1 KB gzip) and only until seen.
+- **Packaging**: app version (0.4.0) and build date at the bottom of Settings; the asset packs and their licences are listed under
+  Music and licences; README brought up to date; the production build is what every e2e test runs against, plus a test that the
+  manifest, service worker and icons are served and that loading the page produces no console error or 4xx response.
+- **Not done**: MatePad crops and panel proportions (need the real CSS viewport from Settings, Device check; the stand-in is
+  1100x733), Kanban board and QR code (not requested), a scene picker (there is only one scene).
+
+## Previous state (end of Phase 4B - sync)
 
 Stages **4A and 4B are done** and wait for Dung's review. `pnpm verify` green (**226 unit tests**), e2e green (see the final
 report for the count). Initial JS about **71.7 KB gzip** (budget 80). The sync code is a lazy chunk (about 3.5 KB gzip, only loaded

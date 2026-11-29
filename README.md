@@ -1,7 +1,8 @@
 # Lofi Focus
 
-Ứng dụng web (PWA) nhẹ, chạy local-first: cảnh lofi (video ngày/đêm/mưa), nhạc theo mood, bộ trộn 15 âm thanh nền
-(kéo âm mưa thì cảnh chuyển sang mưa), sau này có pomodoro, todo và thống kê, đồng bộ giữa PC, điện thoại và tablet.
+Ứng dụng web (PWA) nhẹ, chạy local-first: cảnh lofi (video ngày/đêm/mưa, có thể tự đổi theo giờ máy), nhạc theo mood, bộ trộn
+15 âm thanh nền (kéo âm mưa thì cảnh chuyển sang mưa), preset và liên kết chia sẻ mix, pomodoro, việc cần làm, thống kê,
+sao lưu, gói media dùng ngoại tuyến, và đồng bộ giữa PC, điện thoại và tablet bằng mã chia sẻ (không cần tài khoản).
 
 Stack: Svelte 5 + Vite + TypeScript. Mục tiêu thiết bị: PC (Chrome), Samsung S24 Ultra, HUAWEI MatePad 11.5 (tỉ lệ 3:2).
 
@@ -15,6 +16,10 @@ pnpm verify             # kiểm tra kiểu, lint, định dạng, unit test, bu
 pnpm exec playwright install chromium && pnpm test:e2e   # test giao diện 4 kích thước màn hình
 ```
 
+Đồng bộ cần một server nhỏ (Cloudflare Pages Function + D1) trong `functions/` và `worker/`; chưa deploy thì app vẫn dùng bình
+thường, màn Đồng bộ chỉ báo lỗi. Thử server thật ở máy mình (không cần tài khoản): xem cuối mục "Share-code sync" trong
+`docs/ARCHITECTURE.md`. Các bước đưa lên Cloudflare nằm ở Phase 5 (`docs/prompts/PHASE_5.md`, sau đó `docs/DEPLOY.md`).
+
 Trên điện thoại/tablet: mở **Cài đặt → Kiểm tra thiết bị** để xem kích thước khung nhìn thật, rồi gửi kết quả lại để chỉnh bố cục.
 
 ## Tài liệu
@@ -23,10 +28,11 @@ Trên điện thoại/tablet: mở **Cài đặt → Kiểm tra thiết bị** �
 - `docs/AGENT_BRIEF.md` — trạng thái hiện tại + việc của phase kế tiếp
 - `docs/ARCHITECTURE.md` — kiến trúc và quyết định kỹ thuật
 - `docs/PLAN.md` — kế hoạch 5 phase (`docs/PLAN_FULL.md` — bản đầy đủ)
-- `docs/prompts/` — prompt cho từng phase (PHASE_2 đã xong, PHASE_3 kế tiếp)
+- `docs/prompts/` — prompt cho từng phase (PHASE_2 đến PHASE_4 đã xong, PHASE_5 = deploy kế tiếp)
 - `docs/MANUAL_TESTS.md` — danh sách kiểm tra thủ công trên máy thật (âm thanh, màn hình khóa, nền…)
 
 ## Asset
 
 Video, nhạc và âm nền lấy từ lofi.co (pack `lofi-co-legacy`), chỉ dùng cá nhân. Đã tối ưu và commit trong `public/assets`.
+Phiên bản app và ngày dựng hiện ở cuối màn Cài đặt; nguồn asset liệt kê trong Cài đặt → Nhạc và giấy phép.
 Muốn tạo lại từ file gốc: `pnpm assets --src <thư mục assets gốc>` (cần ffmpeg).
