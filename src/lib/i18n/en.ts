@@ -86,6 +86,7 @@ export const en: Record<MessageKey, string> = {
   'focus.overlay.startNext': 'Start: {phase}',
   'focus.overlay.close': 'Close',
   'focus.chip.open': 'Open the focus timer',
+  'focus.widget': 'Focus timer',
   'focus.flip.open': 'Fullscreen clock',
   'focus.flip.close': 'Close fullscreen clock',
 

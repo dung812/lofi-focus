@@ -393,3 +393,18 @@ test('Todo: vùng chạm đủ lớn, không tràn ngang, panel không dịch kh
   expect(overflow).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
+
+test('Todo: cả 5 chế độ xem (Hôm nay … Lưu trữ) hiện đủ trong khung và bấm được', async ({ page }) => {
+  await start(page);
+  const dialog = await openTodo(page);
+  await page.waitForTimeout(600); // bottom sheet settled
+  const d = (await dialog.boundingBox())!;
+  for (const name of ['Hôm nay', 'Hằng ngày', 'Thời vụ', 'Backlog', 'Lưu trữ']) {
+    const chip = dialog.getByRole('button', { name, exact: true });
+    const b = (await chip.boundingBox())!;
+    expect(b.x, `${name} left`).toBeGreaterThanOrEqual(d.x);
+    expect(b.x + b.width, `${name} right`).toBeLessThanOrEqual(d.x + d.width + 0.5);
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  }
+});

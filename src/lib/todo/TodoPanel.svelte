@@ -179,13 +179,13 @@
     color: var(--c-accent-ink);
     font-weight: 600;
   }
+  /* Chips wrap onto a second row instead of scrolling sideways (a clipped row hides the last views). */
   .views,
   .tagbar {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--s-2);
-    overflow-x: auto;
     padding-bottom: var(--s-2);
-    scrollbar-width: none;
   }
   .tools {
     display: flex;

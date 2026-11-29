@@ -99,3 +99,29 @@ test('manifest PWA hợp lệ và icon tải được', async ({ page, request }
   expect(m.icons.some((i: { purpose?: string }) => i.purpose === 'maskable')).toBe(true);
   for (const icon of m.icons) expect((await request.get('/' + icon.src)).ok()).toBe(true);
 });
+
+test('dock nằm gọn trong màn hình: mọi nút nằm trong khung dock và trong viewport', async ({ page }) => {
+  await start(page);
+  await page.waitForTimeout(300);
+  const vp = page.viewportSize()!;
+  const nav = (await page.getByRole('navigation').boundingBox())!;
+  expect(nav.x).toBeGreaterThanOrEqual(0);
+  expect(nav.x + nav.width).toBeLessThanOrEqual(vp.width + 0.5);
+  expect(nav.y + nav.height).toBeLessThanOrEqual(vp.height + 0.5);
+  const boxes = await page
+    .getByRole('navigation')
+    .getByRole('button')
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  for (const b of boxes) {
+    expect(b.left).toBeGreaterThanOrEqual(nav.x - 0.5);
+    expect(b.right).toBeLessThanOrEqual(nav.x + nav.width + 0.5);
+    expect(b.top).toBeGreaterThanOrEqual(nav.y - 0.5);
+    expect(b.bottom).toBeLessThanOrEqual(nav.y + nav.height + 0.5);
+  }
+  // no caption is cut off ("Toàn màn hình" used to spill out of the dock on phones)
+  const clipped = await page
+    .getByRole('navigation')
+    .locator('.cap')
+    .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+  expect(clipped).toEqual([]);
+});

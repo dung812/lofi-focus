@@ -76,7 +76,8 @@
       <Icon icon={settings.timeOfDay === 'day' ? ISun : IMoon} />
       <span class="cap">{settings.timeOfDay === 'day' ? t('dock.day') : t('dock.night')}</span>
     </button>
-    {#if canFullscreen}
+    <!-- Not on phones: no room for a sixth item, and the installed app is already full-screen. -->
+    {#if canFullscreen && viewport.layout !== 'phone'}
       <button
         type="button"
         class="btn"
@@ -137,6 +138,9 @@
     font-size: 0.68rem;
     line-height: 1;
     white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* Immersive mode (focus running, no input for a few seconds): the dock fades out, any input brings it back. */
@@ -155,11 +159,16 @@
     transform: translateX(-50%);
     flex-direction: row;
     justify-content: space-between;
-    width: min(calc(100% - var(--s-4) * 2), 520px);
+    width: min(calc(100% - var(--s-4) * 2), 640px);
   }
+  /* The two groups dissolve: every button shares the width equally, so the dock can never be wider than the screen. */
   .dock[data-mode='bottom'] .group {
-    flex: 1;
-    justify-content: space-around;
+    display: contents;
+  }
+  .dock[data-mode='bottom'] .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 2px;
   }
   /* Dọc bên trái */
   .dock[data-mode='side'] {

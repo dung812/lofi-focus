@@ -5,6 +5,7 @@
   import StartOverlay from './lib/ui/StartOverlay.svelte';
   import UpdateToast from './lib/ui/UpdateToast.svelte';
   import FocusChip from './lib/focus/FocusChip.svelte';
+  import TimerWidget from './lib/focus/TimerWidget.svelte';
   import FlipClock from './lib/focus/FlipClock.svelte';
   import PhaseOverlay from './lib/focus/PhaseOverlay.svelte';
   import UndoToast from './lib/todo/UndoToast.svelte';
@@ -17,6 +18,7 @@
 {#if started}
   <Dock />
   <FocusChip />
+  <TimerWidget />
   <PanelHost />
   <UndoToast />
   <PhaseOverlay />

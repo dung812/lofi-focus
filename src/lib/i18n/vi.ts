@@ -84,6 +84,7 @@ export const vi = {
   'focus.overlay.startNext': 'Bắt đầu: {phase}',
   'focus.overlay.close': 'Đóng',
   'focus.chip.open': 'Mở đồng hồ tập trung',
+  'focus.widget': 'Đồng hồ tập trung',
   'focus.flip.open': 'Đồng hồ toàn màn hình',
   'focus.flip.close': 'Đóng đồng hồ toàn màn hình',
 

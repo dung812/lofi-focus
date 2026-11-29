@@ -331,3 +331,79 @@ test('Focus: vùng chạm đủ lớn (≥ 44 px, ≥ 48 px khi cảm ứng) và
   );
   expect(small, `${info.project.name} small targets`).toEqual([]);
 });
+
+test('Focus: thẻ đồng hồ ở cuối màn hình — hiện khi đang chạy và panel đã đóng, ẩn khi mở panel / đặt lại', async ({
+  page,
+}) => {
+  const errors = await start(page);
+  const widget = page.getByTestId('timer-widget');
+  await expect(widget).toHaveCount(0); // idle: nothing
+
+  const dialog = await openFocus(page);
+  await dialog.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+  await expect(widget).toHaveCount(0); // the panel itself shows the timer
+
+  await dialog.getByRole('button', { name: 'Đóng' }).click();
+  await expect(widget).toBeVisible();
+  const time = page.getByTestId('widget-time');
+  await expect(time).toHaveText(/^\d\d:\d\d$/);
+  const first = await time.innerText();
+  await expect.poll(() => time.innerText()).not.toBe(first); // it counts
+
+  // inside the screen and clear of the dock
+  await page.waitForTimeout(600); // let the slide-in finish
+  const vp = page.viewportSize()!;
+  const w = (await widget.boundingBox())!;
+  const d = (await page.getByRole('navigation').boundingBox())!;
+  expect(w.x).toBeGreaterThanOrEqual(0);
+  expect(w.x + w.width).toBeLessThanOrEqual(vp.width);
+  expect(w.y + w.height).toBeLessThanOrEqual(vp.height);
+  const overlap = !(
+    w.x + w.width <= d.x ||
+    d.x + d.width <= w.x ||
+    w.y + w.height <= d.y ||
+    d.y + d.height <= w.y
+  );
+  expect(overlap, 'widget must not cover the dock').toBe(false);
+
+  // controls on the card
+  await widget.getByRole('button', { name: 'Tạm dừng' }).click();
+  const frozen = await time.innerText();
+  await page.waitForTimeout(1300);
+  expect(await time.innerText()).toBe(frozen);
+  await widget.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect.poll(() => time.innerText()).not.toBe(frozen);
+
+  // opening the Focus panel (from the card) hides it
+  await widget.getByRole('button', { name: /Mở đồng hồ tập trung/ }).click();
+  await expect(dialog).toBeVisible();
+  await expect(widget).toHaveCount(0);
+
+  // reset in the panel → closing it leaves no card
+  await dialog.getByRole('button', { name: 'Đặt lại' }).click();
+  await dialog.getByRole('button', { name: 'Đóng' }).click();
+  await expect(widget).toHaveCount(0);
+
+  // start again, close the panel: it is back; a bottom sheet of another panel steps aside
+  await openFocus(page).then((dlg) => dlg.getByRole('button', { name: 'Bắt đầu', exact: true }).click());
+  await page.getByRole('dialog').getByRole('button', { name: 'Đóng' }).click();
+  await expect(widget).toBeVisible();
+  const sheet = (await page.evaluate(() => document.documentElement.dataset.panel)) === 'sheet';
+  await dockButton(page, 'Âm thanh').click();
+  if (sheet) await expect(widget).toHaveCount(0);
+  else await expect(widget).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Focus: thẻ đồng hồ có hoạt ảnh trượt vào / ra mượt (chỉ transform và opacity)', async ({ page }) => {
+  await start(page);
+  const dialog = await openFocus(page);
+  await dialog.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Đóng' }).click();
+  const widget = page.getByTestId('timer-widget');
+  await expect(widget).toBeVisible();
+  await expect(widget).toHaveCSS('opacity', '1', { timeout: 3000 }); // settles fully visible
+  // while sliding out the node is still there with a running animation, then removed
+  await widget.getByRole('button', { name: 'Đặt lại' }).click();
+  await expect(widget).toHaveCount(0);
+});

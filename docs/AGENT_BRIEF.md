@@ -40,6 +40,14 @@ What 3A added:
   `scrollIntoView` shifted the whole page): the body now leaves the off-screen part out of its box and `#app` is
   `overflow: clip`; `Segmented` buttons are now ≥ 44 / 48 px tall.
 
+**3A follow-up fixes (user review):** the Todo view chips now wrap instead of scrolling sideways (the last views were clipped);
+the bottom dock on phones no longer overflows (buttons share the width equally, no fullscreen button on phones, tablet-portrait
+dock up to 640 px, captions ellipsize); new `TimerWidget` — a compact card (time, progress bar, cycle dots, reset / pause /
+skip) that slides in at the bottom of the scene while a phase runs or is paused and the Focus panel is closed, sits above the
+dock in portrait, steps aside for another panel's bottom sheet, and slides out on reset / when the Focus panel opens
+(Svelte `fly` = transform + opacity only; no motion with Battery saver). Tests: dock fit, widget behaviour, all five Todo views
+visible. 248 e2e (245 run).
+
 Deviations from `PHASE_3.md` (on purpose): Dexie replaced by the small IndexedDB layer; tags are embedded in the task record
 (no `taskTags` store) because `core/transferLogic` already models them that way; Todo lives as a tab inside the Focus panel
 (the dock stays at 4 + 2 buttons).
