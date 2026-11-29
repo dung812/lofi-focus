@@ -139,6 +139,15 @@
     white-space: nowrap;
   }
 
+  /* Immersive mode (focus running, no input for a few seconds): the dock fades out, any input brings it back. */
+  .dock {
+    transition: opacity var(--dur-slow) var(--ease-out);
+  }
+  :global(:root[data-immersive='true']) .dock {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   /* Dưới cùng, canh giữa, tôn trọng vùng an toàn của tai thỏ/thanh điều hướng */
   .dock[data-mode='bottom'] {
     left: 50%;

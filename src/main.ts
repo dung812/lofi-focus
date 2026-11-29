@@ -7,10 +7,14 @@ import { viewport } from './lib/layout/viewport.svelte';
 import { pwa } from './lib/pwa/pwa.svelte';
 import { audio } from './lib/audio/audio.svelte';
 import { wakeLock } from './lib/pwa/wakeLock.svelte';
+import { today } from './lib/data/today.svelte';
+import { focus } from './lib/focus/focus.svelte';
 
 viewport.start(); // ghi data-layout/orient/panel/aspect vào <html> trước khi vẽ UI
 pwa.start();
 audio.init(); // restores the saved mix (and the rain state it implies); sound itself starts on the first tap
 wakeLock.start();
+today.start(); // keeps "today" (daily tasks, stats) correct across midnight
+focus.init(); // restores a running / saved timer and loads tasks and sessions
 
 mount(App, { target: document.getElementById('app')! });

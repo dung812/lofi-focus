@@ -244,6 +244,35 @@ export class AudioEngine {
     p.setValueAtTime(value, this.ctx.currentTime);
   }
 
+  // ---------------------------------------------------------------- chime
+
+  /** A short three-note bell for the end of a pomodoro phase. Follows the master volume; never throws. */
+  playChime(): void {
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || !master || this.disposed) return;
+    try {
+      this.resumeContext();
+      const start = ctx.currentTime + 0.03;
+      [659.25, 880, 1318.51].forEach((freq, i) => {
+        const at = start + i * 0.2;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.value = 0;
+        gain.gain.setTargetAtTime(0.3, at, 0.01); // soft attack
+        gain.gain.setTargetAtTime(0, at + 0.06, 0.28); // bell-like decay
+        osc.connect(gain).connect(master);
+        osc.start(at);
+        osc.stop(at + 1.6);
+        osc.onended = () => gain.disconnect();
+      });
+    } catch (err) {
+      console.warn('[audio] chime failed', err);
+    }
+  }
+
   // ---------------------------------------------------------------- ambience
 
   /** Sets one ambience's volume (percent). Decodes lazily the first time it is audible; 0 stops and later releases it. */

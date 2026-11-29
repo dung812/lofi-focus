@@ -4,6 +4,11 @@
   import PanelHost from './lib/layout/PanelHost.svelte';
   import StartOverlay from './lib/ui/StartOverlay.svelte';
   import UpdateToast from './lib/ui/UpdateToast.svelte';
+  import FocusChip from './lib/focus/FocusChip.svelte';
+  import FlipClock from './lib/focus/FlipClock.svelte';
+  import PhaseOverlay from './lib/focus/PhaseOverlay.svelte';
+  import UndoToast from './lib/todo/UndoToast.svelte';
+  import { focus } from './lib/focus/focus.svelte';
 
   let started = $state(false);
 </script>
@@ -11,7 +16,11 @@
 <SceneStage />
 {#if started}
   <Dock />
+  <FocusChip />
   <PanelHost />
+  <UndoToast />
+  <PhaseOverlay />
+  {#if focus.flipOpen}<FlipClock />{/if}
 {:else}
   <StartOverlay onstart={() => (started = true)} />
 {/if}

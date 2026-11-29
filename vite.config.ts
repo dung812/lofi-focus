@@ -43,8 +43,8 @@ export default defineConfig({
           'assets/scenes/**/*.webp',
           'assets/ui/**/*',
         ],
-        globIgnores: ['sw-media.js'],
-        importScripts: ['sw-media.js'],
+        globIgnores: ['sw-media.js', 'sw-notify.js'],
+        importScripts: ['sw-media.js', 'sw-notify.js'],
         clientsClaim: true, // first visit: the fresh service worker takes control at once, so media caches from the start
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,

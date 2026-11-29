@@ -145,6 +145,11 @@ class AudioState {
     });
   }
 
+  /** Plays the end-of-phase chime (no-op before the first tap). */
+  chime(): void {
+    this.engine?.playChime();
+  }
+
   // ---------------------------------------------------------------- music
 
   /** Display name: the source's own title when the track has one, else "<mood> <n>". */
