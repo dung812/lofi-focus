@@ -3,8 +3,15 @@
     value,
     options,
     label,
+    disabled = false,
     onchange,
-  }: { value: T; options: { value: T; label: string }[]; label: string; onchange: (v: T) => void } = $props();
+  }: {
+    value: T;
+    options: { value: T; label: string }[];
+    label: string;
+    disabled?: boolean;
+    onchange: (v: T) => void;
+  } = $props();
 </script>
 
 <div class="seg" role="radiogroup" aria-label={label}>
@@ -13,6 +20,7 @@
       type="button"
       role="radio"
       aria-checked={value === o.value}
+      {disabled}
       class:on={value === o.value}
       onclick={() => onchange(o.value)}
     >
@@ -32,7 +40,7 @@
     border: 1px solid var(--c-border);
   }
   button {
-    min-height: calc(var(--tap) - 8px);
+    min-height: var(--tap); /* the whole pill is a touch target */
     padding: 0 var(--s-4);
     border-radius: var(--r-pill);
     font-size: var(--fs-sm);

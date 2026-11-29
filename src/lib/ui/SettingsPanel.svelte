@@ -7,13 +7,14 @@
   import Toggle from './Toggle.svelte';
   import DeviceCheck from './DeviceCheck.svelte';
   import MusicCredits from './MusicCredits.svelte';
+  import ITimer from '~icons/lucide/timer';
   import IMusic from '~icons/lucide/music';
   import { t, i18n } from '../i18n/index.svelte';
   import { settings } from '../data/settings.svelte';
   import { pwa } from '../pwa/pwa.svelte';
   import { wakeLock } from '../pwa/wakeLock.svelte';
 
-  let view = $state<'main' | 'device' | 'credits'>('main');
+  let view = $state<'main' | 'device' | 'credits' | 'pomodoro'>('main');
 </script>
 
 {#if view === 'device'}
@@ -21,6 +22,13 @@
     <Icon icon={IBack} size={20} />{t('device.title')}
   </button>
   <DeviceCheck />
+{:else if view === 'pomodoro'}
+  <button type="button" class="back" onclick={() => (view = 'main')}>
+    <Icon icon={IBack} size={20} />{t('settings.pomodoro')}
+  </button>
+  {#await import('./PomodoroSettings.svelte') then { default: PomodoroSettings }}
+    <PomodoroSettings />
+  {/await}
 {:else if view === 'credits'}
   <button type="button" class="back" onclick={() => (view = 'main')}>
     <Icon icon={IBack} size={20} />{t('credits.title')}
@@ -65,6 +73,9 @@
         <Icon icon={IDownload} size={20} />{t('settings.install')}
       </button>
     {/if}
+    <button type="button" class="item" onclick={() => (view = 'pomodoro')}>
+      <Icon icon={ITimer} size={20} />{t('settings.pomodoro')}
+    </button>
     <button type="button" class="item" onclick={() => (view = 'credits')}>
       <Icon icon={IMusic} size={20} />{t('settings.credits')}
     </button>
