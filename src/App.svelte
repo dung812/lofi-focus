@@ -13,6 +13,7 @@
   import { focus } from './lib/focus/focus.svelte';
   import { sharedLinkPresent } from './lib/presets/link';
   import { syncLinkPresent } from './lib/sync/flag';
+  import { coach } from './lib/ui/coach.svelte';
 
   let started = $state(false);
 </script>
@@ -24,6 +25,12 @@
   <TimerWidget />
   <PanelHost />
   <UndoToast />
+  {#if coach.active}
+    <!-- first-run hints: loaded only until they have been seen -->
+    {#await import('./lib/ui/CoachMarks.svelte') then { default: CoachMarks }}
+      <CoachMarks />
+    {/await}
+  {/if}
   <PhaseOverlay />
   <FocusFlash />
   {#if focus.flipOpen}<FlipClock />{/if}

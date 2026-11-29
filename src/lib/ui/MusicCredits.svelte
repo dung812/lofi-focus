@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tracks } from '$content';
+  import { packs, tracks } from '$content';
   import { t } from '../i18n/index.svelte';
   import { audio } from '../audio/audio.svelte';
 
@@ -19,6 +19,17 @@
   {/each}
 </ul>
 <p class="hint">{t('credits.legacy')}</p>
+
+<h3>{t('credits.packs')}</h3>
+<ul data-testid="credits-packs">
+  {#each packs as p (p.id)}
+    <li data-pack={p.id}>
+      <span class="pname">{p.name}</span>
+      <span class="by">{p.enabled ? t('credits.pack.on') : t('credits.pack.off')}</span>
+      <span class="lic">{p.license}</span>
+    </li>
+  {/each}
+</ul>
 
 <style>
   .hint {
@@ -46,6 +57,16 @@
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+  h3 {
+    margin-top: var(--s-5);
+    font-size: var(--fs-sm);
+    color: var(--c-text-dim);
+    font-weight: 400;
+  }
+  .pname {
+    font-size: var(--fs-md);
+    font-weight: 600;
   }
   .by,
   .lic {

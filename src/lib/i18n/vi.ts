@@ -463,6 +463,23 @@ export const vi = {
   'sync.err.code_exists': 'mã đã tồn tại, hãy thử lại',
   'sync.err.rate_limited': 'gửi quá nhiều lần, hãy thử lại sau vài phút',
   'sync.err.quota': 'đã đầy dung lượng đồng bộ',
+
+  'settings.autoDayNight': 'Tự đổi ngày / đêm theo giờ máy',
+  'settings.autoDayNightHint':
+    'Ban ngày từ 6:00 đến 18:00, còn lại là ban đêm. Bấm nút ngày / đêm thì chế độ này tắt.',
+  'settings.coach': 'Xem lại gợi ý lần đầu',
+  'settings.version': 'Lofi Focus phiên bản {v} (bản dựng {date})',
+  'coach.region': 'Gợi ý sử dụng',
+  'coach.step': 'Gợi ý {n}/{total}',
+  'coach.mixer': 'Trộn nhạc và âm thanh nền ở đây. Kéo âm mưa lên thì cảnh chuyển sang mưa.',
+  'coach.focus': 'Hẹn giờ pomodoro và quản lý việc cần làm ở đây.',
+  'coach.daynight': 'Đổi cảnh ban ngày hoặc ban đêm. Có thể để app tự đổi theo giờ trong Cài đặt.',
+  'coach.next': 'Tiếp',
+  'coach.skip': 'Bỏ qua',
+  'coach.done': 'Đã hiểu',
+  'credits.packs': 'Nguồn asset',
+  'credits.pack.on': 'Đang bật',
+  'credits.pack.off': 'Đang tắt',
 } as const;
 
 export type MessageKey = keyof typeof vi;

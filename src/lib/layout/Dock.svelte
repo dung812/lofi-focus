@@ -58,6 +58,7 @@
         aria-pressed={panels.open === it.id}
         aria-label={t(it.key)}
         title={t(it.key)}
+        data-coach={it.id === 'mixer' || it.id === 'focus' ? it.id : undefined}
         onclick={() => panels.toggle(it.id)}
       >
         <Icon icon={it.icon} />
@@ -71,6 +72,7 @@
       class="btn"
       aria-label={t('dock.toggleDay')}
       title={t('dock.toggleDay')}
+      data-coach="daynight"
       onclick={() => settings.toggleTimeOfDay()}
     >
       <Icon icon={settings.timeOfDay === 'day' ? ISun : IMoon} />

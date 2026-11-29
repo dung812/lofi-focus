@@ -14,6 +14,8 @@ export interface StartOptions {
    * the prompt is answered that way). Shown notifications end up in `window.__notes`; vibrations in `window.__vibes`.
    */
   notification?: 'granted' | 'ask-grant' | 'ask-deny';
+  /** Show the first-run hints (by default they are marked as seen so they never cover the dock in other tests). */
+  coach?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ export async function start(page: Page, opts: StartOptions = {}, hash = ''): Pro
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
   await page.addInitScript(
-    ([mix, settings, wakeLock, active, notification]) => {
+    ([mix, settings, wakeLock, active, notification, coach]) => {
       const w = window as unknown as {
         __audios: HTMLAudioElement[];
         __wake: string[];
@@ -72,6 +74,7 @@ export async function start(page: Page, opts: StartOptions = {}, hash = ''): Pro
         if (mix !== null) localStorage.setItem('lofi.mix', mix);
         if (settings !== null) localStorage.setItem('lofi.settings', settings);
         if (active !== null) localStorage.setItem('lofi.active', active);
+        if (!coach) localStorage.setItem('lofi.coach', '1');
         localStorage.setItem('e2e-seeded', '1');
       }
 
@@ -102,6 +105,7 @@ export async function start(page: Page, opts: StartOptions = {}, hash = ''): Pro
       opts.wakeLock ?? null,
       opts.active ?? null,
       opts.notification ?? null,
+      opts.coach ?? false,
     ] as const,
   );
 

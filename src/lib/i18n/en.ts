@@ -466,4 +466,21 @@ export const en: Record<MessageKey, string> = {
   'sync.err.code_exists': 'that code already exists, try again',
   'sync.err.rate_limited': 'too many requests, try again in a few minutes',
   'sync.err.quota': 'the sync storage is full',
+
+  'settings.autoDayNight': 'Switch day / night with the device clock',
+  'settings.autoDayNightHint':
+    'Day is 6:00 to 18:00, the rest is night. Pressing the day / night button turns this off.',
+  'settings.coach': 'Show the first-run hints again',
+  'settings.version': 'Lofi Focus version {v} (built {date})',
+  'coach.region': 'Usage hints',
+  'coach.step': 'Hint {n}/{total}',
+  'coach.mixer': 'Mix music and ambient sounds here. Raise the rain sound and the scene turns rainy.',
+  'coach.focus': 'Set the pomodoro timer and manage your tasks here.',
+  'coach.daynight': 'Switch the scene between day and night. The app can do it by itself in Settings.',
+  'coach.next': 'Next',
+  'coach.skip': 'Skip',
+  'coach.done': 'Got it',
+  'credits.packs': 'Asset sources',
+  'credits.pack.on': 'On',
+  'credits.pack.off': 'Off',
 };

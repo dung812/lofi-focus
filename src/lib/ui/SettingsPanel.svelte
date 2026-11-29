@@ -12,11 +12,13 @@
   import IData from '~icons/lucide/database';
   import ICloudOff from '~icons/lucide/cloud-off';
   import ISync from '~icons/lucide/refresh-cw';
+  import IHelp from '~icons/lucide/circle-help';
   import { panels } from '../layout/panels.svelte';
   import { t, i18n } from '../i18n/index.svelte';
   import { settings } from '../data/settings.svelte';
   import { pwa } from '../pwa/pwa.svelte';
   import { wakeLock } from '../pwa/wakeLock.svelte';
+  import { coach } from './coach.svelte';
 
   type View = 'main' | 'device' | 'credits' | 'pomodoro' | 'data' | 'offline' | 'sync';
   const asked = panels.takeSettingsView();
@@ -86,6 +88,15 @@
 
   <section class="group">
     <Toggle
+      label={t('settings.autoDayNight')}
+      hint={t('settings.autoDayNightHint')}
+      checked={settings.autoDayNight}
+      onchange={(v) => settings.setAutoDayNight(v)}
+    />
+  </section>
+
+  <section class="group">
+    <Toggle
       label={t('settings.keepAwake')}
       hint={wakeLock.supported ? t('settings.keepAwakeHint') : t('settings.keepAwakeUnsupported')}
       checked={settings.keepAwake && wakeLock.supported}
@@ -118,7 +129,21 @@
     <button type="button" class="item" onclick={() => (view = 'device')}>
       <Icon icon={IPhone} size={20} />{t('settings.deviceCheck')}
     </button>
+    <button
+      type="button"
+      class="item"
+      onclick={() => {
+        panels.close();
+        coach.replay();
+      }}
+    >
+      <Icon icon={IHelp} size={20} />{t('settings.coach')}
+    </button>
   </section>
+
+  <p class="version" data-testid="app-version">
+    {t('settings.version', { v: __APP_VERSION__, date: __BUILD_DATE__ })}
+  </p>
 {/if}
 
 <style>
@@ -147,6 +172,12 @@
     min-height: var(--tap);
     font-size: var(--fs-md);
     text-align: left;
+  }
+  .version {
+    margin-top: var(--s-4);
+    font-size: var(--fs-xs);
+    color: var(--c-text-dim);
+    text-align: center;
   }
   .back {
     margin-bottom: var(--s-3);

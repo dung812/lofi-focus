@@ -418,7 +418,8 @@ test('Cài đặt: trang "Nhạc và giấy phép" liệt kê tác giả, giấy
       dialog.getByRole('link', { name: `Giấy phép: ${tr.license!.name}` }).first(),
     ).toHaveAttribute('href', tr.license!.url);
   }
-  await expect(dialog.getByRole('listitem')).toHaveCount(credited.length);
+  // the track list only: the asset packs are listed below it in their own list
+  await expect(dialog.locator('ul:not([data-testid="credits-packs"]) > li')).toHaveCount(credited.length);
 });
 
 test('Media Session có tên bài, nghệ sĩ và trạng thái phát', async ({ page }) => {
