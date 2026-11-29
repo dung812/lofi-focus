@@ -32,7 +32,7 @@ Tags: **[all]** every device, **[S24]**, **[Pad]** (MatePad), **[PC]**.
     for the tab should stay roughly ≤ 400 MB. Phone / tablet: no noticeable heat, no tab reload ("Aw, Snap").
 12. **[all] Offline after use.** With network on, play a couple of tracks and switch on a few ambience sounds (that
     caches them). Airplane mode, reopen the app: what you already played still plays and seeks. Files you never played
-    will **not** play (the full offline pack is Phase 4); tell us what you observe.
+    will **not** play unless you used the offline pack (Phase 4A, items 16-18 below); tell us what you observe.
 
 Jazz additions (add to item 3): play each of the three new jazz tracks (open the track list → pick it). Is the volume about
 the same as Jazz 1–3 (gain trims are measured, not heard)? Does _If I Can't Dance It's Not My Revolution_ (8 min) suit
@@ -72,3 +72,16 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
 15. **End-of-phase alert.** In the timer tab try all four Chuông / Rung combinations with a 1-minute phase: you hear the chime
     and / or feel the vibration accordingly. With both off, the screen edges must glow and the time must pulse so you notice.
     Does the glow feel too strong or too weak? (The vibration button is greyed out on a PC: that is expected.)
+
+## Phase 4A — Presets, share links, offline pack
+
+16. **Presets.** In the mixer save two or three mixes (e.g. "Mưa chiều", "Cà phê sáng"), switch between them: volumes glide with
+    no click or pop, the scene follows (rain on / off). Do you expect a preset to remember the track too? (Today it does not.)
+17. **Share link on the phone.** On the PC copy a link of a mix, send it to the S24 / MatePad through your usual messenger and
+    open it: after the start tap the mix plays, the toast says it was applied, and the address bar no longer has `#mix=…`.
+    Does the messenger keep the whole link (it is ~100-300 characters)?
+18. **Offline pack.** Settings → "Dùng ngoại tuyến" → download all on Wi-Fi (note the size shown and how long it takes). Switch
+    on airplane mode, close the app completely, reopen it: every mood, every ambience sound and all scenes play, seeking in a
+    track works. Then "Xóa media đã tải" and check the storage line in Device check goes down.
+19. **Storage pressure.** On the S24 check Settings → Device check shows a sensible "used / allowed" storage; if the download fails
+    part-way, does the app say how many files failed and does "Tải tiếp" finish the job?

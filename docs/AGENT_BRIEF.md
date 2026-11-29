@@ -6,7 +6,41 @@ to build next. **Update the "Current state" section at the end of every phase.**
 The full, ready-to-paste prompt for each phase is in `docs/prompts/` (`PHASE_2.md` is done; `PHASE_3.md` is next). The agent
 writes the next phase's prompt at the end of its phase.
 
-## Current state (end of Phase 3 — Phase 4 is next)
+## Current state (end of Phase 4A — presets, share links, offline pack; 4B sync and 4C polish are next)
+
+Stage **4A is done** and waits for Dung's review (the Phase 4 prompt asks for a pause between stages). `pnpm verify` green
+(**22 tests in `tests/core/phase4a.test.ts`**, all unit tests green), `pnpm test:e2e` green (see the final report for the exact
+count). Initial JS ≈ **69.5 KB gzip** (budget 80; presets, offline pack and backup logic are lazy chunks: PresetsSection 1.9 KB,
+presets store 1.1 KB, OfflineSettings 2.9 KB).
+
+What 4A added:
+
+- **Presets** (mixer panel, `lib/presets/PresetsSection`, lazy; logic in `core/presets.ts`): save the current mix under a name,
+  apply it with one tap (ramped volume changes, the scene follows the rain rule), rename, delete with Undo, the active preset is
+  marked. A preset stores `{timeOfDay, mood, master, music, shuffle, repeat, ambience}` and deliberately **no track**: applying
+  keeps the playing track when it is already in the preset's mood (tunable default, ask Dung). Records are sync-ready
+  (`id`, `updatedAt`, `deletedAt`) in the new IndexedDB store `presets` (**schema v2**, `lib/data/schema.ts`: migrations only add
+  stores) and travel in the backup file (`presets` list, `counts.presets`; older files without it still import).
+- **Share link** (`core/presetShare.ts`): "copy link of current mix" / per-preset "copy link" → `#mix=<base64url of compact JSON>`
+  (≤ 4000 chars, version `v: 1`). Opening it shows the normal start tap, then applies the mix and says so in a toast; the hash is
+  removed from the address bar. `decodeShare` never throws: garbage, oversized, wrong-version or hostile input → "invalid link"
+  toast and nothing changes; unknown moods / ambience ids are dropped, numbers clamped. If the clipboard is denied the link is
+  shown in a field to copy by hand. The link logic is only imported when the hash is present.
+- **Offline pack** (Settings → "Dùng ngoại tuyến", `lib/offline/*`, plan in `core/offlinePlan.ts`): lists every music, ambience
+  and scene-video file from the manifests (video at 1080p, 720p on phones), sizes by `HEAD`, "download all" fetches each file in
+  full (concurrency 2) so `public/sw-media.js` stores it in `lofi-media-v1`; progress bar, pause / resume (cached files are
+  skipped), a failed file does not stop the rest and is counted with a retry, "delete downloaded media" = `caches.delete`. A
+  storage estimate is shown here and in Device check. Without a service worker (dev server) the button is disabled with a hint.
+- Tests: unit (presets, share-link incl. hostile input, offline plan, schema migration, presets in backups) and e2e
+  (`presets.spec.ts`, `presets-more.spec.ts`, `offline.spec.ts`: v1 → v2 IndexedDB migration, share link into a fresh browser
+  context, full download then offline range reads, pause / resume, injected 404 for one file, no-service-worker case).
+
+Not verified / open: share links opened from a messenger app on the phone; offline use after the pack on the S24 / MatePad
+(`docs/MANUAL_TESTS.md` items 16-19); whether presets should remember a track; the offline pack caches only the video quality of the
+current device. Stages **4B (share-code sync, Cloudflare Pages Function + D1, needs Dung's Cloudflare account)** and **4C (polish)**
+are not started. `docs/prompts/PHASE_5.md` is to be written at the end of Phase 4.
+
+## Previous state (end of Phase 3)
 
 Phase 3 is **done** (3A pomodoro / todo / storage, then 3B statistics / history / backup). `pnpm verify` green (**159 unit
 tests**), `pnpm test:e2e` green (**297 Playwright tests passed**, 3 skipped by design). Initial JS **65.6 KB gzip** (budget 80;

@@ -195,3 +195,22 @@ sessions }`; tombstones are included so deletions travel. `core/backup.parseBack
 - **IndexedDB and Svelte proxies:** records handed to IndexedDB must be plain objects; `$state` makes deep proxies that cannot
   be structured-cloned. Use `$state.raw` for such data (the data store also snapshots on write).
 - The backup logic and the Stats / Data screens are lazy-loaded (dynamic `import()`), so none of it is in the initial bundle.
+
+## Presets, share links, offline pack (Phase 4A)
+
+- **Presets** are `PresetRec { id, name, mix, createdAt, updatedAt, deletedAt }` (`core/presets.ts`); `PresetMix` is the mixer
+  state without a track. `normalizePresetMix(raw, catalog|null, fallback)` validates like `lofi.mix` (unknown mood / ambience ids
+  dropped, numbers clamped, wrong types fall back); with `catalog = null` (backup parsing, where the catalog is not known) ids are
+  kept and checked when the preset is applied. `audio.mixSnapshot()` reads the live mix, `audio.applyMix()` applies one using the
+  normal ramped setters. `lib/presets/presets.svelte.ts` ties it to the data store; `sameMix` decides which preset is "active".
+- **Schema v2** (`lib/data/schema.ts`): `STORES` lists each store with the version that introduced it; `onupgradeneeded` creates
+  whatever is missing (`storesToCreate(existing)`), never touching older stores. The memory fallback has the same stores.
+- **Share link**: `#mix=<base64url(JSON {v,d,m,a,u,s,r,b})>`. `core/presetShare.ts` encodes / decodes; decoding is total (returns
+  `null`, never throws) and goes through `normalizePresetMix`. `main.ts` checks the hash once at load (`lib/presets/link.ts`) and
+  only then imports the presets store, which decodes the hash, removes it with `history.replaceState` and applies the mix after
+  the start tap (browsers need that gesture for audio).
+- **Offline pack**: pure planning in `core/offlinePlan.ts` (`buildOfflinePlan` from manifest sources, `offlineStatus` against the
+  cache keys, byte formatting); `lib/offline/offline.svelte.ts` does the work. It does **not** talk to the service worker: it
+  `fetch`es each file in full from the page and `sw-media.js` caches complete 200 responses (see the table above). Cache name
+  `lofi-media-v1` is shared with the playback path, so files cached by normal playback count as downloaded. Clearing it removes
+  everything in that cache (it refills on use).
