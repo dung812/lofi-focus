@@ -1,0 +1,136 @@
+# Architecture
+
+## Stack
+
+| Concern                    | Choice                                                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| UI                         | Svelte 5 (runes) — SPA, no SvelteKit                                                                           |
+| Build                      | Vite 8, TypeScript 6 strict                                                                                    |
+| Styling                    | Scoped CSS + CSS variable tokens (`src/styles/tokens.css`), no CSS framework                                   |
+| Icons                      | `unplugin-icons` + `@iconify-json/lucide` (`import I from '~icons/lucide/timer'`), compiled to inline SVG      |
+| Fonts                      | Self-hosted woff2 (Lexend variable, Be Vietnam Pro 400/600; latin + vietnamese subsets)                        |
+| PWA                        | `vite-plugin-pwa` (Workbox generateSW + `public/sw-media.js`), `registerType: 'prompt'`: no reload mid-session |
+| Audio                      | Web Audio API, thin hand-written layer (`src/lib/audio`), no library                                           |
+| Tests                      | Vitest (unit, `tests/**`), Playwright (e2e, 4 viewport projects), svelte-check, ESLint, Prettier               |
+| Data (Phase 3)             | Dexie (IndexedDB) + versioned localStorage                                                                     |
+| Sync / hosting (Phase 4–5) | Cloudflare Pages + Pages Function + D1                                                                         |
+
+## Folder map
+
+```
+src/
+  main.ts, App.svelte      entry; starts viewport + pwa, mounts App
+  core/                    PURE logic (no DOM/Svelte/UI strings) — ported from Cà Chua, unit-tested
+    timerLogic, taskLogic, dueLogic, dates, stats, tagLogic, checklistLogic, archiveLogic,
+    boardLogic, focusLogic, transferLogic, text, ids, i18nPort
+    Phase 2: volume (percent <-> gain), rainLogic (hysteresis), trackQueue (next/prev/shuffle),
+             bufferCache (LRU eviction plan), mixStorage (lofi.mix load/validate/serialize)
+  content/                 manifests: scenes, tracks, ambiences, packs (+ types)
+  lib/
+    i18n/                  vi.ts (source of truth), en.ts, translate.ts (pure), index.svelte.ts (reactive t())
+    layout/                viewport.svelte.ts (classify), Dock, PanelHost, BottomSheet, FloatingPanel, panels.svelte.ts
+    scene/                 SceneStage (2-layer video crossfade), scene.svelte.ts (variant selection)
+    data/                  settings.svelte.ts (localStorage, versioned), storage.ts (localStorage that never throws)
+    pwa/                   pwa.svelte.ts (SW registration, update + install prompts), wakeLock.svelte.ts
+    audio/                 engine.ts (Web Audio glue), audio.svelte.ts (reactive facade), rain.ts, mediaSession.ts, MixerPanel.svelte
+    ui/                    Icon, Toggle, Segmented, Slider, SettingsPanel, DeviceCheck, StartOverlay, UpdateToast, ComingSoon, css.ts
+    focus/ todo/ history/ presets/ sync/   empty — filled in later phases
+  styles/                  fonts.css, tokens.css, base.css
+  assets/fonts/            woff2 files bundled by Vite
+public/assets/             scenes/, music/, ambience/, ui/ (committed; produced by `pnpm assets`)
+public/sw-media.js         media caching for the service worker (imported by the generated sw.js)
+scripts/                   optimize-assets.mjs, gen-icons.mjs
+worker/                    (Phase 4) Pages Function + D1 schema
+tests/                     core/*.test.ts, content/i18n/viewport tests, e2e/*.spec.ts (+ e2e/helpers.ts)
+```
+
+## Key decisions
+
+- **Layout by measurement.** `classify(width, height)` in `layout/viewport.svelte.ts`: phone if the short side < 600 CSS px;
+  desktop if width ≥ 1200; otherwise tablet. Portrait → bottom sheet (3 snap points, drag handle); landscape → floating
+  panel. Aspect bucket (`square | 3x2 | 16x9 | tall`) is exposed for scene cropping. Tested in `tests/viewport.test.ts`.
+- **Scene = manifest + variant.** `variantKey` is derived from time of day and `raining`. Each scene declares video
+  variants (day, night, rainDay, rainNight) with 1080p (desktop/tablet) and 720p (phone) sources plus a poster, and focal
+  points (`object-position`) for landscape/portrait crops. `kind: 'svg'` is reserved for hand-drawn scenes (Café/Desk, later).
+- **Crossfade.** Two stacked `<video>`s; the incoming one loads and plays, then opacity flips (`--dur-crossfade`, 1.2 s); the
+  outgoing one is paused afterwards. Poster `<img>` sits underneath (instant first paint / battery saver fallback).
+- **i18n.** Typed keys from `vi.ts`; `t(key, params)` replaces `{name}`; unknown key returns the key. `src/core` never
+  imports i18n: it returns keys or receives a `Translate`. `tests/i18n-core.test.ts` scans core for keys and for
+  hardcoded accented strings.
+- **PWA caching.** Precache app shell, fonts, posters, icons (about 755 KiB). Video / music / ambience are **not**
+  precached (47 MB); `public/sw-media.js` caches them on first use in `lofi-media-v1`. It replaces Workbox
+  `runtimeCaching` + `rangeRequests` on purpose: a media element only ever sends `Range: bytes=0-`, servers answer 206,
+  Workbox stores only 200, so that cache would not fill. See "Service worker media cache" below. Phase 4 adds an
+  explicit offline pack.
+- **Ported Cà Chua core.** 13 modules; strings replaced by keys (`status.*`, `section.*`, `due.*`, `period.*`, `weekday.*`,
+  `duration.*`, `tag.error.*`, `transfer.error.*`, `month.name.*`). `transferLogic` reads the Cà Chua export format
+  (`format: 'cachua-todo'`, version 1) so Dung can import his existing tasks. The DB layer and notifications from Cà Chua were
+  **not** ported (platform-bound): rebuild with Dexie, the Notification API and Web Audio.
+
+## Assets
+
+`pnpm assets --src <dir-with-lofi.co-assets>` produces everything under `public/assets` (not required at build time — the
+output is committed so Cloudflare Pages needs no ffmpeg). 1080p videos are remuxed (no re-encode, audio stripped);
+720p are encoded x264 CRF 26. Largest file ≈ 6 MB (well under Pages' 25 MiB/file limit).
+
+## Audio (Phase 2)
+
+Pure decisions live in `src/core` (unit-tested without Web Audio); browser glue lives in `src/lib/audio`.
+
+```
+<audio> ─ MediaElementSource ─ fadeGain ─ musicGain ──────────────┐
+AudioBufferSource(loop) ─ ambGain[city-rain] ─────────────────────┤
+AudioBufferSource(loop) ─ ambGain[fireplace] ─ … (one per sound) ─┴─ masterGain ─ destination
+```
+
+- **Layers.** `audio.svelte.ts` (`audio`) is the only thing the UI talks to: reactive `ready / playing / mood / trackId /
+masterVolume / musicVolume / shuffle / ambienceVolume(id)` plus setters. It owns the persisted mix, the track queue and
+  the rain → scene link, and drives `AudioEngine` (`engine.ts`), which owns every node. The engine is created in the
+  start-overlay tap (`audio.start()`), because browsers only allow sound after a gesture; before that all setters work
+  and are applied when the engine appears. Static import (≈ +8 KB gzip) so the `AudioContext` is created synchronously
+  inside the gesture.
+- **Volume.** UI percent 0–100 → gain `(v/100)²` (`core/volume.ts`). Every change goes through
+  `setTargetAtTime` (τ = 50 ms) and never `cancelScheduledValues`, so there is no zipper noise and no jump.
+- **Music.** One `<audio>` element (streams; the 2–6 MB files are never decoded into RAM) through a
+  `MediaElementAudioSourceNode`. Mood / manual track change: fade out (τ = 100 ms, 400 ms wait), swap `src`, fade in.
+  Natural `ended` advances without a fade. The next track (decided in advance by `core/trackQueue`, never the same twice
+  in a row) is warmed by a second muted, never-played `<audio preload="auto">`. Shuffle "previous" walks real history.
+- **Ambience.** Lazy `fetch` + `decodeAudioData` on first use, then `AudioBufferSourceNode` with `loop = true`
+  (gapless: Chrome trims MP3 padding; measured head/tail silence ≤ 1 ms on all 15 files). Volume 0: gain ramps down,
+  the source node stops after 600 ms, the decoded buffer is released after 30 s of silence.
+- **Memory policy.** Decoded stereo 48 kHz float PCM is ≈ 8–30 MB per sound (measured: 201 MB if all 15 were decoded at
+  once). `core/bufferCache.planEviction` keeps at most 6 decoded buffers, evicting least-recently-used, never an
+  audible one or one that is loading. Worst case with the six largest files ≈ 104 MB; typical use (2–4 sounds) ≈ 20–40 MB.
+- **Failure policy.** Nothing throws into the UI. Offline / 404 / undecodable ambience → `console.warn`, the engine
+  reports it, the facade sets that slider back to 0. Autoplay block → `playing = false`. No `AudioContext` at all →
+  music still plays through the element (element volume), ambience reports failure.
+- **Context state.** `ready` mirrors `ctx.state === 'running'`. A suspended / interrupted context is resumed on the next
+  `pointerdown` / `keydown` / `touchend` and when the tab becomes visible. Audio keeps playing in a hidden tab (the video
+  stops, see SceneStage). No `requestAnimationFrame` and no interval anywhere in the audio code.
+- **Rain → scene.** An ambience with `drivesRain` (City rain) feeds `RainDriver` (`rain.ts`) → pure `core/rainLogic`:
+  on at ≥ 10 %, off at < 5 %, a change must be wanted for 400 ms continuously; a timer finishes a pending change when the
+  slider stops. Restoring a saved mix, "Reset" and "Silence all" snap without debounce. The facade sets
+  `sceneState.raining`; `SceneStage` crossfades to `rainDay` / `rainNight`.
+- **Persistence.** `lofi.mix` `{ v: 1, mood, trackId?, master, music, shuffle, ambience }`, validated by
+  `core/mixStorage` (unknown ids dropped, numbers clamped, corrupt / unknown version → first-run defaults =
+  `scene.suggestedMix` + master 70 + music 60). Written 300 ms after the last change and on `pagehide` / hidden.
+  Audio never starts on load; the first tap does.
+- **Media Session** (`mediaSession.ts`): title = track label (`Chill 2`), artist = app name, artwork = PWA icons,
+  handlers play / pause / previoustrack / nexttrack, `playbackState` follows `playing`.
+- **Wake Lock** (`pwa/wakeLock.svelte.ts`): driven by `settings.keepAwake` (off by default); re-requested on
+  `visibilitychange`; the Settings switch is disabled with a hint when the API is missing.
+
+## Service worker media cache
+
+`public/sw-media.js` is pulled into the generated `sw.js` with `workbox.importScripts`. It registers its `fetch` listener
+before Workbox's router and stops propagation for `/assets/(scenes|music|ambience)/*.(mp4|mp3)`:
+
+| Request                 | Cache | Result                                                                                     |
+| ----------------------- | ----- | ------------------------------------------------------------------------------------------ |
+| any                     | hit   | cached full file, sliced for `Range` (206, correct `Content-Range`; 416 when out of range) |
+| whole file (`fetch()`)  | miss  | fetched, stored, returned (ambience path)                                                  |
+| `Range` (media element) | miss  | streamed from the network at once; a full download fills the cache in the background       |
+
+The first play of a file therefore downloads it twice (stream + background fill); later plays and seeks are local.
+`clientsClaim: true` makes the first visit's service worker take control immediately. Covered by
+`tests/e2e/sw-media.spec.ts` (206 slices, 416, whole file, a real `<audio>` load and seek, cold and warm).

@@ -1,0 +1,38 @@
+# Manual tests (real devices)
+
+Headless Chrome has no audio output, so these cannot be automated. Run the list on **PC (Chrome)**, **Samsung S24 Ultra
+(Chrome)** and **HUAWEI MatePad 11.5 (Chrome)**. Open the production build (`pnpm build && pnpm preview`, then the
+"Network" address from another device, or the deployed URL later). Note "pass / fail / what you heard" per item.
+
+Tags: **[all]** every device, **[S24]**, **[Pad]** (MatePad), **[PC]**.
+
+1. **[all] Device check.** Settings → Device check → copy the result and send it. We need the MatePad CSS viewport
+   (to fix the 1100×733 stand-in) and to see Wake Lock / Media Session = supported.
+2. **[all] Start.** Tap "Chạm để bắt đầu": music is audible within ~2 s; the mixer shows the pause button. Reload the page:
+   there is no sound until you tap again, but your sliders and mood are back.
+3. **[all] Music.** Switch Chill → Jazz → Sleepy: the old track fades out and the new one in, no hard cut and no pop.
+   Next / Previous / Shuffle work; with shuffle on, Next never repeats the track that is playing. Let one track finish by
+   itself: the next starts without a gap.
+4. **[all] Sliders are clean.** Drag Master, Music and a few ambience sliders quickly from 0 to 100 and back: no
+   crackling or "zipper" noise.
+5. **[all] Seamless loops.** Set Wind 60 % and Waves 60 %, listen for ≥ 2 loops (~40 s each). Any click or hiccup at the
+   loop point? Name the sound. (Measured: no silence at the seams; Wind has the biggest sample jump at the seam, so
+   listen to it first.)
+6. **[all] Rain scene.** City rain 0 → 12 %: the scene crossfades to rain (no black flash). Drag to 7 %: stays rain.
+   Below 5 %: back to dry. Switch day/night while raining: stays rain. Forest rain does **not** change the scene (by design).
+7. **[S24][Pad] Touch comfort.** In the bottom sheet / floating panel: dragging a slider never drags the sheet; a
+   vertical swipe over the list scrolls it; no accidental taps on neighbouring rows. Check portrait and (Pad) landscape.
+8. **[S24][Pad] Background.** Play music + two ambience sounds, press Home / switch app for 2 minutes, come back: sound
+   kept playing the whole time (tell us if it stopped, and after how long); the video resumes on return.
+9. **[S24][Pad] Lock screen.** Lock the phone: the notification / lock screen shows "Chill 2 · Lofi Focus"; play, pause,
+   next, previous work (also from a Bluetooth headset if you have one). Pause from there: the app's button follows.
+10. **[all] Wake Lock.** Settings → "Giữ màn hình sáng" on: the screen stays on past the device's normal timeout while the
+    app is visible; off again → it sleeps normally. (The switch is greyed out with a hint if the browser lacks support.)
+11. **[all] Memory and heat.** Turn on 6+ ambience sounds for 15 minutes. PC: Chrome Task Manager (Shift+Esc) memory
+    for the tab should stay roughly ≤ 400 MB. Phone / tablet: no noticeable heat, no tab reload ("Aw, Snap").
+12. **[all] Offline after use.** With network on, play a couple of tracks and switch on a few ambience sounds (that
+    caches them). Airplane mode, reopen the app: what you already played still plays and seeks. Files you never played
+    will **not** play (the full offline pack is Phase 4); tell us what you observe.
+
+Subjective, tunable defaults (decide after listening): master 70, music 60, first-run mix = City rain 20 + Fireplace 15
+(note: it also makes the very first scene a rainy one).

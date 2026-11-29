@@ -1,0 +1,78 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+body {
+  overflow: hidden;
+}
+#app {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * Layout theo thiết bị (do viewport.svelte.ts ghi vào <html data-layout data-orient data-panel>):
+ *  - phone:   điện thoại (S24 Ultra), panel là bottom sheet, dock ngang dưới cùng
+ *  - tablet:  MatePad 11.5 tỉ lệ 3:2; ngang → panel nổi + dock dọc, dọc → bottom sheet rộng tối đa 560 px
+ *  - desktop: panel nổi + dock dọc
+ */
+:root[data-layout='tablet'] {
+  --dock-size: 64px;
+  --panel-w: clamp(340px, 34vw, 420px);
+}
+:root[data-layout='desktop'] {
+  --panel-w: 380px;
+}
+:root[data-layout='phone'] {
+  --dock-size: 60px;
+}

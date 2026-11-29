@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14121c" />
+    <meta name="description" content="Nhạc lofi, âm thanh nền và pomodoro trong một màn hình." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      as="image"
+      href="/assets/scenes/chill-vibes/night.webp"
+      type="image/webp"
+      fetchpriority="high"
+    />
+    <title>Lofi Focus</title>
+    <style>
+      /* Nền tối ngay từ byte đầu tiên, tránh nháy trắng trước khi CSS tải xong */
+      html,
+      body {
+        background: #14121c;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

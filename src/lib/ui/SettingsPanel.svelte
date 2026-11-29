@@ -1,0 +1,98 @@
+<script lang="ts">
+  import Icon from './Icon.svelte';
+  import IBack from '~icons/lucide/chevron-left';
+  import IPhone from '~icons/lucide/smartphone';
+  import IDownload from '~icons/lucide/download';
+  import Segmented from './Segmented.svelte';
+  import Toggle from './Toggle.svelte';
+  import DeviceCheck from './DeviceCheck.svelte';
+  import { t, i18n } from '../i18n/index.svelte';
+  import { settings } from '../data/settings.svelte';
+  import { pwa } from '../pwa/pwa.svelte';
+  import { wakeLock } from '../pwa/wakeLock.svelte';
+
+  let view = $state<'main' | 'device'>('main');
+</script>
+
+{#if view === 'device'}
+  <button type="button" class="back" onclick={() => (view = 'main')}>
+    <Icon icon={IBack} size={20} />{t('device.title')}
+  </button>
+  <DeviceCheck />
+{:else}
+  <section class="group">
+    <h3>{t('settings.language')}</h3>
+    <Segmented
+      label={t('settings.language')}
+      value={i18n.lang}
+      options={[
+        { value: 'vi', label: t('settings.language.vi') },
+        { value: 'en', label: t('settings.language.en') },
+      ]}
+      onchange={(v) => i18n.set(v)}
+    />
+  </section>
+
+  <section class="group">
+    <Toggle
+      label={t('settings.batterySaver')}
+      hint={t('settings.batterySaverHint')}
+      checked={settings.batterySaver}
+      onchange={(v) => settings.setBatterySaver(v)}
+    />
+  </section>
+
+  <section class="group">
+    <Toggle
+      label={t('settings.keepAwake')}
+      hint={wakeLock.supported ? t('settings.keepAwakeHint') : t('settings.keepAwakeUnsupported')}
+      checked={settings.keepAwake && wakeLock.supported}
+      disabled={!wakeLock.supported}
+      onchange={(v) => settings.setKeepAwake(v)}
+    />
+  </section>
+
+  <section class="group list">
+    {#if pwa.canInstall}
+      <button type="button" class="item" onclick={() => pwa.install()}>
+        <Icon icon={IDownload} size={20} />{t('settings.install')}
+      </button>
+    {/if}
+    <button type="button" class="item" onclick={() => (view = 'device')}>
+      <Icon icon={IPhone} size={20} />{t('settings.deviceCheck')}
+    </button>
+  </section>
+{/if}
+
+<style>
+  .group {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-4) 0;
+    border-bottom: 1px solid var(--c-border);
+  }
+  .group:last-child {
+    border-bottom: 0;
+  }
+  h3 {
+    font-size: var(--fs-sm);
+    color: var(--c-text-dim);
+    font-weight: 400;
+  }
+  .list {
+    gap: var(--s-1);
+  }
+  .item,
+  .back {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: var(--tap);
+    font-size: var(--fs-md);
+    text-align: left;
+  }
+  .back {
+    margin-bottom: var(--s-3);
+    color: var(--c-text-dim);
+  }
+</style>
