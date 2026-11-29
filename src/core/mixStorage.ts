@@ -1,5 +1,5 @@
 /**
- * Persisted sound mix (`lofi.mix`): mood, current track, volumes, shuffle and per-ambience volumes.
+ * Persisted sound mix (`lofi.mix`): mood, current track, volumes, shuffle / repeat and per-ambience volumes.
  * Pure load / validate / serialize. Anything unreadable falls back to defaults; this module never throws.
  */
 import { clampVolume } from './volume';
@@ -16,6 +16,8 @@ export interface Mix {
   master: number;
   music: number;
   shuffle: boolean;
+  /** Repeat the current track forever (the element loops it; the queue is not advanced). */
+  repeat: boolean;
   /** Only sounds with volume > 0 are stored; a missing id means 0. */
   ambience: Record<string, number>;
 }
@@ -55,6 +57,7 @@ export function defaultMix(suggested: SuggestedMixInput | undefined, catalog: Mi
     master: DEFAULT_MASTER,
     music: DEFAULT_MUSIC,
     shuffle: true,
+    repeat: false,
     ambience: cleanAmbience(suggested?.ambience ?? {}, catalog),
   };
 }
@@ -86,6 +89,7 @@ export function parseMix(raw: string | null | undefined, catalog: MixCatalog, fa
     master: num(o.master, fallback.master),
     music: num(o.music, fallback.music),
     shuffle: typeof o.shuffle === 'boolean' ? o.shuffle : fallback.shuffle,
+    repeat: typeof o.repeat === 'boolean' ? o.repeat : fallback.repeat,
     ambience: cleanAmbience(o.ambience, catalog),
   };
 }
@@ -103,6 +107,7 @@ export function serializeMix(mix: Mix): string {
     master: clampVolume(mix.master),
     music: clampVolume(mix.music),
     shuffle: mix.shuffle,
+    repeat: mix.repeat,
     ambience,
   });
 }

@@ -227,6 +227,11 @@ export class AudioEngine {
     this.setFadeNow(1);
   }
 
+  /** Repeat-one: the element loops the current track by itself (no gap logic, `ended` never fires). */
+  setLoop(on: boolean): void {
+    this.music.loop = on;
+  }
+
   /** Warms the cache for the track that will play next (no decoding cost: the element is never played). */
   preload(src: string | null): void {
     if (!src || this.preloader.getAttribute('src') === src) return;

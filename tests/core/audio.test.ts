@@ -260,6 +260,7 @@ describe('mix storage', () => {
       master: DEFAULT_MASTER,
       music: DEFAULT_MUSIC,
       shuffle: true,
+      repeat: false,
       ambience: { 'city-rain': 20, fireplace: 15 },
     });
     expect(defaultMix({ mood: 'nope', ambience: { ghost: 50, wind: 9 } }, catalog)).toMatchObject({
@@ -270,7 +271,15 @@ describe('mix storage', () => {
   });
 
   it('round-trips', () => {
-    const mix = { ...fallback, mood: 'jazz', trackId: 'jazz1', master: 55, music: 33, shuffle: false };
+    const mix = {
+      ...fallback,
+      mood: 'jazz',
+      trackId: 'jazz1',
+      master: 55,
+      music: 33,
+      shuffle: false,
+      repeat: true,
+    };
     expect(parseMix(serializeMix(mix), catalog, fallback)).toEqual(mix);
   });
 
@@ -282,6 +291,7 @@ describe('mix storage', () => {
       master: 70,
       music: 60,
       shuffle: true,
+      repeat: false,
       ambience: { fireplace: 12 },
     });
   });
@@ -315,6 +325,7 @@ describe('mix storage', () => {
       master: 100,
       music: 0,
       shuffle: true,
+      repeat: false, // older files have no "repeat": it falls back to off
       ambience: { 'city-rain': 100 },
     });
   });

@@ -47,6 +47,7 @@ class AudioState {
   masterVolume = $state(0);
   musicVolume = $state(0);
   shuffle = $state(true);
+  repeat = $state(false);
 
   private levels = $state<Record<string, number>>({});
 
@@ -120,6 +121,7 @@ class AudioState {
     engine.unlock(); // inside the user gesture
     engine.setMaster(this.masterVolume);
     engine.setMusicVolume(this.musicVolume);
+    engine.setLoop(this.repeat);
     for (const d of this.defs) {
       const v = this.levels[d.id] ?? 0;
       if (v > 0) engine.setAmbience(d.id, d.src, v);
@@ -197,6 +199,13 @@ class AudioState {
     if (!target) return;
     this.history = popHistory(this.history, target);
     this.selectTrack(target, true);
+  }
+
+  /** Repeat-one on / off. Next / previous still move to another track. */
+  setRepeat(on: boolean): void {
+    this.repeat = on;
+    this.engine?.setLoop(on);
+    this.persistSoon();
   }
 
   setShuffle(on: boolean): void {
@@ -300,6 +309,7 @@ class AudioState {
     this.setMaster(fallback.master);
     this.setMusicVolume(fallback.music);
     this.setShuffle(fallback.shuffle);
+    this.setRepeat(fallback.repeat);
     for (const d of this.defs) this.setAmbience(d.id, fallback.ambience[d.id] ?? 0);
     this.rain.snap(this.rainVolume());
     if (moodChanged) this.setMood(fallback.mood as Mood);
@@ -321,6 +331,7 @@ class AudioState {
     this.masterVolume = mix.master;
     this.musicVolume = mix.music;
     this.shuffle = mix.shuffle;
+    this.repeat = mix.repeat;
     this.levels = { ...mix.ambience };
   }
 
@@ -333,6 +344,7 @@ class AudioState {
       master: this.masterVolume,
       music: this.musicVolume,
       shuffle: this.shuffle,
+      repeat: this.repeat,
       ambience,
     };
   }

@@ -46,6 +46,7 @@ export const en: Record<MessageKey, string> = {
   'mixer.next': 'Next track',
   'mixer.previous': 'Previous track',
   'mixer.shuffle': 'Shuffle',
+  'mixer.repeat': 'Repeat this track',
   'mixer.volume': 'Volume',
   'mixer.master': 'Master volume',
   'mixer.music': 'Music',

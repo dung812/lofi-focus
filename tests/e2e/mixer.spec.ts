@@ -531,3 +531,49 @@ test('cài đặt cũ (v1, chưa có keepAwake) vẫn đọc được', async ({
   await dockButton(page, 'Cài đặt').click();
   await expect(page.getByRole('dialog').getByRole('switch', { name: /Giữ màn hình sáng/ })).not.toBeChecked();
 });
+
+test('lặp một bài: bật lặp thì phần tử nhạc tự lặp (loop), lưu và khôi phục sau khi tải lại, Tiếp theo vẫn đổi bài', async ({
+  page,
+}) => {
+  const errors = await start(page, { mix: DRY });
+  let dialog = await openMixer(page);
+  const repeat = dialog.getByRole('button', { name: 'Lặp lại bài đang phát' });
+  const loop = () =>
+    page.evaluate(() => (window as never as { __audios: HTMLAudioElement[] }).__audios[0]!.loop);
+
+  await expect(repeat).toHaveAttribute('aria-pressed', 'false');
+  expect(await loop()).toBe(false);
+
+  await repeat.click();
+  await expect(repeat).toHaveAttribute('aria-pressed', 'true');
+  expect(await loop()).toBe(true);
+
+  // "Next" still moves on to another track while repeat is on
+  const label = dialog.getByTestId('track-label').locator('.name');
+  const before = await label.innerText();
+  await dialog.getByRole('button', { name: 'Bài kế tiếp' }).click();
+  await expect(label).not.toHaveText(before);
+  expect(await loop()).toBe(true);
+
+  await page.waitForTimeout(500);
+  expect(await storedMix(page)).toMatchObject({ repeat: true });
+
+  await page.reload();
+  await page.getByRole('button', { name: /Chạm để bắt đầu/ }).click();
+  dialog = await openMixer(page);
+  await expect(dialog.getByRole('button', { name: 'Lặp lại bài đang phát' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await loop()).toBe(true);
+
+  // no horizontal overflow with the extra button
+  const overflow = await page.evaluate(() => {
+    const d = document.querySelector('[role="dialog"]')!.getBoundingClientRect();
+    return [...document.querySelectorAll('[role="dialog"] .moodrow > *')].filter(
+      (e) => e.getBoundingClientRect().right > d.right + 0.5,
+    ).length;
+  });
+  expect(overflow).toBe(0);
+  expect(errors).toEqual([]);
+});

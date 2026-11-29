@@ -45,6 +45,7 @@ export const vi = {
   'mixer.next': 'Bài kế tiếp',
   'mixer.previous': 'Bài trước',
   'mixer.shuffle': 'Phát ngẫu nhiên',
+  'mixer.repeat': 'Lặp lại bài đang phát',
   'mixer.volume': 'Âm lượng',
   'mixer.master': 'Âm lượng tổng',
   'mixer.music': 'Nhạc',

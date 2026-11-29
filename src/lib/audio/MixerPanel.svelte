@@ -7,6 +7,7 @@
   import IPrev from '~icons/lucide/skip-back';
   import INext from '~icons/lucide/skip-forward';
   import IShuffle from '~icons/lucide/shuffle';
+  import IRepeat from '~icons/lucide/repeat-1';
   import IReset from '~icons/lucide/rotate-ccw';
   import IMute from '~icons/lucide/volume-x';
   import IChevron from '~icons/lucide/chevron-down';
@@ -61,17 +62,30 @@
         options={audio.moodOptions.map((m) => ({ value: m, label: t(`mood.${m}`) }))}
         onchange={(m) => audio.setMood(m)}
       />
-      <button
-        type="button"
-        class="ctl"
-        class:on={audio.shuffle}
-        aria-pressed={audio.shuffle}
-        aria-label={t('mixer.shuffle')}
-        title={t('mixer.shuffle')}
-        onclick={() => audio.setShuffle(!audio.shuffle)}
-      >
-        <Icon icon={IShuffle} size={20} />
-      </button>
+      <div class="modes">
+        <button
+          type="button"
+          class="ctl"
+          class:on={audio.shuffle}
+          aria-pressed={audio.shuffle}
+          aria-label={t('mixer.shuffle')}
+          title={t('mixer.shuffle')}
+          onclick={() => audio.setShuffle(!audio.shuffle)}
+        >
+          <Icon icon={IShuffle} size={20} />
+        </button>
+        <button
+          type="button"
+          class="ctl"
+          class:on={audio.repeat}
+          aria-pressed={audio.repeat}
+          aria-label={t('mixer.repeat')}
+          title={t('mixer.repeat')}
+          onclick={() => audio.setRepeat(!audio.repeat)}
+        >
+          <Icon icon={IRepeat} size={20} />
+        </button>
+      </div>
     </div>
     <div class="transport">
       <button
@@ -236,6 +250,10 @@
     padding: var(--s-2) var(--s-5) var(--s-3);
     background: var(--c-surface-solid);
     border-bottom: 1px solid var(--c-border);
+  }
+  .modes {
+    display: flex;
+    gap: var(--s-1);
   }
   .moodrow {
     display: flex;
