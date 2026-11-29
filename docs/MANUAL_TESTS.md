@@ -85,3 +85,15 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
     track works. Then "Xóa media đã tải" and check the storage line in Device check goes down.
 19. **Storage pressure.** On the S24 check Settings → Device check shows a sensible "used / allowed" storage; if the download fails
     part-way, does the app say how many files failed and does "Tải tiếp" finish the job?
+
+## Phase 4B - Sync (needs the Cloudflare setup of Phase 5 first)
+
+20. **Two devices.** On the PC: Settings, Sync devices, create a code, add a task. On the phone: enter the code (or open the copied
+    link), join: the task appears. Add one on the phone, press "Sync now" on the PC: it appears there.
+21. **Delete and edit.** Delete a task on one device, sync both: it is gone on both and does not come back. Edit the same task on
+    both devices without syncing in between, sync both: the one edited last wins.
+22. **Offline.** Airplane mode on the phone, tick a daily task and run a pomodoro, switch the network on: within a few seconds the PC
+    shows them after its next sync. The status line says "Dang ngoai tuyen" (offline) while it is off.
+23. **Language and pomodoro settings** travel too (change the language on one device).
+24. **Secrecy.** The code is hidden until "Show code"; "Delete data on the server" empties the space (check on the other device
+    that it reports that the code does not exist).

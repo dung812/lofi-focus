@@ -6,7 +6,32 @@ to build next. **Update the "Current state" section at the end of every phase.**
 The full, ready-to-paste prompt for each phase is in `docs/prompts/` (`PHASE_2.md` is done; `PHASE_3.md` is next). The agent
 writes the next phase's prompt at the end of its phase.
 
-## Current state (end of Phase 4A — presets, share links, offline pack; 4B sync and 4C polish are next)
+## Current state (end of Phase 4B - sync; 4C polish is next)
+
+Stages **4A and 4B are done** and wait for Dung's review. `pnpm verify` green (**226 unit tests**), e2e green (see the final
+report for the count). Initial JS about **71.7 KB gzip** (budget 80). The sync code is a lazy chunk (about 3.5 KB gzip, only loaded
+when a code is saved or the Sync screen opens).
+
+What 4B added (details in `docs/ARCHITECTURE.md`, "Share-code sync"):
+
+- **Sync** (Settings, "Đồng bộ thiết bị"): create a code (first device) or join with a typed code or a `#sync=` link; synced:
+  tasks, tags, checklist, daily ticks, sessions, presets, and the pomodoro settings + language as one record. Automatic (start-up,
+  4 s after a change, back online, tab visible) plus "Sync now"; disable on this device; "delete data on the server".
+- **Server** in the repository, **not deployed**: `functions/api/sync.ts` (Pages Function) calls `worker/handler.ts`;
+  `worker/schema.sql`; `wrangler.toml` (the D1 id is a placeholder). The real SQL is tested on SQLite (`node:sqlite`) in
+  `tests/core/syncServer.test.ts`. Deploying needs Dung's Cloudflare account: that is Phase 5 (`docs/DEPLOY.md` is still to be written).
+- Without the deployed endpoint the screen says the server answered in a way the app does not understand (the dev server answers every
+  path with the page); the rest of the app is unaffected.
+
+Decisions recorded with Dung (2026-11-29): presets do not store a track; the offline pack keeps the current device's video quality;
+"delete downloaded media" clears the whole media cache; no QR code in 4B (text code and link only; a QR could be a 4C extra); media
+stays in the project (66 MB, largest file 10.4 MB, under Pages' 25 MiB per file; R2 only if the library grows to hundreds of MB).
+
+Not verified / open: sync on a real Cloudflare deployment (the function did run locally on wrangler + miniflare D1, see ARCHITECTURE), real two-device use (`docs/MANUAL_TESTS.md` items 20-24), share links
+from a messenger on the phone, the offline pack on S24 / MatePad (items 16-19). Stage **4C** (polish) is not started;
+`docs/prompts/PHASE_5.md` is to be written at the end of Phase 4.
+
+## Previous state (end of Phase 4A)
 
 Stage **4A is done** and waits for Dung's review (the Phase 4 prompt asks for a pause between stages). `pnpm verify` green
 (**22 tests in `tests/core/phase4a.test.ts`**, all unit tests green), `pnpm test:e2e` green (see the final report for the exact

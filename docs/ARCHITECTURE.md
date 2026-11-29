@@ -214,3 +214,51 @@ sessions }`; tombstones are included so deletions travel. `core/backup.parseBack
   `fetch`es each file in full from the page and `sw-media.js` caches complete 200 responses (see the table above). Cache name
   `lofi-media-v1` is shared with the playback path, so files cached by normal playback count as downloaded. Clearing it removes
   everything in that cache (it refills on use).
+
+## Share-code sync (Phase 4B)
+
+No accounts. A random **share code** (30 characters of Crockford base32 in 6 groups = 150 bits, `core/syncProtocol.generateSyncCode`)
+is the only credential; whoever has it can read and write that space. Optional: with no code saved nothing of this is loaded.
+
+- **Wire protocol** (`core/syncProtocol.ts`, shared by client, server and tests): `POST /api/sync`
+  `{ v, mode: 'create'|'sync'|'erase', code, cursor, changes: { tasks, tags, items, checks, sessions, presets, prefs } }` →
+  `{ v, cursor, more, changes }`. `create` makes a new code (409 if it exists), `sync` needs an existing one (404
+  `unknown_code`, so a mistyped code can never silently start a new space), `erase` deletes it. Limits: body 1 MB, 400 records per
+  request and per answer (`more: true` = ask again with the new cursor), 32 KB per record, 50 000 rows per code.
+- **Server** (`functions/api/sync.ts` → `worker/handler.ts`, Cloudflare Pages Function + D1, `worker/schema.sql`, `wrangler.toml`):
+  validates, checks that `Origin` is the same origin (no CORS is offered), rate-limits per code (120 / min) and per client address
+  (600 / min) with a per-minute counter table, then stores each record only when its `updatedAt` is **strictly newer** than the
+  stored one (ties keep the stored one) and gives every accepted write the next `seq` of that code. The answer is every row with
+  `seq > cursor`; the new cursor is the head (or the last row of a page). The code is never stored, only its SHA-256. A cursor
+  from the future (server data lost) restarts from 0. `functions/` and `wrangler.toml` are at the repository root because Pages
+  requires that; the logic and the SQL are in `worker/`.
+- **Client merge** (`core/sync.ts`): `runSync(config, deps)` collects records with `updatedAt > config.since` (every write in the app
+  already stamps `updatedAt`, so no new write path), sends them in chunks, pulls everything after the cursor, validates it by
+  running it through `parseBackup` (malformed records are dropped and counted), merges it with the **same**
+  `planBackupImport` / `applyBackupPlan` as a backup import, and only then saves the new cursor. A failed run saves nothing and is
+  simply repeated. `since` is the start of the last sync minus 5 minutes, so a record is never missed and at worst is sent twice
+  (the server ignores equal stamps). The store (`lib/sync/sync.svelte.ts`) skips the apply when the plan is a no-op, otherwise
+  replacing the lists would trigger the next sync forever.
+- **Prefs**: the pomodoro settings and the language are one record (`prefs`). They have no `updatedAt` of their own, so
+  `lib/data/prefsMeta.ts` keeps one in `localStorage` (`lofi.prefsAt`), bumped when the user changes either; 0 = never changed, such
+  a device never pushes its defaults. Not synced: `lofi.mix`, `lofi.active`, battery saver, keep-awake, offline media.
+- **Triggers**: at start-up (when a code is saved), 4 s after a change to the synced lists or prefs (an `$effect.root` that watches
+  them), on `online`, when the tab becomes visible and the last sync is older than 30 s, and "Sync now". Failures retry after 30 s,
+  1, 2, 4 ... up to 10 minutes (not for permanent ones: unknown code, bad request, quota). Status: off / idle / syncing / error /
+  offline, with the reason shown in Settings, Sync devices.
+- **Links**: `#sync=CODE` opens Settings, Sync devices with the code filled in; joining needs a tap (it merges data), and the hash is
+  removed from the address bar at once. The code is hidden until "Show code".
+- **Known limits**: two devices editing the same record at nearly the same time keep the later `updatedAt` (device clocks decide;
+  no merge of fields); two tags with the same name created on two devices are merged by the importer's name rule, so their ids may
+  differ between devices; anyone with the code can erase the space.
+- **Tests**: `tests/core/sync.test.ts` (code, protocol, collect / chunk, hostile answers, two simulated devices incl. delete-vs-edit,
+  idempotence, offline, paging of 900 records, prefs), `tests/core/syncServer.test.ts` (the real handler on real SQLite through
+  `tests/helpers/d1.ts` and `node:sqlite`: LWW, cursors, paging, erase, limits, rate limits, quota), `tests/e2e/sync.spec.ts` with an
+  in-memory mock server (`tests/e2e/syncMock.ts`, `page.route`): UI on the 4 viewports, two browser contexts sharing one mock,
+  errors, offline then online, the `#sync=` link, disable / erase. No Cloudflare account is needed to run any of it.
+
+**Local smoke test of the real Pages Function** (no Cloudflare account; wrangler is not a project dependency, `npx` fetches it):
+`pnpm build`, then `npx wrangler@4 d1 execute lofi-focus-sync --local --file=worker/schema.sql`, then
+`npx wrangler@4 pages dev dist --port 8788` and `POST http://localhost:8788/api/sync`. Done once on 2026-11-29 (unknown code, create,
+duplicate create, push, pull, foreign origin 403, GET 405, erase) with the expected answers. Do not pass `--d1=DB` to `pages dev`: it
+uses a different local database than `d1 execute`, and the function then fails with "no such table".
