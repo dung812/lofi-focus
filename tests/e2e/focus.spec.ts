@@ -407,3 +407,94 @@ test('Focus: thẻ đồng hồ có hoạt ảnh trượt vào / ra mượt (ch�
   await widget.getByRole('button', { name: 'Đặt lại' }).click();
   await expect(widget).toHaveCount(0);
 });
+
+const cuesState = (page: Page) =>
+  page.evaluate(() => ({
+    vibes: (window as never as { __vibes: unknown[] }).__vibes.length,
+    osc: (window as never as { __osc: number }).__osc,
+  }));
+
+test('Focus: nút Chuông và Rung trong tab Đồng hồ — bật / tắt, lưu lại, gợi ý đổi theo', async ({ page }) => {
+  const errors = await start(page);
+  const dialog = await openFocus(page);
+  const bell = dialog.getByRole('button', { name: 'Chuông', exact: true });
+  const vib = dialog.getByRole('button', { name: 'Rung', exact: true });
+  await expect(bell).toHaveAttribute('aria-pressed', 'true'); // both on by default
+  await expect(vib).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByText('Hết giờ sẽ báo bằng chuông hoặc rung.')).toBeVisible();
+
+  await bell.click();
+  await expect(bell).toHaveAttribute('aria-pressed', 'false');
+  expect((await stored(page, 'lofi.settings')).pomodoro.chime).toBe(false);
+  await expect(dialog.getByText('Hết giờ sẽ báo bằng chuông hoặc rung.')).toBeVisible(); // vibration is still on
+
+  await vib.click();
+  await expect(vib).toHaveAttribute('aria-pressed', 'false');
+  expect((await stored(page, 'lofi.settings')).pomodoro).toMatchObject({ chime: false, vibration: false });
+  await expect(dialog.getByText(/chỉ có hiệu ứng nhấp nháy trên màn hình/)).toBeVisible();
+
+  await reloadApp(page); // saved
+  const again = await openFocus(page);
+  await expect(again.getByRole('button', { name: 'Chuông', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(again.getByRole('button', { name: 'Rung', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+
+  // the same two switches in Settings → Pomodoro stay in step
+  await again.getByRole('button', { name: 'Đóng' }).click();
+  await dockButton(page, 'Cài đặt').click();
+  const settingsDialog = page.getByRole('dialog');
+  await settingsDialog.getByRole('button', { name: 'Pomodoro' }).click();
+  await expect(settingsDialog.getByRole('switch', { name: /Chuông báo/ })).not.toBeChecked();
+  await expect(settingsDialog.getByRole('switch', { name: /^Rung/ })).not.toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+for (const [chime, vibration] of [
+  [true, true],
+  [true, false],
+  [false, true],
+  [false, false],
+] as const) {
+  test(`Focus: hết giờ với chuông ${chime ? 'bật' : 'tắt'} / rung ${vibration ? 'bật' : 'tắt'} — chỉ báo đúng kiểu đã chọn, luôn có hiệu ứng trên màn hình`, async ({
+    page,
+  }) => {
+    await start(page, {
+      settings: JSON.stringify({ v: 3, pomodoro: { focusMin: 1, chime, vibration, overlay: false } }),
+    });
+    await page.evaluate((v) => localStorage.setItem('lofi.active', v), runningTimer({ endsInMs: 2500 }));
+    await reloadApp(page);
+    await expect
+      .poll(async () => (await stored(page, 'lofi.active'))?.phase, { timeout: 10_000 })
+      .toBe('short');
+
+    // whatever is switched on fires, whatever is off does not
+    await expect.poll(() => cuesState(page)).toEqual({ vibes: vibration ? 1 : 0, osc: chime ? 3 : 0 });
+    // and the screen always shows it: the edge flash (the only cue when both are off)
+    await expect(page.getByTestId('end-flash')).toHaveCount(1);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0); // the message overlay is off here
+  });
+}
+
+test('Focus: tắt cả chuông và rung mà bật giảm chuyển động / tiết kiệm pin → hiện thông báo hết giờ thay cho hiệu ứng', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start(page, {
+    settings: JSON.stringify({
+      v: 3,
+      pomodoro: { focusMin: 1, chime: false, vibration: false, overlay: false },
+    }),
+  });
+  await page.evaluate((v) => localStorage.setItem('lofi.active', v), runningTimer({ endsInMs: 2500 }));
+  await reloadApp(page);
+  const overlay = page.getByRole('alertdialog');
+  await expect(overlay).toBeVisible({ timeout: 10_000 });
+  await expect(overlay).toContainText('Xong một phiên tập trung!');
+  await expect(page.getByTestId('end-flash')).toHaveCount(0); // no animation with reduced motion
+  expect(await cuesState(page)).toEqual({ vibes: 0, osc: 0 });
+});

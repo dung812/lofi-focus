@@ -69,3 +69,6 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
     tags, checklist, daily tasks).
 13. **CSV in Excel / Sheets.** Open the CSV export: Vietnamese text is correct, one row per session.
 14. **Repeat-one.** Turn on repeat in the mixer: the track loops without a gap; Next still moves on.
+15. **End-of-phase alert.** In the timer tab try all four Chuông / Rung combinations with a 1-minute phase: you hear the chime
+    and / or feel the vibration accordingly. With both off, the screen edges must glow and the time must pulse so you notice.
+    Does the glow feel too strong or too weak? (The vibration button is greyed out on a PC: that is expected.)

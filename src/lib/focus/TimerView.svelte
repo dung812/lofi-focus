@@ -6,11 +6,20 @@
   import ISkip from '~icons/lucide/skip-forward';
   import IReset from '~icons/lucide/rotate-ccw';
   import IMax from '~icons/lucide/maximize';
+  import IBell from '~icons/lucide/bell';
+  import IBellOff from '~icons/lucide/bell-off';
+  import IVibrate from '~icons/lucide/vibrate';
+  import IVibrateOff from '~icons/lucide/vibrate-off';
   import { t } from '../i18n/index.svelte';
   import { settings } from '../data/settings.svelte';
   import type { Phase } from '$core/timerLogic';
   import { focus } from './focus.svelte';
   import TaskPicker from './TaskPicker.svelte';
+
+  // vibration needs hardware (phones / tablets); the button is disabled where the browser has none
+  const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator;
+  const chimeOn = $derived(settings.pomodoro.chime);
+  const vibrateOn = $derived(settings.pomodoro.vibration && canVibrate);
 
   const phases: Phase[] = ['focus', 'short', 'long'];
   const total = $derived(settings.pomodoro.longEvery);
@@ -43,7 +52,11 @@
   {/if}
 
   <div class="dial" data-phase={focus.timer.phase}>
-    <p class="time" role="timer" aria-live="off" data-testid="timer-display">{focus.display}</p>
+    {#key focus.pulse}
+      <p class="time" class:bump={focus.pulse > 0} role="timer" aria-live="off" data-testid="timer-display">
+        {focus.display}
+      </p>
+    {/key}
     <div class="bar" aria-hidden="true"><span style:transform="scaleX({focus.progress})"></span></div>
     <div class="cycle" aria-label={t('focus.cycle', { n: sessionNo, total })}>
       {#each Array.from({ length: total }, (_, i) => i) as i (i)}
@@ -77,6 +90,32 @@
       <Icon icon={ISkip} size={22} />
     </button>
   </div>
+
+  <div class="cues" role="group" aria-label={t('focus.cues')}>
+    <button
+      type="button"
+      class="cue"
+      class:on={chimeOn}
+      aria-pressed={chimeOn}
+      onclick={() => settings.setPomodoro({ chime: !settings.pomodoro.chime })}
+    >
+      <span class="ring"><Icon icon={chimeOn ? IBell : IBellOff} size={22} /></span>
+      <span class="cap">{t('focus.chime')}</span>
+    </button>
+    <button
+      type="button"
+      class="cue"
+      class:on={vibrateOn}
+      aria-pressed={vibrateOn}
+      disabled={!canVibrate}
+      title={canVibrate ? undefined : t('focus.vibration.unsupported')}
+      onclick={() => settings.setPomodoro({ vibration: !settings.pomodoro.vibration })}
+    >
+      <span class="ring"><Icon icon={vibrateOn ? IVibrate : IVibrateOff} size={22} /></span>
+      <span class="cap">{t('focus.vibration')}</span>
+    </button>
+  </div>
+  <p class="cue-hint">{chimeOn || vibrateOn ? t('focus.cuesOn') : t('focus.cuesOff')}</p>
 
   <TaskPicker />
 
@@ -199,6 +238,66 @@
     color: var(--c-accent-ink);
     font-weight: 600;
     font-size: var(--fs-md);
+  }
+  .cues {
+    display: flex;
+    justify-content: center;
+    gap: var(--s-6);
+  }
+  .cue {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-1);
+    min-width: var(--tap);
+    color: var(--c-text-dim);
+    font-size: var(--fs-xs);
+  }
+  .ring {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 1px solid var(--c-border);
+    background: var(--c-surface-raised);
+    transition:
+      background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+  .cue:active .ring {
+    transform: scale(0.94);
+  }
+  .cue.on {
+    color: var(--c-text);
+  }
+  .cue.on .ring {
+    background: color-mix(in srgb, var(--c-accent) 22%, transparent);
+    border-color: var(--c-accent);
+    color: var(--c-accent);
+  }
+  .cue-hint {
+    text-align: center;
+    font-size: var(--fs-xs);
+    color: var(--c-text-dim);
+  }
+  .time.bump {
+    animation: bump calc(1800ms * var(--motion)) ease-in-out;
+  }
+  @keyframes bump {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    17%,
+    50%,
+    83% {
+      transform: scale(1.1);
+    }
+    33%,
+    67% {
+      transform: scale(1);
+    }
   }
   .flip {
     display: inline-flex;

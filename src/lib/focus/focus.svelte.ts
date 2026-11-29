@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
 import { formatMinutes, formatMmSs } from '$core/dates';
+import { planCues } from '$core/endCues';
 import { toTimerConfig } from '$core/pomodoroSettings';
 import {
   applyConfigWhenIdle,
@@ -26,6 +27,7 @@ import { data } from '../data/data.svelte';
 import { settings } from '../data/settings.svelte';
 import { readJsonObject, writeStorage } from '../data/storage';
 import { t } from '../i18n/index.svelte';
+import { cssMs } from '../ui/css';
 import { showNotification, vibrate } from './cues';
 import { createWaker, type Waker } from './waker';
 
@@ -48,6 +50,8 @@ class FocusState {
   notice = $state<{ minutes: number } | null>(null);
   /** the end-of-phase overlay */
   overlay = $state<{ completed: Phase; next: Phase } | null>(null);
+  /** bumped each time a phase ends on screen: drives the flash / pulse animation (the "something moves" cue) */
+  pulse = $state(0);
   /** the UI is faded out (focus running, no input for a while) */
   immersive = $state(false);
   flipOpen = $state(false);
@@ -236,16 +240,26 @@ class FocusState {
 
   private cues(completed: Phase, next: Phase): void {
     const p = settings.pomodoro;
-    if (p.chime) audio.chime();
-    if (p.vibration) vibrate();
-    if (p.notify && (document.hidden || !document.hasFocus())) {
+    const plan = planCues({
+      chime: p.chime,
+      vibration: p.vibration,
+      notify: p.notify,
+      overlay: p.overlay,
+      hidden: document.hidden,
+      focused: document.hasFocus(),
+      motion: cssMs('--dur-slow') > 0, // 0 with reduced motion / Battery saver
+    });
+    if (plan.chime) audio.chime();
+    if (plan.vibrate) vibrate();
+    if (plan.pulse) this.pulse++;
+    if (plan.notify) {
       const nextMin = Math.round(phaseMs(next, this.cfg) / 60_000);
       void showNotification(
         t(completed === 'focus' ? 'focus.notify.focusDone' : 'focus.notify.breakDone'),
         t('focus.notify.next', { phase: t(`focus.phase.${next}`), duration: formatMinutes(nextMin, t) }),
       );
     }
-    if (p.overlay && !document.hidden) this.overlay = { completed, next };
+    if (plan.overlay) this.overlay = { completed, next };
   }
 
   /* ---------------------------------------------------------------- plumbing */

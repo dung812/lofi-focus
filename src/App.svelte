@@ -8,6 +8,7 @@
   import TimerWidget from './lib/focus/TimerWidget.svelte';
   import FlipClock from './lib/focus/FlipClock.svelte';
   import PhaseOverlay from './lib/focus/PhaseOverlay.svelte';
+  import FocusFlash from './lib/focus/FocusFlash.svelte';
   import UndoToast from './lib/todo/UndoToast.svelte';
   import { focus } from './lib/focus/focus.svelte';
 
@@ -22,6 +23,7 @@
   <PanelHost />
   <UndoToast />
   <PhaseOverlay />
+  <FocusFlash />
   {#if focus.flipOpen}<FlipClock />{/if}
 {:else}
   <StartOverlay onstart={() => (started = true)} />

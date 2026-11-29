@@ -35,6 +35,13 @@ export async function start(page: Page, opts: StartOptions = {}): Promise<string
       };
       w.__notes = [];
       w.__vibes = [];
+      // the end-of-phase chime builds three oscillators: counting them tells whether it played
+      (window as unknown as { __osc: number }).__osc = 0;
+      const nativeOsc = AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator = function (this: AudioContext) {
+        (window as unknown as { __osc: number }).__osc++;
+        return nativeOsc.call(this);
+      };
       navigator.vibrate = (pattern) => {
         w.__vibes.push(pattern);
         return true;

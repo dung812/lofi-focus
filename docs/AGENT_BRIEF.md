@@ -31,6 +31,15 @@ What 3B added:
 - Found by the new tests: `$state` objects are Svelte proxies and **IndexedDB cannot clone them** — the import preview state
   was silently failing to write; fixed with `$state.raw` plus a `$state.snapshot` guard in the data store's writes.
 
+**Chime / vibration buttons (user request):** the timer tab has two round toggles, Chuông and Rung (same settings as Settings →
+Pomodoro; Rung is disabled where the browser cannot vibrate). What fires at the end of a phase is decided by the pure
+`core/endCues.planCues`: chime and vibration follow their switches; a visible cue is always guaranteed while the page is
+visible — the screen edges glow three times (`FocusFlash`, opacity only) and the time pulses; with both off **and** motion off
+(reduced motion / Battery saver) the end-of-phase message is forced instead. A system notification still needs the page to be
+hidden / unfocused. **Latent bug fixed:** `lib/ui/css.ts` `cssMs()` always returned 0 (the tokens are `calc(420ms * var(--motion))`
+and were parsed as text), so the sheet / overlay / crossfade timers and the timer widget's slide ignored their durations since
+Phase 1; it now reads the browser's computed `transition-duration`. Tests: 5 unit (`tests/core/endCues.test.ts`), 7 e2e.
+
 Not verified / open: the same device checklist as 3A for real devices (`docs/MANUAL_TESTS.md`); Dung's real Cà Chua export file
 was not available, the importer was tested with files built from `core/transferLogic` types (ask Dung for a real one); Kanban
 board not built; tag deletion has no UI.
