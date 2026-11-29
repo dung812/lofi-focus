@@ -176,7 +176,7 @@ export async function openTodo(page: Page): Promise<Locator> {
   return dialog;
 }
 
-type StoreName = 'tasks' | 'tags' | 'items' | 'checks' | 'sessions';
+type StoreName = 'tasks' | 'tags' | 'items' | 'checks' | 'sessions' | 'presets';
 
 /** Reads a whole IndexedDB object store of the app. */
 export const readIdb = <T = Record<string, unknown>>(page: Page, store: StoreName): Promise<T[]> =>

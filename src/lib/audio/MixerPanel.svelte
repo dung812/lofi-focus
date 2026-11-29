@@ -197,6 +197,10 @@
     </div>
   </section>
 
+  {#await import('../presets/PresetsSection.svelte') then { default: PresetsSection }}
+    <PresetsSection />
+  {/await}
+
   {#each audio.groupedDefs as g (g.group)}
     <section class="block" aria-labelledby="mx-{g.group}">
       <h3 id="mx-{g.group}">{t(`ambience.group.${g.group}`)}</h3>

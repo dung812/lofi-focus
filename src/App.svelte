@@ -11,6 +11,7 @@
   import FocusFlash from './lib/focus/FocusFlash.svelte';
   import UndoToast from './lib/todo/UndoToast.svelte';
   import { focus } from './lib/focus/focus.svelte';
+  import { sharedLinkPresent } from './lib/presets/link';
 
   let started = $state(false);
 </script>
@@ -26,6 +27,13 @@
   <FocusFlash />
   {#if focus.flipOpen}<FlipClock />{/if}
 {:else}
-  <StartOverlay onstart={() => (started = true)} />
+  <StartOverlay
+    onstart={() => {
+      started = true;
+      // a mix that arrived by link (#mix=…) is applied right after the start tap
+      if (sharedLinkPresent)
+        void import('./lib/presets/presets.svelte').then((m) => m.presets.applyPending());
+    }}
+  />
 {/if}
 <UpdateToast />

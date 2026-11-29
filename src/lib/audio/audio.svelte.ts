@@ -13,6 +13,7 @@ import {
 } from '$content';
 import { MIX_KEY, defaultMix, parseMix, serializeMix, type Mix, type MixCatalog } from '$core/mixStorage';
 import { firstTrackId, nextTrackId, popHistory, prevTrackId, pushHistory } from '$core/trackQueue';
+import type { PresetMix } from '$core/presets';
 import { clampVolume } from '$core/volume';
 import { readStorage, writeStorage } from '../data/storage';
 import { t } from '../i18n/index.svelte';
@@ -300,6 +301,34 @@ class AudioState {
   silenceAmbience(): void {
     for (const d of this.defs) this.setAmbience(d.id, 0);
     this.rain.snap(this.rainVolume());
+  }
+
+  /** The current mix in preset form, without the time of day (that lives in the settings). */
+  mixSnapshot(): Omit<PresetMix, 'timeOfDay'> {
+    const ambience: Record<string, number> = {};
+    for (const [id, v] of Object.entries(this.levels)) if (v > 0) ambience[id] = v;
+    return {
+      mood: this.mood,
+      master: this.masterVolume,
+      music: this.musicVolume,
+      shuffle: this.shuffle,
+      repeat: this.repeat,
+      ambience,
+    };
+  }
+
+  /**
+   * Applies a preset / shared mix through the normal setters, so every change is ramped (no clicks, the music fades into
+   * a new mood, the rain scene follows). The current track stays when the mood is the same.
+   */
+  applyMix(m: Omit<PresetMix, 'timeOfDay'>): void {
+    this.setMaster(m.master);
+    this.setMusicVolume(m.music);
+    this.setShuffle(m.shuffle);
+    this.setRepeat(m.repeat);
+    for (const d of this.defs) this.setAmbience(d.id, m.ambience[d.id] ?? 0);
+    this.rain.snap(this.rainVolume());
+    if (this.catalog.moods.includes(m.mood)) this.setMood(m.mood as Mood);
   }
 
   /** The scene's suggested mix plus default volumes, as on first run. */
