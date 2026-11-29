@@ -158,6 +158,7 @@
         {#if pending.kind === 'lofi'}
           <li>{t('data.sum.sessions', { added: sum.sessionsAdded, updated: sum.sessionsUpdated })}</li>
           <li>{t('data.sum.checks', { added: sum.checksAdded, updated: sum.checksUpdated })}</li>
+          <li>{t('data.sum.presets', { added: sum.presetsAdded, updated: sum.presetsUpdated })}</li>
         {/if}
       </ul>
       <label class="check">

@@ -1,0 +1,99 @@
+/**
+ * The offline media pack: which files to download and how far along we are. Pure; the download itself is in
+ * lib/offline (it needs `fetch` and the Cache Storage).
+ */
+
+/** Name of the Cache Storage cache that `public/sw-media.js` fills (keep in sync with that file). */
+export const MEDIA_CACHE = 'lofi-media-v1';
+
+export type OfflineKind = 'music' | 'ambience' | 'video';
+
+export interface OfflineFile {
+  /** site-relative path, e.g. /assets/music/chill1.mp3 */
+  url: string;
+  kind: OfflineKind;
+}
+
+export interface OfflineSources {
+  musicSrcs: readonly string[];
+  ambienceSrcs: readonly string[];
+  /** one entry per scene variant: both qualities, the plan picks one */
+  videos: readonly { src1080: string; src720: string }[];
+}
+
+/**
+ * Every file of the pack, once each (duplicates removed). Videos: only the quality this device plays (720p on phones,
+ * 1080p elsewhere), the other one would never be used there.
+ */
+export function buildOfflinePlan(src: OfflineSources, phone: boolean): OfflineFile[] {
+  const seen = new Set<string>();
+  const out: OfflineFile[] = [];
+  const add = (url: string, kind: OfflineKind) => {
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    out.push({ url, kind });
+  };
+  for (const u of src.musicSrcs) add(u, 'music');
+  for (const u of src.ambienceSrcs) add(u, 'ambience');
+  for (const v of src.videos) add(phone ? v.src720 : v.src1080, 'video');
+  return out;
+}
+
+export interface OfflineStatus {
+  total: number;
+  cached: number;
+  /** files still to download */
+  missing: OfflineFile[];
+  /** the pack is complete */
+  complete: boolean;
+}
+
+/** Compares the plan with the cached paths. */
+export function offlineStatus(plan: readonly OfflineFile[], cachedPaths: ReadonlySet<string>): OfflineStatus {
+  const missing = plan.filter((f) => !cachedPaths.has(f.url));
+  return {
+    total: plan.length,
+    cached: plan.length - missing.length,
+    missing,
+    complete: missing.length === 0 && plan.length > 0,
+  };
+}
+
+/** Sum of the known sizes of `files` (unknown ones count as 0). */
+export function totalBytes(files: readonly OfflineFile[], sizes: ReadonlyMap<string, number>): number {
+  let sum = 0;
+  for (const f of files) sum += sizes.get(f.url) ?? 0;
+  return sum;
+}
+
+/** 1536 → "1.5 KB", 5_242_880 → "5.0 MB" (number formatting only, no wording). */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let v = bytes;
+  let u = 0;
+  while (v >= 1024 && u < units.length - 1) {
+    v /= 1024;
+    u++;
+  }
+  return u === 0 ? `${Math.round(v)} ${units[u]}` : `${v.toFixed(1)} ${units[u]}`;
+}
+
+/** 0–100, never above 100, 0 when nothing is planned. */
+export function percent(done: number, total: number): number {
+  if (!(total > 0)) return 0;
+  return Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+}
+
+/** Cache keys such as "http://host/assets/x.mp3" → "/assets/x.mp3" (anything unparsable is skipped). */
+export function cachedPaths(keys: readonly string[]): Set<string> {
+  const out = new Set<string>();
+  for (const k of keys) {
+    try {
+      out.add(new URL(k, 'http://x').pathname);
+    } catch {
+      /* skip */
+    }
+  }
+  return out;
+}

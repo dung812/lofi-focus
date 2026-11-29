@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from '../i18n/index.svelte';
+  import { formatBytes } from '$core/offlinePlan';
   import { viewport } from '../layout/viewport.svelte';
 
   interface Row {
@@ -11,6 +12,16 @@
   let video1080 = $state<boolean | null>(null);
   let sw = $state<boolean>(false);
   let copied = $state(false);
+  let storage = $state('?');
+
+  $effect(() => {
+    void navigator.storage
+      ?.estimate?.()
+      .then((e) => {
+        if (e.quota) storage = `${formatBytes(e.usage ?? 0)} / ${formatBytes(e.quota)}`;
+      })
+      .catch(() => undefined);
+  });
 
   $effect(() => {
     sw = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
@@ -59,6 +70,7 @@
     { label: t('device.pointer'), value: viewport.coarse ? t('device.coarse') : t('device.fine') },
     { label: t('device.standalone'), value: yn(viewport.standalone) },
     { label: t('device.sw'), value: yn(sw), ok: sw },
+    { label: t('device.storage'), value: storage },
     { label: t('device.wakeLock'), value: sup('wakeLock' in navigator), ok: 'wakeLock' in navigator },
     { label: t('device.notification'), value: sup('Notification' in window), ok: 'Notification' in window },
     {

@@ -10,12 +10,13 @@
   import ITimer from '~icons/lucide/timer';
   import IMusic from '~icons/lucide/music';
   import IData from '~icons/lucide/database';
+  import ICloudOff from '~icons/lucide/cloud-off';
   import { t, i18n } from '../i18n/index.svelte';
   import { settings } from '../data/settings.svelte';
   import { pwa } from '../pwa/pwa.svelte';
   import { wakeLock } from '../pwa/wakeLock.svelte';
 
-  let view = $state<'main' | 'device' | 'credits' | 'pomodoro' | 'data'>('main');
+  let view = $state<'main' | 'device' | 'credits' | 'pomodoro' | 'data' | 'offline'>('main');
 </script>
 
 {#if view === 'device'}
@@ -29,6 +30,13 @@
   </button>
   {#await import('./PomodoroSettings.svelte') then { default: PomodoroSettings }}
     <PomodoroSettings />
+  {/await}
+{:else if view === 'offline'}
+  <button type="button" class="back" onclick={() => (view = 'main')}>
+    <Icon icon={IBack} size={20} />{t('settings.offline')}
+  </button>
+  {#await import('../offline/OfflineSettings.svelte') then { default: OfflineSettings }}
+    <OfflineSettings />
   {/await}
 {:else if view === 'data'}
   <button type="button" class="back" onclick={() => (view = 'main')}>
@@ -83,6 +91,9 @@
     {/if}
     <button type="button" class="item" onclick={() => (view = 'pomodoro')}>
       <Icon icon={ITimer} size={20} />{t('settings.pomodoro')}
+    </button>
+    <button type="button" class="item" onclick={() => (view = 'offline')}>
+      <Icon icon={ICloudOff} size={20} />{t('settings.offline')}
     </button>
     <button type="button" class="item" onclick={() => (view = 'data')}>
       <Icon icon={IData} size={20} />{t('settings.data')}
