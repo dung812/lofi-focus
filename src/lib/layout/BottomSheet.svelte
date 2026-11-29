@@ -87,6 +87,10 @@
 
   const shown = $derived(mounted && open);
   const offset = $derived(!shown ? fullH() || 9999 : restOffset(snap) + dragOffset);
+  // The part of the sheet below the screen edge (at the peek / half snaps). The body leaves that part out of its own
+  // box (margin), so its scroll area is exactly what is on screen: the last rows can be scrolled up into view and
+  // scrollIntoView / keyboard focus work inside it instead of targeting off-screen content.
+  const hiddenPx = $derived(shown ? Math.round(restOffset(snap)) : 0);
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
@@ -97,6 +101,7 @@
   class:dragging
   bind:this={sheetEl}
   style:transform="translate3d(0, {offset}px, 0)"
+  style:--hidden="{hiddenPx}px"
   role="dialog"
   aria-modal="false"
   aria-label={title}
@@ -199,6 +204,7 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    margin-bottom: var(--hidden, 0px);
     padding: var(--s-2) var(--s-5) var(--s-5);
   }
 </style>

@@ -17,14 +17,16 @@ body {
   overscroll-behavior: none;
   touch-action: manipulation;
 }
+/* `clip` (not `hidden`): the page can never be scrolled, not even by scrollIntoView() or focusing an element that sits
+   off-screen (a bottom sheet is taller than the visible part of it). */
 body {
-  overflow: hidden;
+  overflow: clip;
 }
 #app {
   position: fixed;
   inset: 0;
   height: 100dvh;
-  overflow: hidden;
+  overflow: clip;
 }
 button {
   font: inherit;
