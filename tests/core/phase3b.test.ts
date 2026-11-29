@@ -214,6 +214,7 @@ describe('backup file', () => {
     items: [item],
     checks: [{ key: 'a:2026-11-20', taskId: 'a', date: '2026-11-20', done: true, updatedAt: 3 }],
     sessions: [sess('s1'), sess('s2', { taskId: null, deletedAt: 7, updatedAt: 7 })],
+    presets: [],
   };
 
   it('buildBackup counts only live records and keeps tombstones in the lists', () => {

@@ -5,12 +5,14 @@
  * The app keeps everything in memory and writes each change through; reads happen once at load.
  * When IndexedDB is unavailable (some private modes) a memory fallback keeps the app working, without persistence.
  */
+import type { PresetRec } from '$core/presets';
 import type { SessionRec } from '$core/sessionLogic';
 import type { CheckRec } from '$core/taskOps';
 import type { ItemRec, TagRec, TaskRec } from '$core/transferLogic';
 
-export const DB_NAME = 'lofi-focus';
-export const DB_VERSION = 1;
+import { DB_NAME, DB_VERSION, storesToCreate } from './schema';
+
+export { DB_NAME, DB_VERSION };
 
 export interface Store<T> {
   getAll(): Promise<T[]>;
@@ -25,6 +27,7 @@ export interface Db {
   items: Store<ItemRec>;
   checks: Store<CheckRec>;
   sessions: Store<SessionRec>;
+  presets: Store<PresetRec>;
   /** false for the memory fallback */
   persistent: boolean;
 }
@@ -57,6 +60,7 @@ export function memoryDb(): Db {
     items: memoryStore<ItemRec>(byId),
     checks: memoryStore<CheckRec>((r) => r.key),
     sessions: memoryStore<SessionRec>(byId),
+    presets: memoryStore<PresetRec>(byId),
     persistent: false,
   };
 }
@@ -87,16 +91,10 @@ function open(): Promise<IDBDatabase> {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      // Migrations only ever add (like the Cà Chua schema): a new version adds stores / indexes, never rewrites.
-      if (!db.objectStoreNames.contains('tasks')) db.createObjectStore('tasks', { keyPath: 'id' });
-      if (!db.objectStoreNames.contains('tags')) db.createObjectStore('tags', { keyPath: 'id' });
-      if (!db.objectStoreNames.contains('items'))
-        db.createObjectStore('items', { keyPath: 'id' }).createIndex('taskId', 'taskId');
-      if (!db.objectStoreNames.contains('checks')) db.createObjectStore('checks', { keyPath: 'key' });
-      if (!db.objectStoreNames.contains('sessions')) {
-        const s = db.createObjectStore('sessions', { keyPath: 'id' });
-        s.createIndex('endedAt', 'endedAt');
-        s.createIndex('taskId', 'taskId');
+      // Migrations only ever add (see schema.ts): v1 → v2 creates `presets`, existing stores and data are untouched.
+      for (const def of storesToCreate([...db.objectStoreNames])) {
+        const store = db.createObjectStore(def.name, { keyPath: def.keyPath });
+        for (const ix of def.indexes ?? []) store.createIndex(ix.name, ix.keyPath);
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -115,6 +113,7 @@ export async function openDb(): Promise<Db> {
       items: idbStore<ItemRec>(db, 'items'),
       checks: idbStore<CheckRec>(db, 'checks'),
       sessions: idbStore<SessionRec>(db, 'sessions'),
+      presets: idbStore<PresetRec>(db, 'presets'),
       persistent: true,
     };
   } catch (err) {

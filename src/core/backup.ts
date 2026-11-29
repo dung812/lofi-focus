@@ -6,6 +6,7 @@
  * copy, so importing the same file twice changes nothing. Deletions travel as tombstones (`deletedAt`).
  */
 import { dateKey, formatClock } from './dates';
+import { DEFAULT_PRESET_MIX, parsePresetRec, type PresetRec } from './presets';
 import type { SessionRec } from './sessionLogic';
 import type { CheckRec } from './taskOps';
 import {
@@ -29,15 +30,30 @@ export interface BackupData {
   items: ItemRec[];
   checks: CheckRec[];
   sessions: SessionRec[];
+  presets: PresetRec[];
 }
 
-export const emptyBackup = (): BackupData => ({ tasks: [], tags: [], items: [], checks: [], sessions: [] });
+export const emptyBackup = (): BackupData => ({
+  tasks: [],
+  tags: [],
+  items: [],
+  checks: [],
+  sessions: [],
+  presets: [],
+});
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;
   version: number;
   exportedAt: number;
-  counts: { tasks: number; tags: number; checklist: number; dailyChecks: number; sessions: number };
+  counts: {
+    tasks: number;
+    tags: number;
+    checklist: number;
+    dailyChecks: number;
+    sessions: number;
+    presets: number;
+  };
   /** informational (the pomodoro settings at export time); never applied on import */
   settings: unknown;
   tasks: TaskRec[];
@@ -45,6 +61,8 @@ export interface BackupFile {
   checklist: ItemRec[];
   dailyChecks: CheckRec[];
   sessions: SessionRec[];
+  /** mix presets (files written before presets existed simply have none) */
+  presets: PresetRec[];
 }
 
 const live = <T extends { deletedAt: number | null }>(list: readonly T[]) =>
@@ -61,6 +79,7 @@ export function buildBackup(d: BackupData, now: number, settings: unknown = null
       checklist: live(d.items).length,
       dailyChecks: d.checks.filter((c) => c.done).length,
       sessions: live(d.sessions).length,
+      presets: live(d.presets).length,
     },
     settings,
     tasks: d.tasks,
@@ -68,6 +87,7 @@ export function buildBackup(d: BackupData, now: number, settings: unknown = null
     checklist: d.items,
     dailyChecks: d.checks,
     sessions: d.sessions,
+    presets: d.presets,
   };
 }
 
@@ -200,12 +220,13 @@ export function parseBackup(text: string): ParsedBackup {
   if (!todo.ok) return todo;
   const sessions = parseList(o.sessions, parseSession);
   const checks = parseList(o.dailyChecks, parseCheck);
+  const presets = parseList(o.presets, (r) => parsePresetRec(r, null, DEFAULT_PRESET_MIX));
   return {
     ok: true,
     kind: 'lofi',
-    data: { ...todo.data, checks: checks.list, sessions: sessions.list },
+    data: { ...todo.data, checks: checks.list, sessions: sessions.list, presets: presets.list },
     exportedAt: isNum(o.exportedAt) ? o.exportedAt : 0,
-    dropped: todo.dropped + sessions.dropped + checks.dropped,
+    dropped: todo.dropped + sessions.dropped + checks.dropped + presets.dropped,
   };
 }
 
@@ -242,12 +263,15 @@ export interface BackupSummary extends ImportSummary {
   sessionsUpdated: number;
   checksAdded: number;
   checksUpdated: number;
+  presetsAdded: number;
+  presetsUpdated: number;
 }
 
 export interface BackupPlan {
   todo: ImportPlan;
   sessions: { insert: SessionRec[]; update: SessionRec[] };
   checks: { insert: CheckRec[]; update: CheckRec[] };
+  presets: { insert: PresetRec[]; update: PresetRec[] };
   summary: BackupSummary;
 }
 
@@ -272,6 +296,7 @@ export function reviveOverTombstones(local: BackupData, incoming: BackupData, no
     tags: revive(local.tags, incoming.tags),
     items: revive(local.items, incoming.items),
     sessions: revive(local.sessions, incoming.sessions),
+    presets: revive(local.presets, incoming.presets),
   };
 }
 
@@ -292,16 +317,25 @@ export function planBackupImport(local: BackupData, incoming: BackupData): Backu
     (c) => c.key,
     (c) => c.updatedAt,
   );
+  const presets = mergeById(
+    local.presets,
+    incoming.presets,
+    (p) => p.id,
+    (p) => p.updatedAt,
+  );
   return {
     todo,
     sessions,
     checks,
+    presets,
     summary: {
       ...todo.summary,
       sessionsAdded: live(sessions.insert).length,
       sessionsUpdated: sessions.update.length,
       checksAdded: checks.insert.filter((c) => c.done).length,
       checksUpdated: checks.update.length,
+      presetsAdded: live(presets.insert).length,
+      presetsUpdated: presets.update.length,
     },
   };
 }
@@ -318,7 +352,9 @@ export function isBackupNoop(p: BackupPlan): boolean {
       p.sessions.insert.length +
       p.sessions.update.length +
       p.checks.insert.length +
-      p.checks.update.length ===
+      p.checks.update.length +
+      p.presets.insert.length +
+      p.presets.update.length ===
     0
   );
 }
@@ -343,6 +379,7 @@ export function applyBackupPlan(local: BackupData, p: BackupPlan): BackupData {
       p.checks.update,
       (c) => c.key,
     ),
+    presets: upsertAll(upsertAll(local.presets, p.presets.insert, id), p.presets.update, id),
   };
 }
 

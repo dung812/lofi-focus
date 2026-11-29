@@ -3,6 +3,14 @@ import { diffChecklist, toggledDoneOn, type ChecklistDraftItem } from '$core/che
 import { tasksToAutoArchive } from '$core/archiveLogic';
 import type { BackupData, BackupPlan } from '$core/backup'; // the logic itself is loaded on demand (see planImport)
 import { buildSessionRec, liveSessions, toRows, totalsByTask, type SessionRec } from '$core/sessionLogic';
+import {
+  newPreset,
+  renamePreset,
+  restorePreset,
+  softDeletePreset,
+  type PresetMix,
+  type PresetRec,
+} from '$core/presets';
 import type { SessionDraft } from '$core/timerMachine';
 import {
   archiveTask,
@@ -59,12 +67,17 @@ class DataStore {
   items = $state.raw<ItemRec[]>([]);
   checks = $state.raw<CheckRec[]>([]);
   sessions = $state.raw<SessionRec[]>([]);
+  presets = $state.raw<PresetRec[]>([]);
 
   active: TaskRec[] = $derived(activeTasks(this.tasks));
   archived: TaskRec[] = $derived(archivedTasks(this.tasks));
   liveTags: TagRec[] = $derived(this.tags.filter((t) => t.deletedAt == null));
   tagById: Record<string, TagRec> = $derived(Object.fromEntries(this.liveTags.map((t) => [t.id, t])));
   liveSessionList: SessionRec[] = $derived(liveSessions(this.sessions));
+  /** presets in the order they were saved */
+  livePresets: PresetRec[] = $derived(
+    this.presets.filter((p) => p.deletedAt == null).sort((a, b) => a.createdAt - b.createdAt),
+  );
   /** ticked daily tasks for today */
   todayChecks: Record<string, true> = $derived(checksOn(this.checks, today.key));
   /** sessions / focus time per task (today and overall) */
@@ -84,12 +97,13 @@ class DataStore {
   load(): Promise<void> {
     this.loading ??= (async () => {
       const db = await openDb();
-      const [tasks, tags, items, checks, sessions] = await Promise.all([
+      const [tasks, tags, items, checks, sessions, presets] = await Promise.all([
         db.tasks.getAll(),
         db.tags.getAll(),
         db.items.getAll(),
         db.checks.getAll(),
         db.sessions.getAll(),
+        db.presets.getAll(),
       ]);
       // anything written while loading (e.g. a session recorded at start-up) is kept
       this.db = db;
@@ -98,6 +112,7 @@ class DataStore {
       this.items = upsertMany(items, this.items, byId);
       this.checks = upsertMany(checks, this.checks, (r) => r.key);
       this.sessions = upsertMany(sessions, this.sessions, byId);
+      this.presets = upsertMany(presets, this.presets, byId);
       this.persistent = db.persistent;
       this.ready = true;
     })();
@@ -270,6 +285,39 @@ class DataStore {
     void this.write((d) => d.sessions, rec).then(() => this.persistOnce());
     return rec;
   }
+  /* ---------------- presets ---------------- */
+
+  private putPreset(rec: PresetRec): void {
+    this.presets = upsert(this.presets, rec, byId);
+    void this.write((d) => d.presets, rec);
+  }
+
+  addPreset(name: string, mix: PresetMix): PresetRec | null {
+    const p = newPreset(name, mix, Date.now(), newId());
+    if (p) this.putPreset(p);
+    return p;
+  }
+
+  renamePreset(id: string, name: string): void {
+    const p = this.presets.find((x) => x.id === id);
+    if (!p) return;
+    const next = renamePreset(p, name, Date.now());
+    if (next !== p) this.putPreset(next);
+  }
+
+  /** Soft delete; returns the undo. */
+  deletePreset(id: string): (() => void) | null {
+    const p = this.presets.find((x) => x.id === id);
+    if (!p || p.deletedAt != null) return null;
+    this.putPreset(softDeletePreset(p, Date.now()));
+    return () => this.restorePreset(id);
+  }
+
+  restorePreset(id: string): void {
+    const p = this.presets.find((x) => x.id === id);
+    if (p) this.putPreset(restorePreset(p, Date.now()));
+  }
+
   /** Name of a task whatever its state (deleted and archived tasks keep their name in history and stats). */
   taskTitle(id: string | null): string | null {
     return id ? (this.tasks.find((t) => t.id === id)?.title ?? null) : null;
@@ -315,6 +363,7 @@ class DataStore {
       items: this.items,
       checks: this.checks,
       sessions: this.sessions,
+      presets: this.presets,
     };
   }
 
@@ -339,12 +388,14 @@ class DataStore {
     this.items = next.items;
     this.checks = next.checks;
     this.sessions = next.sessions;
+    this.presets = next.presets;
     await Promise.all([
       this.writeMany((d) => d.tasks, [...plan.todo.tasks.insert, ...plan.todo.tasks.update]),
       this.writeMany((d) => d.tags, [...plan.todo.tags.insert, ...plan.todo.tags.update]),
       this.writeMany((d) => d.items, [...plan.todo.items.insert, ...plan.todo.items.update]),
       this.writeMany((d) => d.checks, [...plan.checks.insert, ...plan.checks.update]),
       this.writeMany((d) => d.sessions, [...plan.sessions.insert, ...plan.sessions.update]),
+      this.writeMany((d) => d.presets, [...plan.presets.insert, ...plan.presets.update]),
     ]);
   }
 }
