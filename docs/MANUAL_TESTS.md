@@ -58,3 +58,14 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
    easy to hit; the bottom of the list can be scrolled into view at the half-height sheet.
 8. **Daily reset.** Tick a daily task, change the device date to tomorrow (or wait past midnight): it is un-ticked again.
 9. **Import-ready data.** After a few days of real use, tell us if anything about tasks / sessions looks wrong (stats arrive in 3B).
+
+## Phase 3B — Statistics, history, backup
+
+10. **Real numbers.** After a few days of real use: do Today / Streak / Total and the week chart match what you actually did?
+    Is the % against the previous week sensible?
+11. **Export → wipe → import on the phone / tablet.** Settings → Data and backup: export JSON on the PC, send it to the phone,
+    import it there (preview first, then Apply). Same file twice: "Không có gì mới để nhập".
+12. **Your real Cà Chua file.** Import the todo export from your Cà Chua app: send it to us if anything looks wrong (titles,
+    tags, checklist, daily tasks).
+13. **CSV in Excel / Sheets.** Open the CSV export: Vietnamese text is correct, one row per session.
+14. **Repeat-one.** Turn on repeat in the mixer: the track loops without a gap; Next still moves on.

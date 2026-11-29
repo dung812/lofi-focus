@@ -8,7 +8,7 @@ import { makeTranslate } from '../src/lib/i18n/translate';
 const coreDir = join(__dirname, '../src/core');
 const files = readdirSync(coreDir).filter((f) => f.endsWith('.ts'));
 const KEY_RE =
-  /['`]((?:weekday|duration|status|section|due|month|tag\.error|period|transfer\.error)\.[\w.${}]*)['`]/g;
+  /['`]((?:weekday|duration|status|section|due|month|tag\.error|period|transfer\.error|backup\.error)\.[\w.${}]*)['`]/g;
 
 describe('src/core không chứa chuỗi hiển thị cứng', () => {
   it('mọi key i18n mà core dùng đều có trong vi và en', () => {

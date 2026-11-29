@@ -6,7 +6,36 @@ to build next. **Update the "Current state" section at the end of every phase.**
 The full, ready-to-paste prompt for each phase is in `docs/prompts/` (`PHASE_2.md` is done; `PHASE_3.md` is next). The agent
 writes the next phase's prompt at the end of its phase.
 
-## Current state (end of Phase 3A — Phase 3B is next)
+## Current state (end of Phase 3 — Phase 4 is next)
+
+Phase 3 is **done** (3A pomodoro / todo / storage, then 3B statistics / history / backup). `pnpm verify` green (**159 unit
+tests**), `pnpm test:e2e` green (**297 Playwright tests passed**, 3 skipped by design). Initial JS **65.6 KB gzip** (budget 80;
+the Stats panel ≈ 5.8 KB, Data settings ≈ 2.9 KB and the backup logic ≈ 2.8 KB are lazy-loaded). Next prompt:
+`docs/prompts/PHASE_4.md` (presets + share links + offline pack, sync, polish).
+
+What 3B added:
+
+- **Statistics** (`history/StatsPanel`, lazy): tiles (Today, Streak, All time), Week | Month with previous / next arrows, period total, %
+  vs the previous period (cut to the same number of days while the period runs), SVG bar chart (transform-only animation), by
+  tag (a task with several tags counts fully for each; "untagged"; "free sessions"), most focused tasks (deleted / archived
+  tasks keep their name). **Details** tab: 12-week heatmap, focus by hour of day, longest streak, average per active day, active
+  days. **History** tab: sessions by day (newest first, 14 days then "show older"), delete one (tombstone) with Undo.
+  Pure code in `core/statsExtra.ts` (+ `core/stats.ts`); 10 000 sessions compute in well under 100 ms (unit-tested).
+- **Backup** (Settings → Data and backup, `ui/DataSettings`, `core/backup.ts`): export JSON (`format: "lofi-focus"` v1: tasks,
+  tags, checklist, daily ticks, sessions, tombstones included, settings for information only), export sessions as CSV (UTF-8 BOM,
+  formula-safe), import JSON **or a Cà Chua `cachua-todo` v1 file** with a preview of what will change before applying, merge by
+  id (strictly newer `updatedAt` wins, ties keep the local copy, so importing twice changes nothing), malformed records dropped
+  and counted, optional "also restore items deleted on this device" (stamps revived records newer than the local tombstones),
+  "delete all session history" behind a confirmation (tombstones, tasks untouched).
+- **Repeat-one** in the mixer (`lofi.mix` gained `repeat`; older files load as off); the media element loops the track.
+- Found by the new tests: `$state` objects are Svelte proxies and **IndexedDB cannot clone them** — the import preview state
+  was silently failing to write; fixed with `$state.raw` plus a `$state.snapshot` guard in the data store's writes.
+
+Not verified / open: the same device checklist as 3A for real devices (`docs/MANUAL_TESTS.md`); Dung's real Cà Chua export file
+was not available, the importer was tested with files built from `core/transferLogic` types (ask Dung for a real one); Kanban
+board not built; tag deletion has no UI.
+
+## Previous state (end of Phase 3A)
 
 Phase 3 is delivered in two stages (`docs/prompts/PHASE_3.md`). **3A (pomodoro + todo + storage) is done and verified**:
 `pnpm verify` green (**137 unit tests**), `pnpm test:e2e` green (**229 Playwright tests passed**, 3 skipped by design;
@@ -137,9 +166,9 @@ NOT done / unverified (do not assume):
 - `.git` was not present in the working folder, so no commits were made (see the report).
 - Icons are still a placeholder (`public/favicon.svg`); `assets-src/` (raw lofi.co files) is not in git.
 
-## Phase 3B task (next): stats, history, backup
+## Phase 3B task (done — kept for reference): stats, history, backup
 
-3A is done. 3B = the Stats panel (`core/stats`: three tiles, Week | Month with previous / next, % vs previous period, SVG bars,
+3B was: the Stats panel (`core/stats`: three tiles, Week | Month with previous / next, % vs previous period, SVG bars,
 by tag, top tasks; optional "Details" tab), History (sessions by day, delete a mis-recorded one with undo), JSON / CSV export,
 JSON import (merge by id, idempotent), the Cà Chua `cachua-todo` v1 importer (`core/transferLogic`), "delete all history" with a
 confirmation, a 10 000-session stats timing test (< 100 ms), then `docs/prompts/PHASE_4.md`. Lazy-load the Stats chart.

@@ -23,6 +23,7 @@ src/
   core/                    PURE logic (no DOM/Svelte/UI strings) — ported from Cà Chua, unit-tested
     timerLogic, taskLogic, dueLogic, dates, stats, tagLogic, checklistLogic, archiveLogic,
     boardLogic, focusLogic, transferLogic, text, ids, i18nPort
+    Phase 3B: statsExtra (overview, heatmap, streaks, hours), backup (format, parse, merge plan, apply, CSV)
     Phase 3: pomodoroSettings, settingsStorage (v3), timerMachine, sessionLogic, taskOps, todoView
     Phase 2: volume (percent <-> gain), rainLogic (hysteresis), trackQueue (next/prev/shuffle),
              bufferCache (LRU eviction plan), mixStorage (lofi.mix load/validate/serialize)
@@ -37,7 +38,8 @@ src/
     todo/                  todo.svelte.ts (view state + Undo toast), TodoPanel, TaskRow, TaskForm, UndoToast
     audio/                 engine.ts (Web Audio glue), audio.svelte.ts (reactive facade), rain.ts, mediaSession.ts, MixerPanel.svelte
     ui/                    Icon, Toggle, Segmented, Slider, SettingsPanel, DeviceCheck, StartOverlay, UpdateToast, ComingSoon, css.ts
-    history/ presets/ sync/   empty — filled in later phases
+    history/               StatsPanel (tabs), OverviewView, DetailsView, HistoryView, BarChart (lazy-loaded)
+    presets/ sync/         empty — filled in Phase 4
   styles/                  fonts.css, tokens.css, base.css
   assets/fonts/            woff2 files bundled by Vite
 public/assets/             scenes/, music/, ambience/, ui/ (committed; produced by `pnpm assets`)
@@ -176,3 +178,20 @@ core/taskOps + todoView (pure) ←─ data.svelte.ts (in-memory lists, write-thr
 - **Bottom sheet.** At the peek / half snaps the sheet's lower part is off-screen; the body leaves that part out of its box
   (`margin-bottom: var(--hidden)`) so it scrolls exactly what is visible, and `#app` is `overflow: clip` so nothing can scroll
   the page itself.
+
+## Statistics, history, backup (Phase 3B)
+
+- **Numbers** come only from the session list: `data.sessionRows` → `core/statsExtra.overview(rows, taskTags, kind, offset, now)`
+  (period bars, totals, previous-period delta, by tag, top tasks, today, streak, all time). `now` is re-read when the local day
+  changes. The previous period is cut to the same number of days while the current one is still running, so the % is fair.
+- **Backup file** `lofi-focus` v1: `{ format, version, exportedAt, counts, settings, tasks, tags, checklist, dailyChecks,
+sessions }`; tombstones are included so deletions travel. `core/backup.parseBackup` accepts it **and** the Cà Chua
+  `cachua-todo` v1 file (validating tasks / tags / checklist through `transferLogic.parseExport`), drops malformed records and
+  counts them. `planBackupImport(local, incoming)` = `transferLogic.planImport` for tasks / tags / items + `mergeById` for
+  sessions and daily ticks; `applyBackupPlan` returns the new data (pure). The store applies it in memory first, then writes only
+  the changed records. **This same merge is the intended core of Phase 4 sync.**
+- **Rules:** a record is taken when unknown or strictly newer (`updatedAt`); a tie keeps the local copy (so a repeated import is a
+  no-op); a local tombstone newer than a backup beats the backup unless the user ticks "restore deleted" (`reviveOverTombstones`).
+- **IndexedDB and Svelte proxies:** records handed to IndexedDB must be plain objects; `$state` makes deep proxies that cannot
+  be structured-cloned. Use `$state.raw` for such data (the data store also snapshots on write).
+- The backup logic and the Stats / Data screens are lazy-loaded (dynamic `import()`), so none of it is in the initial bundle.
