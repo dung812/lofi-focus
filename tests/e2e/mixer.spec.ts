@@ -311,7 +311,7 @@ test('nhạc: chọn mood, phát / dừng, bài kế tiếp không lặp lại b
     .poll(() => page.evaluate(() => (window as never as { __audios: HTMLAudioElement[] }).__audios[0]!.src), {
       timeout: 5000,
     })
-    .toMatch(/\/assets\/music\/(jazz\d|quantum-jazz-[\w-]+|kevin-macleod-[\w-]+)\.mp3$/);
+    .toMatch(new RegExp(`(${jazz.map((tr) => escapeRe(tr.src)).join('|')})$`));
 
   await dialog.getByRole('radio', { name: 'Buồn ngủ' }).click();
   await expect(label).toHaveText(/^Buồn ngủ \d$/);

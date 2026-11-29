@@ -40,3 +40,21 @@ focus music? Tell us which to keep or drop.
 
 Subjective, tunable defaults (decide after listening): master 70, music 60, first-run mix = City rain 20 + Fireplace 15
 (note: it also makes the very first scene a rainy one).
+
+## Phase 3A — Focus, timer, Todo (on S24, MatePad and PC)
+
+1. **Background accuracy.** Start a 25-minute focus (or set 2 minutes in Settings → Pomodoro), lock the screen / switch app and
+   come back: the time must match a real clock (drift < 1 s), and the phase must have ended on time if you waited.
+2. **End-of-phase cues with the screen locked.** Turn on "Thông báo hệ thống" (allow the browser prompt), start a 1-minute
+   phase, lock the phone: do you get the notification, the chime and the vibration? If the chime is silent with the screen off,
+   say so (AudioContext may be suspended; it plays when the page is visible).
+3. **Notification tap** brings the app back to the front (does not open a second copy).
+4. **Reopen mid-phase.** Start a phase, close the tab / the PWA for a minute, reopen: the time is right and the phase still runs.
+   Close it for longer than the phase: "Phiên đã kết thúc X phút trước" and one session recorded.
+5. **Flip clock.** Full screen on the MatePad (3:2) in both orientations, and on the S24 portrait: are the digits big, centred,
+   not cropped? Does Esc / the close button leave full screen?
+6. **Immersive.** After 5 seconds without touching, the dock fades; one touch brings it back. Does it feel too eager?
+7. **Todo on touch.** Add a task, tick it, open ⋯ → delete → "Hoàn tác". Scrolling a long list does not drag the sheet; rows are
+   easy to hit; the bottom of the list can be scrolled into view at the half-height sheet.
+8. **Daily reset.** Tick a daily task, change the device date to tomorrow (or wait past midnight): it is un-ticked again.
+9. **Import-ready data.** After a few days of real use, tell us if anything about tasks / sessions looks wrong (stats arrive in 3B).

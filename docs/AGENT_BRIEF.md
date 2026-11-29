@@ -6,7 +6,50 @@ to build next. **Update the "Current state" section at the end of every phase.**
 The full, ready-to-paste prompt for each phase is in `docs/prompts/` (`PHASE_2.md` is done; `PHASE_3.md` is next). The agent
 writes the next phase's prompt at the end of its phase.
 
-## Current state (end of Phase 2)
+## Current state (end of Phase 3A — Phase 3B is next)
+
+Phase 3 is delivered in two stages (`docs/prompts/PHASE_3.md`). **3A (pomodoro + todo + storage) is done and verified**:
+`pnpm verify` green (**137 unit tests**), `pnpm test:e2e` green (**229 Playwright tests passed**, 3 skipped by design;
+58 per viewport × 4). Lighthouse (mobile, `pnpm preview`): **100 / 100 / 100 / 91**, LCP 1.3 s, TBT 10 ms. Initial JS
+**60.2 KB gzip** (budget 80; Phase 2 was 45.6 KB): the Focus / Todo screens and the Pomodoro settings are lazy-loaded
+(`FocusPanel` chunk ≈ 8 KB gzip).
+
+What 3A added:
+
+- **Storage** (`lib/data/db.ts`): a ≈ 120-line typed IndexedDB layer instead of Dexie (Dexie ≈ 30 KB gzip for five `getAll` /
+  `put` calls). Schema v1, five stores — `tasks` (tag ids embedded, matching `core/transferLogic`'s `TaskRec`), `tags`, `items`
+  (checklist), `checks` (daily ticks, key `taskId:date`), `sessions` — all sync-ready (string id, `updatedAt`, `deletedAt`
+  tombstones). Memory fallback when IndexedDB is unavailable (the Todo screen warns). `lib/data/data.svelte.ts` keeps
+  everything in memory and writes through. `lib/data/today.svelte.ts` flips the local day key at midnight so daily tasks reset.
+- **Settings v3** (`core/settingsStorage.ts`, `core/pomodoroSettings.ts`): `pomodoro` group (25/5/15, long break every 4,
+  auto-start, auto-music, chime, vibration, overlay, notify, auto-archive days) + `autoImmersive`; v1/v2 data still loads.
+- **Timer** (`core/timerMachine.ts` + `lib/focus/*`): pure transitions (only a completed focus phase records a session; skip
+  / reset never do; long break after N; silent recovery after reopening), `endAt`-based, woken by a Web Worker
+  (`timer.worker.ts`: a 250 ms tick while visible + one "due" message; timer fallback without Workers). State in
+  `lofi.active`; sessions in IndexedDB; the session is recorded against the task selected at completion. Cues: chime
+  (`AudioEngine.playChime`, follows master volume), `navigator.vibrate`, system notification (`showNotification` through the
+  service worker registration, constructor fallback; asked from the Settings switch), end-of-phase overlay.
+- **UI**: Focus panel with two tabs (Timer / To-do) in the existing sheet / floating panel; clock chip while a phase runs;
+  immersive mode (dock fades after 5 s of no input, any input brings it back); full-screen flip clock; task picker (open tasks
+  only, "today" first, accent-insensitive search); Todo with Today / Daily / Seasonal / Backlog / Archive views, quick add,
+  tags (10 colours), checklist, due dates, priority, estimate, per-task session totals, archive + reuse, soft delete with a 5 s
+  Undo, auto-archive. Settings → Pomodoro.
+- **Fixed on the way** (found by the new tests): `bind:value` on a number input gives a number (the task form could not save an
+  estimate); the quick-due options had duplicate keys on Sundays (Svelte `each_key_duplicate` crashed the form); the bottom
+  sheet's body was taller than the visible part at the peek / half snaps, so its last rows were unreachable (and
+  `scrollIntoView` shifted the whole page): the body now leaves the off-screen part out of its box and `#app` is
+  `overflow: clip`; `Segmented` buttons are now ≥ 44 / 48 px tall.
+
+Deviations from `PHASE_3.md` (on purpose): Dexie replaced by the small IndexedDB layer; tags are embedded in the task record
+(no `taskTags` store) because `core/transferLogic` already models them that way; Todo lives as a tab inside the Focus panel
+(the dock stays at 4 + 2 buttons).
+
+NOT done in 3A (unverified or later): the **Kanban board** (desktop only, cuttable by plan — not built); tag deletion in the
+UI (`data.removeTag` exists and is tested through `core`); Stats / History / backup (3B); real devices — notifications and chime
+with the screen locked, timer drift in a background tab on the S24 / MatePad, the flip clock on the 3:2 tablet (see
+`docs/MANUAL_TESTS.md`). Chime and notification are not heard / seen in headless tests (they are stubbed / state-checked).
+
+## Previous state (end of Phase 2)
 
 Working and verified: `pnpm verify` green (**98 unit tests**), `pnpm test:e2e` green (**124 Playwright tests** = 31 per
 viewport × phone / tablet-landscape / tablet-portrait / desktop; 3 are skipped by design: the service-worker spec is
@@ -86,7 +129,14 @@ NOT done / unverified (do not assume):
 - `.git` was not present in the working folder, so no commits were made (see the report).
 - Icons are still a placeholder (`public/favicon.svg`); `assets-src/` (raw lofi.co files) is not in git.
 
-## Phase 3 task: pomodoro, todo, stats (F4–F6)
+## Phase 3B task (next): stats, history, backup
+
+3A is done. 3B = the Stats panel (`core/stats`: three tiles, Week | Month with previous / next, % vs previous period, SVG bars,
+by tag, top tasks; optional "Details" tab), History (sessions by day, delete a mis-recorded one with undo), JSON / CSV export,
+JSON import (merge by id, idempotent), the Cà Chua `cachua-todo` v1 importer (`core/transferLogic`), "delete all history" with a
+confirmation, a 10 000-session stats timing test (< 100 ms), then `docs/prompts/PHASE_4.md`. Lazy-load the Stats chart.
+
+## Original Phase 3 task: pomodoro, todo, stats (F4–F6)
 
 Full ready-to-paste prompt: **`docs/prompts/PHASE_3.md`** (3A pomodoro + todo, 3B stats + import/export, delivered in two stages).
 Summary: `focus.svelte.ts` wiring `core/timerLogic` to storage + a Web Worker timer + Notification/chime/vibrate/Wake Lock;

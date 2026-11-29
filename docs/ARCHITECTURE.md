@@ -23,6 +23,7 @@ src/
   core/                    PURE logic (no DOM/Svelte/UI strings) — ported from Cà Chua, unit-tested
     timerLogic, taskLogic, dueLogic, dates, stats, tagLogic, checklistLogic, archiveLogic,
     boardLogic, focusLogic, transferLogic, text, ids, i18nPort
+    Phase 3: pomodoroSettings, settingsStorage (v3), timerMachine, sessionLogic, taskOps, todoView
     Phase 2: volume (percent <-> gain), rainLogic (hysteresis), trackQueue (next/prev/shuffle),
              bufferCache (LRU eviction plan), mixStorage (lofi.mix load/validate/serialize)
   content/                 manifests: scenes, tracks, ambiences, packs (+ types)
@@ -32,13 +33,16 @@ src/
     scene/                 SceneStage (2-layer video crossfade), scene.svelte.ts (variant selection)
     data/                  settings.svelte.ts (localStorage, versioned), storage.ts (localStorage that never throws)
     pwa/                   pwa.svelte.ts (SW registration, update + install prompts), wakeLock.svelte.ts
+    focus/                 focus.svelte.ts (timer state), timer.worker.ts + waker.ts, cues.ts, FocusPanel / TimerView / TaskPicker / FocusChip / FlipClock / PhaseOverlay
+    todo/                  todo.svelte.ts (view state + Undo toast), TodoPanel, TaskRow, TaskForm, UndoToast
     audio/                 engine.ts (Web Audio glue), audio.svelte.ts (reactive facade), rain.ts, mediaSession.ts, MixerPanel.svelte
     ui/                    Icon, Toggle, Segmented, Slider, SettingsPanel, DeviceCheck, StartOverlay, UpdateToast, ComingSoon, css.ts
-    focus/ todo/ history/ presets/ sync/   empty — filled in later phases
+    history/ presets/ sync/   empty — filled in later phases
   styles/                  fonts.css, tokens.css, base.css
   assets/fonts/            woff2 files bundled by Vite
 public/assets/             scenes/, music/, ambience/, ui/ (committed; produced by `pnpm assets`)
 public/sw-media.js         media caching for the service worker (imported by the generated sw.js)
+public/sw-notify.js        notification click handler (same)
 scripts/                   optimize-assets.mjs, gen-icons.mjs
 worker/                    (Phase 4) Pages Function + D1 schema
 tests/                     core/*.test.ts, content/i18n/viewport tests, e2e/*.spec.ts (+ e2e/helpers.ts)
@@ -142,3 +146,33 @@ before Workbox's router and stops propagation for `/assets/(scenes|music|ambienc
 The first play of a file therefore downloads it twice (stream + background fill); later plays and seeks are local.
 `clientsClaim: true` makes the first visit's service worker take control immediately. Covered by
 `tests/e2e/sw-media.spec.ts` (206 slices, 416, whole file, a real `<audio>` load and seek, cold and warm).
+
+## Focus, Todo and storage (Phase 3A)
+
+```
+core/timerMachine (pure) ←─ focus.svelte.ts ──→ Worker wake-ups (tick 250 ms / due) · lofi.active · data store · audio.chime
+                                 └─ cues.ts: vibrate · showNotification (via the SW registration)
+core/taskOps + todoView (pure) ←─ data.svelte.ts (in-memory lists, write-through) ──→ db.ts (IndexedDB v1 / memory fallback)
+```
+
+- **Timer.** All transitions are pure functions of `(state, now, config)` in `core/timerMachine.ts`; `focus.svelte.ts` only
+  feeds them the clock and carries out the results. The countdown is never counted: `remainingMs = endAt − now` on every wake-up,
+  so a throttled background tab, a sleeping device or a reload cannot make it drift. The Worker (`timer.worker.ts`) is just a
+  wake-up source (dedicated workers are not throttled like page timers); without Workers the page uses plain timers.
+  `visibilitychange` re-reads the clock at once. `lofi.active` holds the phase so a reload resumes it; a phase that ended while
+  the app was closed completes silently (session recorded, notice "ended N min ago", no cues, no auto-start).
+- **Sessions** are written once, when a focus phase completes, against the task selected at that moment; everything shown about a
+  task (count, focus time, today / total) is computed from the session list, never stored twice.
+- **Data store.** `data.svelte.ts` loads all five IndexedDB stores into `$state.raw` arrays once and writes every change
+  through (memory first, disk after), so the UI never waits for the disk. Tasks carry `tagIds`; delete is a tombstone;
+  daily ticks are rows `taskId:date` (a daily task is done "today" when it has a done row for today's key, so it resets by
+  itself); the checklist of a daily task resets the same way (`doneOn === today`). IndexedDB migrations only ever add.
+- **Cues.** Chime = three sine notes through the master gain (`AudioEngine.playChime`). Notifications: Android Chrome has no
+  `new Notification()`, so `ServiceWorkerRegistration.showNotification` is used, with the constructor as the desktop / dev
+  fallback; `public/sw-notify.js` handles the click (focus the open window). Permission is requested only from the Settings
+  switch (a user gesture).
+- **Immersive mode.** `html[data-immersive]` is set while a focus phase runs and the user has been idle for 5 s; CSS fades the
+  dock (opacity only). Input events re-arm a single timeout (no interval).
+- **Bottom sheet.** At the peek / half snaps the sheet's lower part is off-screen; the body leaves that part out of its box
+  (`margin-bottom: var(--hidden)`) so it scrolls exactly what is visible, and `#app` is `overflow: clip` so nothing can scroll
+  the page itself.
