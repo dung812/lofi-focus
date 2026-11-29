@@ -1,0 +1,10 @@
+# Cloudflare Pages project config (used by `wrangler pages dev` and by the Pages build).
+# The D1 database id is a placeholder: create the database and paste its id here (docs/DEPLOY.md, written in Phase 5).
+name = "lofi-focus"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lofi-focus-sync"
+database_id = "REPLACE-WITH-YOUR-D1-DATABASE-ID"

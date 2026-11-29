@@ -20,6 +20,13 @@
       "$content/*": ["./src/content/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "tests/**/*.ts", "vite.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.svelte",
+    "tests/**/*.ts",
+    "worker/**/*.ts",
+    "functions/**/*.ts",
+    "vite.config.ts"
+  ],
   "exclude": ["tests/e2e", "node_modules"]
 }
