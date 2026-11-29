@@ -48,14 +48,30 @@ export interface SceneDef {
 
 export type Mood = 'sleepy' | 'jazz' | 'chill';
 
+export interface TrackLicense {
+  /** Short name shown in the UI, e.g. "CC BY 3.0". */
+  name: string;
+  url: string;
+}
+
 export interface TrackDef {
   id: string;
   pack: PackId;
   mood: Mood;
   src: string;
-  durationSec: number;
-  /** Số thứ tự trong mood, dùng cho tên hiển thị "Chill 2". */
-  index: number;
+  /** Optional. When missing, the app measures the length from the mp3 itself (see lib/audio/durations.svelte.ts). */
+  durationSec?: number;
+  /** Số thứ tự trong mood, dùng cho tên hiển thị "Chill 2" khi bài không có tên riêng. */
+  index?: number;
+  /** Original title from the source, shown as-is (never renamed). Without it the label is "<mood> <index>". */
+  title?: string;
+  artist?: string;
+  /** Required for tracks that are not the owner's own (Creative Commons credit). */
+  license?: TrackLicense;
+  /** Page of the track at its source. */
+  sourceUrl?: string;
+  /** Loudness trim in dB so tracks of different masters sound equally loud (keep within about -6…+4). */
+  gainDb?: number;
 }
 
 export type AmbienceGroup = 'city' | 'cozy' | 'nature' | 'waterWeather';

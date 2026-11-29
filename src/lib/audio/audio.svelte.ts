@@ -56,9 +56,8 @@ class AudioState {
 
   tracks: TrackDef[] = $derived(tracksOfMood(this.mood));
   track: TrackDef | null = $derived(this.tracks.find((x) => x.id === this.trackId) ?? null);
-  trackLabel: string = $derived(
-    this.track ? t('mixer.track', { mood: t(`mood.${this.track.mood}`), n: this.track.index }) : '',
-  );
+  trackLabel: string = $derived(this.track ? this.labelOf(this.track) : '');
+  trackArtist: string = $derived(this.track?.artist ?? '');
   /** Ambience groups that have at least one sound, in manifest order. */
   groupedDefs: { group: AmbienceGroup; items: AmbienceDef[] }[] = groups
     .map((group) => ({ group, items: this.defs.filter((d) => d.group === group) }))
@@ -137,12 +136,32 @@ class AudioState {
     });
     this.disposeEffects = $effect.root(() => {
       $effect(() => {
-        updateMediaSession({ title: this.trackLabel, artist: t('app.name'), playing: this.playing });
+        updateMediaSession({
+          title: this.trackLabel,
+          artist: this.trackArtist || t('app.name'),
+          playing: this.playing,
+        });
       });
     });
   }
 
   // ---------------------------------------------------------------- music
+
+  /** Display name: the source's own title when the track has one, else "<mood> <n>". */
+  labelOf(track: TrackDef): string {
+    return track.title ?? t('mixer.track', { mood: t(`mood.${track.mood}`), n: track.index ?? 0 });
+  }
+
+  /** Plays a specific track of the current mood (the track picker). Re-selecting the current one just resumes. */
+  playTrackId(id: string): void {
+    if (!this.trackIds().includes(id)) return;
+    if (id === this.trackId) {
+      if (!this.playing) this.play();
+      return;
+    }
+    if (this.trackId) this.history = pushHistory(this.history, this.trackId);
+    this.selectTrack(id, true);
+  }
 
   play(): void {
     if (!this.engine) return this.start();
@@ -215,7 +234,7 @@ class AudioState {
   private loadCurrent(opts: { play: boolean; fade: boolean }): void {
     const track = this.track;
     if (!this.engine || !track) return;
-    void this.engine.loadTrack(track.src, opts);
+    void this.engine.loadTrack(track.src, { ...opts, gainDb: track.gainDb });
     this.engine.preload(this.tracks.find((x) => x.id === this.upcomingId)?.src ?? null);
   }
 

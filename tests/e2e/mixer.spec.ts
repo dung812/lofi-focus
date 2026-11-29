@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { tracks, tracksOfMood, type TrackDef } from '../../src/content';
+import { formatClock } from '../../src/core/clock';
 import {
   closePanel,
   dockButton,
@@ -14,6 +16,21 @@ const DRY = JSON.stringify({ v: 1, mood: 'chill', master: 70, music: 60, shuffle
 
 // The service worker is covered by sw-media.spec.ts; blocking it here lets page.route() mock failing media files.
 test.use({ serviceWorkers: 'block' });
+
+/**
+ * Track expectations come from the content manifest (src/content/tracks.ts), so adding or removing a track there does
+ * not break these tests. Labels follow the Vietnamese UI: the source title, or "<mood> <n>" for numbered tracks.
+ */
+const MOOD_VI = { chill: 'Chill', jazz: 'Jazz', sleepy: 'Buồn ngủ' } as const;
+const labelOf = (tr: TrackDef): string => tr.title ?? `${MOOD_VI[tr.mood]} ${tr.index}`;
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const JAZZ_TITLE = new RegExp(
+  `^(${tracksOfMood('jazz')
+    .map((tr) => escapeRe(labelOf(tr)))
+    .join('|')})$`,
+);
+const jazz = tracksOfMood('jazz');
+const credited = tracks().filter((tr) => tr.license);
 
 test('mixer: nhóm, thanh trượt và điều khiển nhạc đều có tên đọc được', async ({ page }) => {
   const errors = await start(page);
@@ -229,7 +246,7 @@ test('mix được lưu và khôi phục sau khi tải lại trang', async ({ pa
     'aria-pressed',
     'false',
   );
-  await expect(dialog.getByTestId('track-label')).toContainText(/Jazz \d/);
+  await expect(dialog.getByTestId('track-label').locator('.name')).toHaveText(JAZZ_TITLE);
 });
 
 for (const [name, raw] of [
@@ -289,16 +306,119 @@ test('nhạc: chọn mood, phát / dừng, bài kế tiếp không lặp lại b
   }
 
   await dialog.getByRole('radio', { name: 'Jazz' }).click();
-  await expect(label).toHaveText(/^Jazz \d$/);
+  await expect(label).toHaveText(JAZZ_TITLE);
   await expect
     .poll(() => page.evaluate(() => (window as never as { __audios: HTMLAudioElement[] }).__audios[0]!.src), {
       timeout: 5000,
     })
-    .toMatch(/\/assets\/music\/jazz\d\.mp3$/);
+    .toMatch(/\/assets\/music\/(jazz\d|quantum-jazz-[\w-]+|kevin-macleod-[\w-]+)\.mp3$/);
 
   await dialog.getByRole('radio', { name: 'Buồn ngủ' }).click();
   await expect(label).toHaveText(/^Buồn ngủ \d$/);
   expect(errors).toEqual([]);
+});
+
+test('danh sách bài: sổ ra, chọn trực tiếp, bài mới giữ nguyên tên gốc', async ({ page }) => {
+  const errors = await start(page, { mix: DRY });
+  const dialog = await openMixer(page);
+  const trigger = dialog.getByRole('button', { name: /^Chọn bài hát/ });
+  const list = dialog.getByRole('list', { name: 'Chọn bài hát' });
+
+  // Chill: only the three numbered lofi.co tracks
+  await expect(list).toHaveCount(0);
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(list.getByRole('button')).toHaveText(
+    tracksOfMood('chill').map((tr) => new RegExp(escapeRe(labelOf(tr)))),
+  );
+  await expect(list.locator('[aria-current="true"]')).toHaveCount(1);
+  await page.keyboard.press('Escape'); // closes the list, not the panel
+  await expect(list).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+
+  // Jazz: every manifest track, in order, with its title, author · licence (if any) and duration
+  await dialog.getByRole('radio', { name: 'Jazz' }).click();
+  await trigger.click();
+  const items = list.getByRole('button');
+  await expect(items).toHaveCount(jazz.length);
+  for (const [i, tr] of jazz.entries()) {
+    await expect(items.nth(i)).toContainText(labelOf(tr));
+    // manifest length, or (when the manifest has none) the length the browser reads from the file itself
+    const seconds =
+      tr.durationSec ??
+      (await page.evaluate(
+        (src) =>
+          new Promise<number>((resolve) => {
+            const a = document.createElement('audio');
+            a.preload = 'metadata';
+            a.onloadedmetadata = () => resolve(a.duration);
+            a.onerror = () => resolve(Number.NaN);
+            a.src = src;
+          }),
+        tr.src,
+      ));
+    if (Number.isFinite(seconds)) await expect(items.nth(i)).toContainText(formatClock(seconds));
+    if (tr.artist)
+      await expect(items.nth(i)).toContainText(tr.license ? `${tr.artist} · ${tr.license.name}` : tr.artist);
+  }
+
+  // pick the last one: it plays, the label is the source title, the list closes
+  const picked = jazz[jazz.length - 1]!;
+  await items.nth(jazz.length - 1).click();
+  await expect(list).toHaveCount(0);
+  await expect(dialog.getByTestId('track-label').locator('.name')).toHaveText(labelOf(picked));
+  await expect
+    .poll(() => page.evaluate(() => (window as never as { __audios: HTMLAudioElement[] }).__audios[0]!.src))
+    .toMatch(new RegExp(`${escapeRe(picked.src)}$`));
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => navigator.mediaSession.metadata?.title + ' | ' + navigator.mediaSession.metadata?.artist,
+      ),
+    )
+    .toBe(`${labelOf(picked)} | ${picked.artist ?? 'Lofi Focus'}`);
+
+  // an outside tap closes the list; the list marks the current track
+  await trigger.click();
+  await expect(list.locator('[aria-current="true"]')).toContainText(labelOf(picked));
+  await dialog.getByRole('heading', { name: 'Nước và thời tiết' }).click();
+  await expect(list).toHaveCount(0);
+
+  // the choice is remembered
+  await page.waitForTimeout(500);
+  expect(await storedMix(page)).toMatchObject({ mood: 'jazz', trackId: picked.id });
+  expect(errors).toEqual([]);
+});
+
+test('danh sách bài: hàng đủ lớn để chạm và không tràn panel', async ({ page }) => {
+  await start(page, { mix: JSON.stringify({ v: 1, mood: 'jazz', master: 70, music: 60, ambience: {} }) });
+  const dialog = await openMixer(page);
+  await dialog.getByRole('button', { name: /^Chọn bài hát/ }).click();
+  const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  const d = (await dialog.boundingBox())!;
+  for (const el of await dialog.getByRole('list', { name: 'Chọn bài hát' }).getByRole('button').all()) {
+    const b = (await el.boundingBox())!;
+    expect(b.height).toBeGreaterThanOrEqual((coarse ? 48 : 44) - 0.5);
+    expect(b.x).toBeGreaterThanOrEqual(d.x);
+    expect(b.x + b.width).toBeLessThanOrEqual(d.x + d.width + 1);
+  }
+});
+
+test('Cài đặt: trang "Nhạc và giấy phép" liệt kê tác giả, giấy phép và liên kết nguồn', async ({ page }) => {
+  await start(page, { mix: DRY });
+  await dockButton(page, 'Cài đặt').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Nhạc và giấy phép' }).click();
+  for (const tr of credited) {
+    await expect(dialog.getByRole('link', { name: labelOf(tr), exact: true })).toHaveAttribute(
+      'href',
+      tr.sourceUrl ?? '',
+    );
+    await expect(
+      dialog.getByRole('link', { name: `Giấy phép: ${tr.license!.name}` }).first(),
+    ).toHaveAttribute('href', tr.license!.url);
+  }
+  await expect(dialog.getByRole('listitem')).toHaveCount(credited.length);
 });
 
 test('Media Session có tên bài, nghệ sĩ và trạng thái phát', async ({ page }) => {

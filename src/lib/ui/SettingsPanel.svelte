@@ -6,12 +6,14 @@
   import Segmented from './Segmented.svelte';
   import Toggle from './Toggle.svelte';
   import DeviceCheck from './DeviceCheck.svelte';
+  import MusicCredits from './MusicCredits.svelte';
+  import IMusic from '~icons/lucide/music';
   import { t, i18n } from '../i18n/index.svelte';
   import { settings } from '../data/settings.svelte';
   import { pwa } from '../pwa/pwa.svelte';
   import { wakeLock } from '../pwa/wakeLock.svelte';
 
-  let view = $state<'main' | 'device'>('main');
+  let view = $state<'main' | 'device' | 'credits'>('main');
 </script>
 
 {#if view === 'device'}
@@ -19,6 +21,11 @@
     <Icon icon={IBack} size={20} />{t('device.title')}
   </button>
   <DeviceCheck />
+{:else if view === 'credits'}
+  <button type="button" class="back" onclick={() => (view = 'main')}>
+    <Icon icon={IBack} size={20} />{t('credits.title')}
+  </button>
+  <MusicCredits />
 {:else}
   <section class="group">
     <h3>{t('settings.language')}</h3>
@@ -58,6 +65,9 @@
         <Icon icon={IDownload} size={20} />{t('settings.install')}
       </button>
     {/if}
+    <button type="button" class="item" onclick={() => (view = 'credits')}>
+      <Icon icon={IMusic} size={20} />{t('settings.credits')}
+    </button>
     <button type="button" class="item" onclick={() => (view = 'device')}>
       <Icon icon={IPhone} size={20} />{t('settings.deviceCheck')}
     </button>

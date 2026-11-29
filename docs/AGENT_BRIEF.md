@@ -8,9 +8,23 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (end of Phase 2)
 
-Working and verified: `pnpm verify` green (**95 unit tests**), `pnpm test:e2e` green (**112 Playwright tests** = 28 per
+Working and verified: `pnpm verify` green (**98 unit tests**), `pnpm test:e2e` green (**124 Playwright tests** = 31 per
 viewport × phone / tablet-landscape / tablet-portrait / desktop; 3 are skipped by design: the service-worker spec is
 viewport-independent and runs on `desktop` only). Run with a real Chrome (`PW_CHROME=...`).
+
+**Phase 2 addendum (jazz + track picker):**
+
+- 3 jazz tracks added in a new pack `cc-music` (Free Music Archive, picked by all-time downloads among jazz-tagged tracks whose
+  licence allows reuse): _If I Can't Dance It's Not My Revolution_ (Quantum Jazz, CC BY-SA 3.0, 8:04), _Backed Vibes Clean_ and
+  _AcidJazz_ (Kevin MacLeod, CC BY 3.0). They keep their source titles (`TrackDef.title / artist / license / sourceUrl`); the
+  lofi.co tracks keep "Jazz 1…3". The two most downloaded jazz tracks ("when", CC BY-NC-ND; "Shackles", CC BY-NC-SA) were skipped
+  because NC would block a public deploy. Jazz now has 6 tracks (+25 MB in `public/assets/music`).
+- `TrackDef.gainDb` loudness trim (measured RMS: lofi.co jazz ≈ -16.4 dB; Quantum Jazz -23.2 → +4 dB, AcidJazz -19.1 → +2 dB,
+  Backed Vibes -14.8 → -1.5 dB), applied by a `trimGain` node in the engine.
+- Mixer: the track name is a button that drops down a track list (title, author · licence, duration, current track marked);
+  Escape / outside tap / picking closes it. Settings → "Nhạc và giấy phép" lists credits with links (CC BY attribution).
+- Unverified: whether the three new tracks _sound_ good as lofi focus music (picked by download count, not by ear), and the
+  gain trims are by measurement, not by ear.
 
 - **Phase 1 (unchanged in behaviour):** Vite 8 · Svelte 5 · TS 6 · scene crossfade · start overlay · dock · bottom sheet /
   floating panel · VI/EN · Battery saver · Device check · PWA install + update prompt · `src/core` ported from Cà Chua.

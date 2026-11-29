@@ -10,6 +10,7 @@
  * "that sound does not play" and are reported through `EngineEvents`.
  */
 import { MAX_DECODED_BUFFERS, planEviction } from '$core/bufferCache';
+import { dbToGain } from '$core/clock';
 import { volumeToGain } from '$core/volume';
 
 /** Time constant (s) for volume changes: ≈ 95 % of the way in 3×. Short enough to feel instant, long enough to not click. */
@@ -55,6 +56,8 @@ export class AudioEngine {
   private master: GainNode | null = null;
   private musicGain: GainNode | null = null;
   private fadeGain: GainNode | null = null;
+  private trimGain: GainNode | null = null;
+  private trimDb = 0;
   private readonly music: HTMLAudioElement;
   private readonly preloader: HTMLAudioElement;
   private readonly channels = new Map<string, Channel>();
@@ -101,10 +104,13 @@ export class AudioEngine {
       const master = ctx.createGain();
       const musicGain = ctx.createGain();
       const fadeGain = ctx.createGain();
+      const trimGain = ctx.createGain();
       master.gain.value = volumeToGain(this.masterPct);
       musicGain.gain.value = volumeToGain(this.musicPct);
       fadeGain.gain.value = 1;
-      ctx.createMediaElementSource(this.music).connect(fadeGain);
+      trimGain.gain.value = dbToGain(this.trimDb);
+      ctx.createMediaElementSource(this.music).connect(trimGain);
+      trimGain.connect(fadeGain);
       fadeGain.connect(musicGain);
       musicGain.connect(master);
       master.connect(ctx.destination);
@@ -113,6 +119,7 @@ export class AudioEngine {
       this.master = master;
       this.musicGain = musicGain;
       this.fadeGain = fadeGain;
+      this.trimGain = trimGain;
       this.events.contextReady(this.ready);
     } catch (err) {
       console.warn('[audio] Web Audio is unavailable; falling back to the media element only', err);
@@ -159,7 +166,7 @@ export class AudioEngine {
    * Loads `src` into the music element. With `fade`, the current track fades out first (≈ 400 ms) and the new one
    * fades in. Only the most recent call wins if several overlap.
    */
-  async loadTrack(src: string, opts: { play: boolean; fade: boolean }): Promise<void> {
+  async loadTrack(src: string, opts: { play: boolean; fade: boolean; gainDb?: number }): Promise<void> {
     const token = ++this.musicToken;
     const audible = !this.music.paused && !!this.music.src;
     if (opts.fade && audible && this.ctx) {
@@ -169,6 +176,7 @@ export class AudioEngine {
     }
     this.swapping = true;
     try {
+      this.setTrim(opts.gainDb ?? 0);
       this.music.src = src;
       if (!opts.play) {
         this.music.pause();
@@ -188,6 +196,12 @@ export class AudioEngine {
     } finally {
       if (token === this.musicToken) this.swapping = false;
     }
+  }
+
+  /** Per-track loudness trim (dB), applied while the old track is silent or at the swap. */
+  private setTrim(db: number): void {
+    this.trimDb = db;
+    if (this.trimGain && this.ctx) this.trimGain.gain.setValueAtTime(dbToGain(db), this.ctx.currentTime);
   }
 
   async play(): Promise<void> {

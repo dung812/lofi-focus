@@ -95,6 +95,14 @@ masterVolume / musicVolume / shuffle / ambienceVolume(id)` plus setters. It owns
   `MediaElementAudioSourceNode`. Mood / manual track change: fade out (τ = 100 ms, 400 ms wait), swap `src`, fade in.
   Natural `ended` advances without a fade. The next track (decided in advance by `core/trackQueue`, never the same twice
   in a row) is warmed by a second muted, never-played `<audio preload="auto">`. Shuffle "previous" walks real history.
+- **Track metadata and loudness.** `TrackDef` has optional `title / artist / license / sourceUrl / gainDb`. A track with a
+  `title` is shown under that title (never renamed), otherwise as "<mood> <index>". `gainDb` (clamped to -12…+6 dB by
+  `core/clock.dbToGain`) drives a `trimGain` node before `fadeGain`, set when the source is swapped. Tracks from other
+  sources live in their own pack (`cc-music`) with the licence in the manifest; Settings → "Nhạc và giấy phép" renders it.
+- **Track length is optional.** `durationSec` may be omitted; `lib/audio/durations.svelte.ts` then reads it from the mp3
+  metadata (hidden `<audio preload="metadata">`, 2 at a time, in memory) when the track list opens. Own tracks are added
+  with `own(id, mood, { title, artist, gainDb })` in `myTracks` (see the comment in `src/content/tracks.ts`).
+- **Track picker.** `audio.playTrackId(id)` (history-aware, fades like Next) behind a drop-down in `MixerPanel`.
 - **Ambience.** Lazy `fetch` + `decodeAudioData` on first use, then `AudioBufferSourceNode` with `loop = true`
   (gapless: Chrome trims MP3 padding; measured head/tail silence ≤ 1 ms on all 15 files). Volume 0: gain ramps down,
   the source node stops after 600 ms, the decoded buffer is released after 30 s of silence.

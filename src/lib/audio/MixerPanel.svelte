@@ -9,38 +9,91 @@
   import IShuffle from '~icons/lucide/shuffle';
   import IReset from '~icons/lucide/rotate-ccw';
   import IMute from '~icons/lucide/volume-x';
+  import IChevron from '~icons/lucide/chevron-down';
+  import IPlaying from '~icons/lucide/audio-lines';
   import { t } from '../i18n/index.svelte';
+  import { formatClock } from '$core/clock';
   import { audio } from './audio.svelte';
+  import { durations } from './durations.svelte';
 
   const pct = (v: number) => t('mixer.percent', { v });
+
+  // Track picker: a drop-down list under the transport. Closes on pick, Escape (without closing the panel) or outside tap.
+  let pickerOpen = $state(false);
+  let deckEl: HTMLElement | undefined = $state();
+  let listEl: HTMLElement | undefined = $state();
+
+  // Lengths missing from the manifest are measured from the mp3 files when the list opens.
+  $effect(() => {
+    if (pickerOpen) durations.ensure(audio.tracks);
+  });
+
+  $effect(() => {
+    if (!pickerOpen || !listEl) return;
+    listEl.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+  });
+
+  function pick(id: string) {
+    audio.playTrackId(id);
+    pickerOpen = false;
+  }
+  function deckKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && pickerOpen) {
+      pickerOpen = false;
+      e.stopPropagation(); // do not let the panel treat this Escape as "close the panel"
+    }
+  }
 </script>
+
+<svelte:window
+  onpointerdown={(e) => {
+    if (pickerOpen && deckEl && !deckEl.contains(e.target as Node)) pickerOpen = false;
+  }}
+/>
 
 <div class="mixer">
   <!-- Stays at the top while the sound list scrolls underneath. -->
-  <div class="deck">
-    <Segmented
-      label={t('mixer.mood')}
-      value={audio.mood}
-      options={audio.moodOptions.map((m) => ({ value: m, label: t(`mood.${m}`) }))}
-      onchange={(m) => audio.setMood(m)}
-    />
+  <div class="deck" bind:this={deckEl} onkeydown={deckKey} role="presentation">
+    <div class="moodrow">
+      <Segmented
+        label={t('mixer.mood')}
+        value={audio.mood}
+        options={audio.moodOptions.map((m) => ({ value: m, label: t(`mood.${m}`) }))}
+        onchange={(m) => audio.setMood(m)}
+      />
+      <button
+        type="button"
+        class="ctl"
+        class:on={audio.shuffle}
+        aria-pressed={audio.shuffle}
+        aria-label={t('mixer.shuffle')}
+        title={t('mixer.shuffle')}
+        onclick={() => audio.setShuffle(!audio.shuffle)}
+      >
+        <Icon icon={IShuffle} size={20} />
+      </button>
+    </div>
     <div class="transport">
-      <p class="track" aria-live="polite" data-testid="track-label">
+      <button
+        type="button"
+        class="track"
+        aria-expanded={pickerOpen}
+        aria-controls="track-list"
+        aria-label="{t('mixer.pickTrack')}: {audio.trackLabel}"
+        onclick={() => (pickerOpen = !pickerOpen)}
+      >
         <span class="np">{t('mixer.nowPlaying')}</span>
-        <span class="name">{audio.trackLabel}</span>
-      </p>
+        <span class="line" aria-live="polite" data-testid="track-label">
+          <span class="name">{audio.trackLabel}</span>
+          <span class="chev" class:open={pickerOpen}><Icon icon={IChevron} size={18} /></span>
+        </span>
+        <span class="sub">
+          {audio.trackArtist ? `${audio.trackArtist} · ` : ''}{t('mixer.trackCount', {
+            n: audio.tracks.length,
+          })}
+        </span>
+      </button>
       <div class="buttons">
-        <button
-          type="button"
-          class="ctl"
-          class:on={audio.shuffle}
-          aria-pressed={audio.shuffle}
-          aria-label={t('mixer.shuffle')}
-          title={t('mixer.shuffle')}
-          onclick={() => audio.setShuffle(!audio.shuffle)}
-        >
-          <Icon icon={IShuffle} size={20} />
-        </button>
         <button
           type="button"
           class="ctl"
@@ -70,6 +123,36 @@
         </button>
       </div>
     </div>
+    {#if pickerOpen}
+      <ul class="picker" id="track-list" bind:this={listEl} aria-label={t('mixer.pickTrack')}>
+        {#each audio.tracks as tr (tr.id)}
+          {@const current = tr.id === audio.trackId}
+          <li>
+            <button
+              type="button"
+              class="item"
+              class:current
+              aria-current={current ? 'true' : undefined}
+              data-track={tr.id}
+              onclick={() => pick(tr.id)}
+            >
+              <span class="mark" aria-hidden="true">
+                {#if current}<Icon icon={audio.playing ? IPlaying : IPlay} size={18} />{/if}
+              </span>
+              <span class="meta">
+                <span class="ttl">{audio.labelOf(tr)}</span>
+                {#if tr.artist}
+                  <span class="by">{tr.artist}{tr.license ? ` · ${tr.license.name}` : ''}</span>
+                {/if}
+              </span>
+              <span class="dur">
+                {#if durations.of(tr) !== undefined}{formatClock(durations.of(tr)!)}{/if}
+              </span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   </div>
 
   <section class="block" aria-labelledby="mx-vol">
@@ -154,6 +237,12 @@
     background: var(--c-surface-solid);
     border-bottom: 1px solid var(--c-border);
   }
+  .moodrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
   .transport {
     display: flex;
     align-items: center;
@@ -164,6 +253,96 @@
   .track {
     display: grid;
     min-width: 0;
+    flex: 1;
+    min-height: var(--tap);
+    text-align: left;
+    align-content: center;
+    border-radius: var(--r-md);
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--s-1);
+    min-width: 0;
+  }
+  .chev {
+    flex: none;
+    display: grid;
+    color: var(--c-text-dim);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .chev.open {
+    transform: rotate(180deg);
+  }
+  .sub {
+    font-size: var(--fs-xs);
+    color: var(--c-text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .picker {
+    position: absolute;
+    z-index: 2;
+    left: var(--s-4);
+    right: var(--s-4);
+    top: calc(100% - var(--s-1));
+    margin: 0;
+    padding: var(--s-1);
+    list-style: none;
+    max-height: min(18rem, 50dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--c-surface-solid);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.55);
+  }
+  .item {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    align-items: center;
+    column-gap: var(--s-2);
+    width: 100%;
+    min-height: var(--tap);
+    padding: var(--s-1) var(--s-2);
+    border-radius: var(--r-sm);
+    text-align: left;
+  }
+  .item.current {
+    color: var(--c-accent);
+    background: var(--c-surface-raised);
+  }
+  @media (hover: hover) {
+    .item:not(.current):hover {
+      background: var(--c-surface-raised);
+    }
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+  }
+  .meta {
+    display: grid;
+    min-width: 0;
+  }
+  .ttl {
+    font-size: var(--fs-md);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .by {
+    font-size: var(--fs-xs);
+    color: var(--c-text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dur {
+    font-size: var(--fs-sm);
+    color: var(--c-text-dim);
+    font-variant-numeric: tabular-nums;
   }
   .np {
     font-size: var(--fs-xs);
@@ -171,7 +350,7 @@
   }
   .track .name {
     font-family: var(--font-display);
-    font-size: var(--fs-lg);
+    font-size: var(--fs-md);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;

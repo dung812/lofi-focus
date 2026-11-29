@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { allAmbiences, allScenes, allTracks, groups, moods, packs, tracksOfMood } from '../src/content';
+import { allAmbiences, allScenes, allTracks, groups, moods, own, packs, tracksOfMood } from '../src/content';
 import { vi } from '../src/lib/i18n/vi';
 
 const pub = (p: string) => join(__dirname, '../public', p);
@@ -26,7 +26,6 @@ describe('content manifests', () => {
       expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
     for (const m of moods) expect(tracksOfMood(m).length).toBeGreaterThan(0);
     for (const g of groups) expect(allAmbiences.some((a) => a.group === g)).toBe(true);
-    expect(allTracks).toHaveLength(10);
     expect(allAmbiences).toHaveLength(15);
   });
 
@@ -34,6 +33,41 @@ describe('content manifests', () => {
     for (const s of allScenes) expect(vi).toHaveProperty(s.nameKey);
     const packIds = new Set(packs.map((p) => p.id));
     for (const x of [...allScenes, ...allTracks, ...allAmbiences]) expect(packIds.has(x.pack)).toBe(true);
+  });
+
+  it('bài ngoài lofi.co phải có tên gốc, tác giả, giấy phép và nguồn (không đặt tên kiểu "Jazz 4")', () => {
+    const cc = allTracks.filter((x) => x.pack === 'cc-music');
+    for (const x of cc) {
+      expect(x.title, x.id).toBeTruthy();
+      expect(x.artist, x.id).toBeTruthy();
+      expect(x.license?.name).toMatch(/^CC BY/);
+      expect(x.license?.name).not.toMatch(/NC|ND/); // reusable, also if the app is published later
+      expect(x.license?.url).toMatch(/^https:\/\/creativecommons\.org\//);
+      expect(x.sourceUrl).toMatch(/^https:\/\/freemusicarchive\.org\//);
+      expect(x.index).toBeUndefined();
+      expect(Math.abs(x.gainDb ?? 0)).toBeLessThanOrEqual(6);
+    }
+    // the lofi.co tracks keep their numbered names
+    for (const x of allTracks.filter((y) => y.pack === 'lofi-co-legacy')) {
+      expect(x.title).toBeUndefined();
+      expect(x.index).toBeGreaterThan(0);
+    }
+  });
+
+  it('own(): độ dài là tuỳ chọn (app tự đo), kiểu cũ có số giây vẫn dùng được', () => {
+    const a = own('abc', 'jazz', { title: 'Song', artist: 'Me', gainDb: 2 });
+    expect(a).toEqual({
+      id: 'abc',
+      pack: 'personal',
+      mood: 'jazz',
+      src: '/assets/music/abc.mp3',
+      title: 'Song',
+      artist: 'Me',
+      gainDb: 2,
+    });
+    expect(a.durationSec).toBeUndefined();
+    expect(own('abc', 'chill').durationSec).toBeUndefined();
+    expect(own('abc', 'jazz', 215, { title: 'Song' })).toMatchObject({ durationSec: 215, title: 'Song' });
   });
 
   it('suggestedMix chỉ trỏ tới âm nền có thật', () => {

@@ -34,5 +34,9 @@ Tags: **[all]** every device, **[S24]**, **[Pad]** (MatePad), **[PC]**.
     caches them). Airplane mode, reopen the app: what you already played still plays and seeks. Files you never played
     will **not** play (the full offline pack is Phase 4); tell us what you observe.
 
+Jazz additions (add to item 3): play each of the three new jazz tracks (open the track list → pick it). Is the volume about
+the same as Jazz 1–3 (gain trims are measured, not heard)? Does _If I Can't Dance It's Not My Revolution_ (8 min) suit
+focus music? Tell us which to keep or drop.
+
 Subjective, tunable defaults (decide after listening): master 70, music 60, first-run mix = City rain 20 + Fireplace 15
 (note: it also makes the very first scene a rainy one).

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clampVolume, volumeToGain } from '../../src/core/volume';
+import { dbToGain, formatClock } from '../../src/core/clock';
 import {
   DEFAULT_RAIN_CONFIG,
   RAIN_DEBOUNCE_MS,
@@ -49,6 +50,28 @@ describe('volume ↔ gain', () => {
     expect(clampVolume(null)).toBe(0);
     expect(volumeToGain(500)).toBe(1);
     expect(volumeToGain(-5)).toBe(0);
+  });
+});
+
+describe('clock helpers', () => {
+  it('formatClock', () => {
+    expect(formatClock(0)).toBe('0:00');
+    expect(formatClock(59.4)).toBe('0:59');
+    expect(formatClock(484.2)).toBe('8:04');
+    expect(formatClock(3600)).toBe('1:00:00');
+    expect(formatClock(3725)).toBe('1:02:05');
+    expect(formatClock(-5)).toBe('0:00');
+    expect(formatClock(Number.NaN)).toBe('0:00');
+  });
+
+  it('dbToGain: 0 dB is unity, ±6 dB ≈ ×2 / ×0.5, bad input is unity, range is clamped', () => {
+    expect(dbToGain(undefined)).toBe(1);
+    expect(dbToGain(0)).toBe(1);
+    expect(dbToGain(6)).toBeCloseTo(1.995, 2);
+    expect(dbToGain(-6)).toBeCloseTo(0.501, 2);
+    expect(dbToGain(Number.NaN)).toBe(1);
+    expect(dbToGain(40)).toBeCloseTo(dbToGain(6), 10);
+    expect(dbToGain(-40)).toBeCloseTo(dbToGain(-12), 10);
   });
 });
 

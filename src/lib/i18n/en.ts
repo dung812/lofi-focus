@@ -32,12 +32,15 @@ export const en: Record<MessageKey, string> = {
   'settings.keepAwake': 'Keep screen awake',
   'settings.keepAwakeHint': 'The screen will not turn off while the app is open',
   'settings.keepAwakeUnsupported': 'This browser does not support keeping the screen awake',
+  'settings.credits': 'Music credits',
   'settings.deviceCheck': 'Device check',
   'settings.install': 'Install app',
 
   'mixer.mood': 'Music mood',
   'mixer.nowPlaying': 'Now playing',
   'mixer.track': '{mood} {n}',
+  'mixer.pickTrack': 'Choose a track',
+  'mixer.trackCount': '{n} tracks',
   'mixer.play': 'Play',
   'mixer.pause': 'Pause',
   'mixer.next': 'Next track',
@@ -49,6 +52,12 @@ export const en: Record<MessageKey, string> = {
   'mixer.percent': '{v}%',
   'mixer.reset': 'Reset to default',
   'mixer.silenceAmbience': 'Silence all sounds',
+
+  'credits.title': 'Music credits',
+  'credits.hint':
+    'The tracks below are used under Creative Commons licences. Tap a title to open its source page.',
+  'credits.legacy': 'All other tracks and the ambient sounds come from lofi.co, personal use only.',
+  'credits.license': 'Licence',
 
   'device.title': 'Device check',
   'device.hint': 'Use this to measure the real screen and see which browser features are supported.',

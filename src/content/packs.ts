@@ -11,6 +11,19 @@ export const packs: Pack[] = [
     name: 'lofi.co (dùng cá nhân)',
     license: 'Thuộc lofi.co. Chỉ dùng cá nhân, không phân phối lại.',
   },
+  {
+    id: 'personal',
+    enabled: true,
+    name: 'Nhạc cá nhân',
+    license:
+      'Nhạc do chủ app tự thêm vào src/content/tracks.ts (myTracks); tự chịu trách nhiệm về bản quyền.',
+  },
+  {
+    id: 'cc-music',
+    enabled: true,
+    name: 'Nhạc Creative Commons',
+    license: 'Mỗi bài có tác giả và giấy phép riêng (CC BY / CC BY-SA), xem trường license của từng bài.',
+  },
 ];
 
 export const isPackEnabled = (id: string): boolean => packs.some((p) => p.id === id && p.enabled);

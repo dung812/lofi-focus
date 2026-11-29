@@ -31,12 +31,15 @@ export const vi = {
   'settings.keepAwake': 'Giữ màn hình sáng',
   'settings.keepAwakeHint': 'Màn hình không tự tắt khi ứng dụng đang mở',
   'settings.keepAwakeUnsupported': 'Trình duyệt này không hỗ trợ giữ màn hình sáng',
+  'settings.credits': 'Nhạc và giấy phép',
   'settings.deviceCheck': 'Kiểm tra thiết bị',
   'settings.install': 'Cài đặt ứng dụng',
 
   'mixer.mood': 'Thể loại nhạc',
   'mixer.nowPlaying': 'Đang phát',
   'mixer.track': '{mood} {n}',
+  'mixer.pickTrack': 'Chọn bài hát',
+  'mixer.trackCount': '{n} bài',
   'mixer.play': 'Phát',
   'mixer.pause': 'Tạm dừng',
   'mixer.next': 'Bài kế tiếp',
@@ -48,6 +51,11 @@ export const vi = {
   'mixer.percent': '{v}%',
   'mixer.reset': 'Mặc định',
   'mixer.silenceAmbience': 'Tắt hết âm nền',
+
+  'credits.title': 'Nhạc và giấy phép',
+  'credits.hint': 'Các bài dưới đây dùng theo giấy phép Creative Commons. Bấm vào tên bài để mở trang gốc.',
+  'credits.legacy': 'Các bài còn lại và âm nền gốc lấy từ lofi.co, chỉ dùng cá nhân.',
+  'credits.license': 'Giấy phép',
 
   'device.title': 'Kiểm tra thiết bị',
   'device.hint': 'Dùng để đo màn hình thật của máy và kiểm tra các tính năng trình duyệt hỗ trợ.',
