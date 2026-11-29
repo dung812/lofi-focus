@@ -3,6 +3,7 @@ import { en } from './en';
 import type { Translate } from '../../core/i18nPort';
 import { makeTranslate } from './translate';
 import { readStorage, writeStorage } from '../data/storage';
+import { touchPrefs } from '../data/prefsMeta';
 
 export type Lang = 'vi' | 'en';
 const STORAGE_KEY = 'lofi.lang';
@@ -32,10 +33,12 @@ class I18n {
   t = (key: MessageKey | (string & {}), params?: Record<string, string | number>): string =>
     translators[this.lang](key, params);
 
-  set(lang: Lang): void {
+  /** `fromSync`: the language came from another device, so it must not count as a new local change. */
+  set(lang: Lang, fromSync = false): void {
     this.lang = lang;
     writeStorage(STORAGE_KEY, lang);
     this.applyToDocument();
+    if (!fromSync) touchPrefs();
   }
 
   private applyToDocument(): void {

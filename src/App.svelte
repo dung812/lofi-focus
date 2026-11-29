@@ -12,6 +12,7 @@
   import UndoToast from './lib/todo/UndoToast.svelte';
   import { focus } from './lib/focus/focus.svelte';
   import { sharedLinkPresent } from './lib/presets/link';
+  import { syncLinkPresent } from './lib/sync/flag';
 
   let started = $state(false);
 </script>
@@ -33,6 +34,8 @@
       // a mix that arrived by link (#mix=…) is applied right after the start tap
       if (sharedLinkPresent)
         void import('./lib/presets/presets.svelte').then((m) => m.presets.applyPending());
+      // a sync link (#sync=…) opens the Sync screen so the person confirms joining
+      if (syncLinkPresent) void import('./lib/sync/sync.svelte').then((m) => m.sync.openPending());
     }}
   />
 {/if}

@@ -1,6 +1,7 @@
 /** UI settings in localStorage. Parsing / versioning is pure and tested in src/core/settingsStorage.ts. */
 import { normalizePomodoro, type PomodoroSettings } from '$core/pomodoroSettings';
 import { SETTINGS_KEY, SETTINGS_VERSION, parseSettings, type SettingsData } from '$core/settingsStorage';
+import { touchPrefs } from './prefsMeta';
 import { readJsonObject, writeStorage } from './storage';
 
 class Settings {
@@ -38,6 +39,12 @@ class Settings {
   /** Merge a partial change; every field is validated / clamped again. */
   setPomodoro(patch: Partial<PomodoroSettings>): void {
     this.pomodoro = normalizePomodoro({ ...this.pomodoro, ...patch });
+    this.persist();
+    touchPrefs();
+  }
+  /** Settings that arrived from another device (sync): applied and saved, the change time is theirs. */
+  applyRemotePomodoro(p: PomodoroSettings): void {
+    this.pomodoro = normalizePomodoro(p);
     this.persist();
   }
 

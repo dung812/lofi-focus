@@ -11,12 +11,16 @@
   import IMusic from '~icons/lucide/music';
   import IData from '~icons/lucide/database';
   import ICloudOff from '~icons/lucide/cloud-off';
+  import ISync from '~icons/lucide/refresh-cw';
+  import { panels } from '../layout/panels.svelte';
   import { t, i18n } from '../i18n/index.svelte';
   import { settings } from '../data/settings.svelte';
   import { pwa } from '../pwa/pwa.svelte';
   import { wakeLock } from '../pwa/wakeLock.svelte';
 
-  let view = $state<'main' | 'device' | 'credits' | 'pomodoro' | 'data' | 'offline'>('main');
+  type View = 'main' | 'device' | 'credits' | 'pomodoro' | 'data' | 'offline' | 'sync';
+  const asked = panels.takeSettingsView();
+  let view = $state<View>(asked === 'sync' ? 'sync' : 'main');
 </script>
 
 {#if view === 'device'}
@@ -37,6 +41,13 @@
   </button>
   {#await import('../offline/OfflineSettings.svelte') then { default: OfflineSettings }}
     <OfflineSettings />
+  {/await}
+{:else if view === 'sync'}
+  <button type="button" class="back" onclick={() => (view = 'main')}>
+    <Icon icon={IBack} size={20} />{t('settings.sync')}
+  </button>
+  {#await import('../sync/SyncSettings.svelte') then { default: SyncSettings }}
+    <SyncSettings />
   {/await}
 {:else if view === 'data'}
   <button type="button" class="back" onclick={() => (view = 'main')}>
@@ -94,6 +105,9 @@
     </button>
     <button type="button" class="item" onclick={() => (view = 'offline')}>
       <Icon icon={ICloudOff} size={20} />{t('settings.offline')}
+    </button>
+    <button type="button" class="item" onclick={() => (view = 'sync')}>
+      <Icon icon={ISync} size={20} />{t('settings.sync')}
     </button>
     <button type="button" class="item" onclick={() => (view = 'data')}>
       <Icon icon={IData} size={20} />{t('settings.data')}

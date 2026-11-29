@@ -20,7 +20,7 @@ export interface StartOptions {
  * Headless Chrome has no audio device, so tests assert state and DOM, not sound. `window.Audio` is wrapped to
  * record the media elements the app creates (`__audios[0]` is the music element, `[1]` the preloader).
  */
-export async function start(page: Page, opts: StartOptions = {}): Promise<string[]> {
+export async function start(page: Page, opts: StartOptions = {}, hash = ''): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -105,7 +105,7 @@ export async function start(page: Page, opts: StartOptions = {}): Promise<string
     ] as const,
   );
 
-  await page.goto('/');
+  await page.goto('/' + hash);
   await page.getByRole('button', { name: /Chạm để bắt đầu/ }).click();
   await expect(page.getByRole('navigation')).toBeVisible();
   return errors;

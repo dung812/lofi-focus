@@ -47,6 +47,8 @@ export default defineConfig({
         importScripts: ['sw-media.js', 'sw-notify.js'],
         clientsClaim: true, // first visit: the fresh service worker takes control at once, so media caches from the start
         navigateFallback: '/index.html',
+        // the sync endpoint is a server function, never the app shell
+        navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
       },
       devOptions: { enabled: false },

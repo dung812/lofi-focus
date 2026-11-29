@@ -10,6 +10,7 @@ import { wakeLock } from './lib/pwa/wakeLock.svelte';
 import { today } from './lib/data/today.svelte';
 import { focus } from './lib/focus/focus.svelte';
 import { sharedLinkPresent } from './lib/presets/link';
+import { syncEnabled, syncLinkPresent } from './lib/sync/flag';
 
 viewport.start(); // ghi data-layout/orient/panel/aspect vào <html> trước khi vẽ UI
 pwa.start();
@@ -18,6 +19,9 @@ wakeLock.start();
 today.start(); // keeps "today" (daily tasks, stats) correct across midnight
 // a #mix=… share link: the preset code is only loaded when one arrived
 if (sharedLinkPresent) void import('./lib/presets/presets.svelte').then((m) => m.presets.initFromHash());
+// share-code sync: its code is only loaded when a code is saved here or a #sync=… link arrived
+if (syncEnabled) void import('./lib/sync/sync.svelte').then((m) => m.sync.start());
+if (syncLinkPresent) void import('./lib/sync/sync.svelte').then((m) => m.sync.initFromHash());
 focus.init(); // restores a running / saved timer and loads tasks and sessions
 
 mount(App, { target: document.getElementById('app')! });

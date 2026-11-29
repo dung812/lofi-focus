@@ -8,5 +8,16 @@ class Panels {
   close(): void {
     this.open = null;
   }
+  /** The Settings sub-view to show when the panel mounts (set by `openSettings`, read once). */
+  private settingsView: string | null = null;
+  openSettings(view: string): void {
+    this.settingsView = view;
+    this.open = 'settings';
+  }
+  takeSettingsView(): string | null {
+    const v = this.settingsView;
+    this.settingsView = null;
+    return v;
+  }
 }
 export const panels = new Panels();
