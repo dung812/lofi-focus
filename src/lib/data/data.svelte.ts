@@ -1,0 +1,268 @@
+import { newId } from '$core/ids';
+import { diffChecklist, toggledDoneOn, type ChecklistDraftItem } from '$core/checklistLogic';
+import { tasksToAutoArchive } from '$core/archiveLogic';
+import { buildSessionRec, liveSessions, totalsByTask, type SessionRec } from '$core/sessionLogic';
+import type { SessionDraft } from '$core/timerMachine';
+import {
+  archiveTask,
+  checkKey,
+  checksOn,
+  deleteTag,
+  itemsOf,
+  newTag,
+  newTask,
+  patchTask,
+  restoreTask,
+  softDeleteTask,
+  toItemRecs,
+  toggleCheck,
+  unarchiveTask,
+  type CheckRec,
+  type TaskInput,
+} from '$core/taskOps';
+import { activeTasks, archivedTasks, reuseTask } from '$core/todoView';
+import type { ItemRec, TagRec, TaskRec } from '$core/transferLogic';
+import { openDb, type Db } from './db';
+import { today } from './today.svelte';
+
+/** Replace-or-append by key, returning a new array (the lists are `$state.raw`, so they must be replaced). */
+function upsert<T>(list: readonly T[], rec: T, keyOf: (r: T) => string): T[] {
+  const k = keyOf(rec);
+  const i = list.findIndex((r) => keyOf(r) === k);
+  if (i < 0) return [...list, rec];
+  const out = [...list];
+  out[i] = rec;
+  return out;
+}
+
+function upsertMany<T>(list: readonly T[], recs: readonly T[], keyOf: (r: T) => string): T[] {
+  let out = list as T[];
+  for (const r of recs) out = upsert(out, r, keyOf);
+  return out;
+}
+
+const byId = (r: { id: string }) => r.id;
+
+/**
+ * Tasks, tags, checklist items, daily ticks and focus sessions. Loaded once (lazily) from IndexedDB into memory;
+ * every change updates the in-memory list first and then writes through, so the UI never waits for the disk.
+ */
+class DataStore {
+  /** true once the first load finished (also true when the memory fallback is used) */
+  ready = $state(false);
+  /** false when IndexedDB was unavailable: data lives in memory only */
+  persistent = $state(true);
+
+  tasks = $state.raw<TaskRec[]>([]);
+  tags = $state.raw<TagRec[]>([]);
+  items = $state.raw<ItemRec[]>([]);
+  checks = $state.raw<CheckRec[]>([]);
+  sessions = $state.raw<SessionRec[]>([]);
+
+  active: TaskRec[] = $derived(activeTasks(this.tasks));
+  archived: TaskRec[] = $derived(archivedTasks(this.tasks));
+  liveTags: TagRec[] = $derived(this.tags.filter((t) => t.deletedAt == null));
+  tagById: Record<string, TagRec> = $derived(Object.fromEntries(this.liveTags.map((t) => [t.id, t])));
+  liveSessionList: SessionRec[] = $derived(liveSessions(this.sessions));
+  /** ticked daily tasks for today */
+  todayChecks: Record<string, true> = $derived(checksOn(this.checks, today.key));
+  /** sessions / focus time per task (today and overall) */
+  totals = $derived(totalsByTask(this.sessions, today.key));
+
+  private db: Db | null = null;
+  private loading: Promise<void> | null = null;
+  private storageAsked = false;
+
+  /** Opens the database and loads everything. Safe to call many times; resolves when data is ready. */
+  load(): Promise<void> {
+    this.loading ??= (async () => {
+      const db = await openDb();
+      const [tasks, tags, items, checks, sessions] = await Promise.all([
+        db.tasks.getAll(),
+        db.tags.getAll(),
+        db.items.getAll(),
+        db.checks.getAll(),
+        db.sessions.getAll(),
+      ]);
+      // anything written while loading (e.g. a session recorded at start-up) is kept
+      this.db = db;
+      this.tasks = upsertMany(tasks, this.tasks, byId);
+      this.tags = upsertMany(tags, this.tags, byId);
+      this.items = upsertMany(items, this.items, byId);
+      this.checks = upsertMany(checks, this.checks, (r) => r.key);
+      this.sessions = upsertMany(sessions, this.sessions, byId);
+      this.persistent = db.persistent;
+      this.ready = true;
+    })();
+    return this.loading;
+  }
+
+  private async write<T>(pick: (db: Db) => { put(r: T): Promise<void> }, rec: T): Promise<void> {
+    await this.load();
+    try {
+      await pick(this.db!).put(rec);
+    } catch (err) {
+      console.warn('[data] write failed', err);
+    }
+  }
+
+  private async writeMany<T>(
+    pick: (db: Db) => { putMany(r: readonly T[]): Promise<void> },
+    recs: T[],
+  ): Promise<void> {
+    if (recs.length === 0) return;
+    await this.load();
+    try {
+      await pick(this.db!).putMany(recs);
+    } catch (err) {
+      console.warn('[data] write failed', err);
+    }
+  }
+
+  /** Ask the browser once to keep our data when storage runs low. */
+  private persistOnce(): void {
+    if (this.storageAsked) return;
+    this.storageAsked = true;
+    void navigator.storage?.persist?.().catch(() => undefined);
+  }
+
+  /* ---------------- tasks ---------------- */
+
+  task(id: string | null): TaskRec | null {
+    return id ? (this.active.find((t) => t.id === id) ?? null) : null;
+  }
+
+  private putTask(rec: TaskRec): void {
+    this.tasks = upsert(this.tasks, rec, byId);
+    void this.write((d) => d.tasks, rec);
+  }
+
+  addTask(input: TaskInput): TaskRec | null {
+    const t = newTask(input, Date.now(), newId());
+    if (t) this.putTask(t);
+    return t;
+  }
+
+  updateTask(id: string, patch: Partial<TaskInput>): void {
+    const t = this.tasks.find((x) => x.id === id);
+    if (t) this.putTask(patchTask(t, patch, Date.now()));
+  }
+
+  /** Soft delete; returns a function that undoes it. */
+  deleteTask(id: string): (() => void) | null {
+    const t = this.tasks.find((x) => x.id === id);
+    if (!t) return null;
+    this.putTask(softDeleteTask(t, Date.now()));
+    return () => this.restoreTask(id);
+  }
+
+  restoreTask(id: string): void {
+    const t = this.tasks.find((x) => x.id === id);
+    if (t) this.putTask(restoreTask(t, Date.now()));
+  }
+
+  archive(id: string): void {
+    const t = this.tasks.find((x) => x.id === id);
+    if (t) this.putTask(archiveTask(t, Date.now()));
+  }
+
+  unarchive(id: string): void {
+    const t = this.tasks.find((x) => x.id === id);
+    if (t) this.putTask(unarchiveTask(t, Date.now()));
+  }
+
+  /** "Reuse": a fresh copy of an archived task and its checklist. Returns the copy. */
+  reuse(id: string): TaskRec | null {
+    const src = this.tasks.find((x) => x.id === id);
+    if (!src) return null;
+    const { task, items } = reuseTask(src, itemsOf(this.items, id), Date.now(), newId);
+    this.putTask(task);
+    this.items = upsertMany(this.items, items, byId);
+    void this.writeMany((d) => d.items, items);
+    return task;
+  }
+
+  /** Archives done seasonal tasks older than `days` (0 = off). Returns how many were archived. */
+  autoArchive(days: number): number {
+    const due = tasksToAutoArchive(this.active, today.key, days);
+    if (due.length === 0) return 0;
+    const now = Date.now();
+    const next = due.map((t) => archiveTask(t as TaskRec, now));
+    this.tasks = upsertMany(this.tasks, next, byId);
+    void this.writeMany((d) => d.tasks, next);
+    return next.length;
+  }
+
+  /** Daily task: tick / untick for today. Seasonal task: done ⇄ todo. */
+  toggleDone(id: string): void {
+    const t = this.tasks.find((x) => x.id === id);
+    if (!t) return;
+    if (t.kind === 'daily') {
+      const key = checkKey(id, today.key);
+      const rec = toggleCheck(
+        this.checks.find((c) => c.key === key),
+        id,
+        today.key,
+        Date.now(),
+      );
+      this.checks = upsert(this.checks, rec, (r) => r.key);
+      void this.write((d) => d.checks, rec);
+    } else {
+      this.putTask(patchTask(t, { status: t.status === 'done' ? 'todo' : 'done' }, Date.now()));
+    }
+  }
+
+  /* ---------------- tags ---------------- */
+
+  addTag(name: string): TagRec | null {
+    const tag = newTag(name, this.liveTags, Date.now(), newId());
+    if (!tag) return null;
+    this.tags = upsert(this.tags, tag, byId);
+    void this.write((d) => d.tags, tag);
+    return tag;
+  }
+
+  removeTag(id: string): void {
+    const tag = this.tags.find((t) => t.id === id);
+    if (!tag) return;
+    const res = deleteTag(tag, this.tasks, Date.now());
+    this.tags = upsert(this.tags, res.tag, byId);
+    this.tasks = upsertMany(this.tasks, res.tasks, byId);
+    void this.write((d) => d.tags, res.tag);
+    void this.writeMany((d) => d.tasks, res.tasks);
+  }
+
+  /* ---------------- checklist ---------------- */
+
+  itemsOf(taskId: string): ItemRec[] {
+    return itemsOf(this.items, taskId).sort((a, b) => a.position - b.position || a.createdAt - b.createdAt);
+  }
+
+  saveChecklist(taskId: string, draft: ChecklistDraftItem[]): void {
+    const saved = this.itemsOf(taskId);
+    const recs = toItemRecs(saved, taskId, diffChecklist(saved, draft), Date.now());
+    this.items = upsertMany(this.items, recs, byId);
+    void this.writeMany((d) => d.items, recs);
+  }
+
+  toggleItem(taskId: string, itemId: string): void {
+    const t = this.tasks.find((x) => x.id === taskId);
+    const it = this.items.find((x) => x.id === itemId);
+    if (!t || !it) return;
+    const rec: ItemRec = { ...it, doneOn: toggledDoneOn(it, t.kind, today.key), updatedAt: Date.now() };
+    this.items = upsert(this.items, rec, byId);
+    void this.write((d) => d.items, rec);
+  }
+
+  /* ---------------- sessions ---------------- */
+
+  /** Records a completed focus phase. Waits for the database, so it is safe to call at start-up. */
+  recordSession(draft: SessionDraft, taskId: string | null): SessionRec {
+    const rec = buildSessionRec(draft, taskId, Date.now(), newId());
+    this.sessions = upsert(this.sessions, rec, byId);
+    void this.write((d) => d.sessions, rec).then(() => this.persistOnce());
+    return rec;
+  }
+}
+
+export const data = new DataStore();

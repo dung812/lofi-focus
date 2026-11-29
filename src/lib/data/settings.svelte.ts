@@ -1,37 +1,15 @@
-/**
- * UI settings in localStorage, versioned so a later build can migrate them.
- * v1: timeOfDay, batterySaver. v2 (Phase 2): + keepAwake. Older / partial data is read field by field, so nothing is lost.
- */
+/** UI settings in localStorage. Parsing / versioning is pure and tested in src/core/settingsStorage.ts. */
+import { normalizePomodoro, type PomodoroSettings } from '$core/pomodoroSettings';
+import { SETTINGS_KEY, SETTINGS_VERSION, parseSettings, type SettingsData } from '$core/settingsStorage';
 import { readJsonObject, writeStorage } from './storage';
 
-const KEY = 'lofi.settings';
-const VERSION = 2;
-
-interface Stored {
-  v: number;
-  timeOfDay: 'day' | 'night';
-  batterySaver: boolean;
-  /** Keep the screen awake while the app is visible (Wake Lock). Off by default. */
-  keepAwake: boolean;
-}
-
-const defaults: Stored = { v: VERSION, timeOfDay: 'night', batterySaver: false, keepAwake: false };
-
-export function parseSettings(data: Record<string, unknown> | null): Stored {
-  if (!data) return { ...defaults };
-  return {
-    v: VERSION,
-    timeOfDay: data.timeOfDay === 'day' ? 'day' : 'night',
-    batterySaver: data.batterySaver === true,
-    keepAwake: data.keepAwake === true,
-  };
-}
-
 class Settings {
-  private initial = parseSettings(readJsonObject(KEY));
+  private initial = parseSettings(readJsonObject(SETTINGS_KEY));
   timeOfDay = $state<'day' | 'night'>(this.initial.timeOfDay);
   batterySaver = $state<boolean>(this.initial.batterySaver);
   keepAwake = $state<boolean>(this.initial.keepAwake);
+  autoImmersive = $state<boolean>(this.initial.autoImmersive);
+  pomodoro = $state<PomodoroSettings>(this.initial.pomodoro);
 
   constructor() {
     this.apply();
@@ -53,6 +31,15 @@ class Settings {
     this.keepAwake = v;
     this.persist();
   }
+  setAutoImmersive(v: boolean): void {
+    this.autoImmersive = v;
+    this.persist();
+  }
+  /** Merge a partial change; every field is validated / clamped again. */
+  setPomodoro(patch: Partial<PomodoroSettings>): void {
+    this.pomodoro = normalizePomodoro({ ...this.pomodoro, ...patch });
+    this.persist();
+  }
 
   private apply(): void {
     if (typeof document !== 'undefined')
@@ -60,13 +47,15 @@ class Settings {
   }
   private persist(): void {
     writeStorage(
-      KEY,
+      SETTINGS_KEY,
       JSON.stringify({
-        v: VERSION,
+        v: SETTINGS_VERSION,
         timeOfDay: this.timeOfDay,
         batterySaver: this.batterySaver,
         keepAwake: this.keepAwake,
-      } satisfies Stored),
+        autoImmersive: this.autoImmersive,
+        pomodoro: $state.snapshot(this.pomodoro),
+      } satisfies SettingsData),
     );
   }
 }
