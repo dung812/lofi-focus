@@ -9,12 +9,13 @@
   import MusicCredits from './MusicCredits.svelte';
   import ITimer from '~icons/lucide/timer';
   import IMusic from '~icons/lucide/music';
+  import IData from '~icons/lucide/database';
   import { t, i18n } from '../i18n/index.svelte';
   import { settings } from '../data/settings.svelte';
   import { pwa } from '../pwa/pwa.svelte';
   import { wakeLock } from '../pwa/wakeLock.svelte';
 
-  let view = $state<'main' | 'device' | 'credits' | 'pomodoro'>('main');
+  let view = $state<'main' | 'device' | 'credits' | 'pomodoro' | 'data'>('main');
 </script>
 
 {#if view === 'device'}
@@ -28,6 +29,13 @@
   </button>
   {#await import('./PomodoroSettings.svelte') then { default: PomodoroSettings }}
     <PomodoroSettings />
+  {/await}
+{:else if view === 'data'}
+  <button type="button" class="back" onclick={() => (view = 'main')}>
+    <Icon icon={IBack} size={20} />{t('settings.data')}
+  </button>
+  {#await import('./DataSettings.svelte') then { default: DataSettings }}
+    <DataSettings />
   {/await}
 {:else if view === 'credits'}
   <button type="button" class="back" onclick={() => (view = 'main')}>
@@ -75,6 +83,9 @@
     {/if}
     <button type="button" class="item" onclick={() => (view = 'pomodoro')}>
       <Icon icon={ITimer} size={20} />{t('settings.pomodoro')}
+    </button>
+    <button type="button" class="item" onclick={() => (view = 'data')}>
+      <Icon icon={IData} size={20} />{t('settings.data')}
     </button>
     <button type="button" class="item" onclick={() => (view = 'credits')}>
       <Icon icon={IMusic} size={20} />{t('settings.credits')}

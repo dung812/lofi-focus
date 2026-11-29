@@ -44,6 +44,10 @@
     <SettingsPanel />
   {:else if id === 'mixer'}
     <MixerPanel />
+  {:else if id === 'stats'}
+    {#await import('../history/StatsPanel.svelte') then { default: StatsPanel }}
+      <StatsPanel />
+    {/await}
   {:else if id === 'focus'}
     <!-- loaded on first use: keeps the Focus / Todo screens out of the initial bundle -->
     {#await import('../focus/FocusPanel.svelte') then { default: FocusPanel }}

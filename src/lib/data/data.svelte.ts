@@ -1,7 +1,8 @@
 import { newId } from '$core/ids';
 import { diffChecklist, toggledDoneOn, type ChecklistDraftItem } from '$core/checklistLogic';
 import { tasksToAutoArchive } from '$core/archiveLogic';
-import { buildSessionRec, liveSessions, totalsByTask, type SessionRec } from '$core/sessionLogic';
+import type { BackupData, BackupPlan } from '$core/backup'; // the logic itself is loaded on demand (see planImport)
+import { buildSessionRec, liveSessions, toRows, totalsByTask, type SessionRec } from '$core/sessionLogic';
 import type { SessionDraft } from '$core/timerMachine';
 import {
   archiveTask,
@@ -68,6 +69,12 @@ class DataStore {
   todayChecks: Record<string, true> = $derived(checksOn(this.checks, today.key));
   /** sessions / focus time per task (today and overall) */
   totals = $derived(totalsByTask(this.sessions, today.key));
+  /** live sessions in the shape the statistics functions take */
+  sessionRows = $derived(toRows(this.liveSessionList));
+  /** task id → tag ids (live tags only), for every task including deleted / archived ones, for the "by tag" stats */
+  taskTags: Record<string, string[]> = $derived(
+    Object.fromEntries(this.tasks.map((t) => [t.id, t.tagIds.filter((id) => this.tagById[id])])),
+  );
 
   private db: Db | null = null;
   private loading: Promise<void> | null = null;
@@ -100,7 +107,7 @@ class DataStore {
   private async write<T>(pick: (db: Db) => { put(r: T): Promise<void> }, rec: T): Promise<void> {
     await this.load();
     try {
-      await pick(this.db!).put(rec);
+      await pick(this.db!).put($state.snapshot(rec) as T);
     } catch (err) {
       console.warn('[data] write failed', err);
     }
@@ -113,7 +120,7 @@ class DataStore {
     if (recs.length === 0) return;
     await this.load();
     try {
-      await pick(this.db!).putMany(recs);
+      await pick(this.db!).putMany($state.snapshot(recs) as T[]);
     } catch (err) {
       console.warn('[data] write failed', err);
     }
@@ -262,6 +269,83 @@ class DataStore {
     this.sessions = upsert(this.sessions, rec, byId);
     void this.write((d) => d.sessions, rec).then(() => this.persistOnce());
     return rec;
+  }
+  /** Name of a task whatever its state (deleted and archived tasks keep their name in history and stats). */
+  taskTitle(id: string | null): string | null {
+    return id ? (this.tasks.find((t) => t.id === id)?.title ?? null) : null;
+  }
+
+  /** Soft-deletes one session (a mis-recorded one); returns a function that undoes it. */
+  deleteSession(id: string): (() => void) | null {
+    const s = this.sessions.find((x) => x.id === id);
+    if (!s || s.deletedAt != null) return null;
+    const now = Date.now();
+    this.putSession({ ...s, deletedAt: now, updatedAt: now });
+    return () => this.restoreSession(id);
+  }
+
+  restoreSession(id: string): void {
+    const s = this.sessions.find((x) => x.id === id);
+    if (s) this.putSession({ ...s, deletedAt: null, updatedAt: Date.now() });
+  }
+
+  private putSession(rec: SessionRec): void {
+    this.sessions = upsert(this.sessions, rec, byId);
+    void this.write((d) => d.sessions, rec);
+  }
+
+  /** "Delete all history": every live session becomes a tombstone (tasks are untouched). Returns how many. */
+  clearHistory(): number {
+    const now = Date.now();
+    const gone = this.sessions
+      .filter((s) => s.deletedAt == null)
+      .map((s) => ({ ...s, deletedAt: now, updatedAt: now }));
+    this.sessions = upsertMany(this.sessions, gone, byId);
+    void this.writeMany((d) => d.sessions, gone);
+    return gone.length;
+  }
+
+  /* ---------------- backup ---------------- */
+
+  /** Everything, tombstones included, for an export. */
+  backupData(): BackupData {
+    return {
+      tasks: this.tasks,
+      tags: this.tags,
+      items: this.items,
+      checks: this.checks,
+      sessions: this.sessions,
+    };
+  }
+
+  /** What importing `incoming` would change (nothing is written). Makes sure the stored data is loaded first. */
+  async planImport(incoming: BackupData, restoreDeleted = false): Promise<BackupPlan> {
+    await this.load();
+    const { planBackupImport, reviveOverTombstones } = await import('$core/backup');
+    const local = this.backupData();
+    return planBackupImport(
+      local,
+      restoreDeleted ? reviveOverTombstones(local, incoming, Date.now()) : incoming,
+    );
+  }
+
+  /** Applies a plan from `planImport`: memory first, then the database. */
+  async applyImport(plan: BackupPlan): Promise<void> {
+    await this.load();
+    const { applyBackupPlan } = await import('$core/backup');
+    const next = applyBackupPlan(this.backupData(), plan);
+    this.tasks = next.tasks;
+    this.tags = next.tags;
+    this.items = next.items;
+    this.checks = next.checks;
+    this.sessions = next.sessions;
+    await Promise.all([
+      this.writeMany((d) => d.tasks, [...plan.todo.tasks.insert, ...plan.todo.tasks.update]),
+      this.writeMany((d) => d.tags, [...plan.todo.tags.insert, ...plan.todo.tags.update]),
+      this.writeMany((d) => d.items, [...plan.todo.items.insert, ...plan.todo.items.update]),
+      this.writeMany((d) => d.checks, [...plan.checks.insert, ...plan.checks.update]),
+      this.writeMany((d) => d.sessions, [...plan.sessions.insert, ...plan.sessions.update]),
+    ]);
   }
 }
 
