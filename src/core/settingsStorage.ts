@@ -16,6 +16,8 @@ export interface SettingsData {
   keepAwake: boolean;
   /** Fade the UI out a few seconds after the last input while a focus phase runs. */
   autoImmersive: boolean;
+  /** Day / night follows the device clock (added in Phase 4C, no version bump: older data reads as off). */
+  autoDayNight: boolean;
   pomodoro: PomodoroSettings;
 }
 
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   batterySaver: false,
   keepAwake: false,
   autoImmersive: true,
+  autoDayNight: false,
   pomodoro: DEFAULT_POMODORO,
 };
 
@@ -36,6 +39,7 @@ export function parseSettings(data: Record<string, unknown> | null): SettingsDat
     batterySaver: data.batterySaver === true,
     keepAwake: data.keepAwake === true,
     autoImmersive: typeof data.autoImmersive === 'boolean' ? data.autoImmersive : true,
+    autoDayNight: data.autoDayNight === true,
     pomodoro: normalizePomodoro(data.pomodoro),
   };
 }

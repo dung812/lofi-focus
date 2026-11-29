@@ -8,6 +8,7 @@ import { pwa } from './lib/pwa/pwa.svelte';
 import { audio } from './lib/audio/audio.svelte';
 import { wakeLock } from './lib/pwa/wakeLock.svelte';
 import { today } from './lib/data/today.svelte';
+import { settings } from './lib/data/settings.svelte';
 import { focus } from './lib/focus/focus.svelte';
 import { sharedLinkPresent } from './lib/presets/link';
 import { syncEnabled, syncLinkPresent } from './lib/sync/flag';
@@ -16,6 +17,7 @@ viewport.start(); // ghi data-layout/orient/panel/aspect vào <html> trước kh
 pwa.start();
 audio.init(); // restores the saved mix (and the rain state it implies); sound itself starts on the first tap
 wakeLock.start();
+settings.startDayNight(); // automatic day / night (off by default)
 today.start(); // keeps "today" (daily tasks, stats) correct across midnight
 // a #mix=… share link: the preset code is only loaded when one arrived
 if (sharedLinkPresent) void import('./lib/presets/presets.svelte').then((m) => m.presets.initFromHash());
