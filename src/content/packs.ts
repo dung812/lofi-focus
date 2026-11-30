@@ -13,19 +13,12 @@ export const isPublicBuild: boolean = typeof __PUBLIC_BUILD__ !== 'undefined' &&
  * it is not listed, and its files are not copied to `dist/` (so they are never deployed). Packs are the single switch:
  * moving an asset between "local" and "public" means changing its `pack`, nothing else.
  */
-export const allPacks: Pack[] = [
+const publicPacks: Pack[] = [
   {
     id: 'core',
     enabled: true,
     name: 'Cảnh gốc của app',
     license: 'Hình ảnh gốc, do chủ app tạo cho app này (AI hỗ trợ). Dùng được cả bản local lẫn bản public.',
-  },
-  {
-    id: 'lofi-co-scenes',
-    enabled: true,
-    localOnly: true,
-    name: 'lofi.co: cảnh (chỉ bản local)',
-    license: 'Thuộc lofi.co. Chỉ dùng cá nhân trên máy này, không có trong bản public.',
   },
   {
     id: 'lofi-co-legacy',
@@ -47,6 +40,19 @@ export const allPacks: Pack[] = [
     license: 'Mỗi bài có tác giả và giấy phép riêng (CC BY / CC BY-SA), xem trường license của từng bài.',
   },
 ];
+
+/** Local-only packs: they do not exist at all in the public bundle (neither their entries nor their names). */
+const localPacks: Pack[] = [
+  {
+    id: 'lofi-co-scenes',
+    enabled: true,
+    localOnly: true,
+    name: 'lofi.co: cảnh (chỉ bản local)',
+    license: 'Thuộc lofi.co. Chỉ dùng cá nhân trên máy này, không có trong bản public.',
+  },
+];
+
+export const allPacks: Pack[] = [...publicPacks, ...(isPublicBuild ? [] : localPacks)];
 
 /** The packs of this build: in the public build the local-only ones are gone entirely. */
 export const visiblePacks = (all: readonly Pack[], publicBuild: boolean): Pack[] =>

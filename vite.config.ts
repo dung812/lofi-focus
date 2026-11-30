@@ -4,9 +4,11 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import Icons from 'unplugin-icons/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
-import { existsSync, readFileSync, readdirSync, rmSync, rmdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { localOnlyAssets } from './src/content/publicBuild.ts';
+import { allPacks } from './src/content/packs.ts';
+import { DEFAULT_SCENE_ID, allScenes } from './src/content/scenes.ts';
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const pkg = JSON.parse(readFileSync(r('./package.json'), 'utf8')) as { version: string };
@@ -16,6 +18,26 @@ const pkg = JSON.parse(readFileSync(r('./package.json'), 'utf8')) as { version: 
  * example the lofi.co scene) are deleted from `dist/` right after Vite copies `public/`, before the service worker's
  * precache list is made, and the build fails if one is still there or still mentioned in `sw.js`.
  */
+/** Every page, script, style, manifest and JSON file under `dir` (the media are binary and skipped). */
+function textFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const file = join(dir, name);
+    if (statSync(file).isDirectory()) out.push(...textFiles(file));
+    else if (/\.(html|js|css|json|webmanifest|svg|txt)$/.test(name)) out.push(file);
+  }
+  return out;
+}
+
+/** The first thing the page asks for is the default scene's night picture (the LCP image): put its real path in index.html. */
+function defaultPosterPreload(): Plugin {
+  const poster = allScenes.find((s) => s.id === DEFAULT_SCENE_ID)!.variants.night!.poster;
+  return {
+    name: 'default-scene-poster-preload',
+    transformIndexHtml: (html) => html.replaceAll('%DEFAULT_POSTER%', poster),
+  };
+}
+
 function publicBuildGuard(): Plugin[] {
   let outDir = '';
   const assets = localOnlyAssets();
@@ -53,10 +75,20 @@ function publicBuildGuard(): Plugin[] {
       closeBundle: {
         order: 'post',
         handler() {
-          const sw = existsSync(join(outDir, 'sw.js')) ? readFileSync(join(outDir, 'sw.js'), 'utf8') : '';
-          const left = assets.filter((url) => existsSync(join(outDir, url)) || sw.includes(url.slice(1)));
+          // 1. the files are gone, 2. no text file (page, scripts, styles, manifest, service worker) names them or their pack
+          const text = textFiles(outDir)
+            .map((f) => readFileSync(f, 'utf8'))
+            .join('\n');
+          const packIds = allPacks.filter((p) => p.localOnly).map((p) => p.id);
+          const left = [
+            ...assets.filter((url) => existsSync(join(outDir, url)) || text.includes(url)),
+            ...assets.filter((url) => text.includes(url.slice(1))),
+            ...packIds.filter((id) => text.includes(id)),
+          ];
           if (left.length > 0)
-            throw new Error(`public build still contains local-only files:\n  ${left.join('\n  ')}`);
+            throw new Error(
+              `public build still contains local-only files or names:\n  ${[...new Set(left)].join('\n  ')}`,
+            );
           console.log(`public build: ${assets.length} local-only files kept out of dist/`);
         },
       },
@@ -74,6 +106,7 @@ export default defineConfig(({ mode }) => ({
     alias: { $lib: r('./src/lib'), $core: r('./src/core'), $content: r('./src/content') },
   },
   plugins: [
+    defaultPosterPreload(),
     ...(mode === 'public' ? publicBuildGuard() : []),
     svelte(),
     Icons({ compiler: 'svelte', scale: 1 }),
