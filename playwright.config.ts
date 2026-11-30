@@ -8,6 +8,11 @@ import { defineConfig, devices } from '@playwright/test';
  *    1100×733 (tỉ lệ 3:2, DPR 2) làm đại diện. Cập nhật ở đây khi đã đo trên máy thật.
  *  - desktop: 1440×900
  */
+// The device projects run against the local build with the lofi.co recordings switched on (they test files: lazy loading,
+// 404s, the service worker cache). The `public` project runs the deployed build, whose sounds are made by code.
+// The specs import the same manifests, so the test process needs the switch too.
+process.env.VITE_LOFI_CO_SOUNDS = 'true';
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,

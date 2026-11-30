@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:public": "vite build --mode public",
+    "dev:public": "vite --mode public",
     "smoke": "node scripts/smoke-deploy.mjs",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p tsconfig.node.json",
