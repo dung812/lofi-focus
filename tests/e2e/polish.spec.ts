@@ -203,6 +203,12 @@ test.describe('Đóng gói', () => {
     expect(manifest.name).toBe('Lofi Focus');
     expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
     expect(await page.evaluate(() => document.title)).toContain('Lofi Focus');
+    // the picture index.html asks for first is the default scene's, with its real path (no placeholder left)
+    const preload = await page.evaluate(() =>
+      document.querySelector('link[rel="preload"][as="image"]')?.getAttribute('href'),
+    );
+    expect(preload).toMatch(/^\/assets\/scenes\/lofi-desk\/night\.webp$/);
+    expect((await request.get(preload!)).ok()).toBe(true);
     expect(bad.filter((u) => !u.includes('favicon.ico'))).toEqual([]);
     expect(errors.filter((e) => !e.includes('favicon'))).toEqual([]);
   });

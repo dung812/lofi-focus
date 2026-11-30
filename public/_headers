@@ -1,0 +1,42 @@
+# Cloudflare Pages response headers for the static files (the sync Function sets its own).
+# Format and limits: https://developers.cloudflare.com/pages/configuration/headers/ (max 100 rules, 2000 characters per line).
+# When several rules match a path, Pages joins the values of a header that appears twice with ", ": so every header below is
+# set by ONE rule only for any path. Changing this file: run `pnpm test` (tests/core/deploy.test.ts) and `pnpm test:e2e -g CSP`.
+
+# Security headers for every file.
+# CSP: the app is one module script and one stylesheet from its own origin, a dark-background <style> in index.html (hence
+# 'unsafe-inline' for styles only: no inline scripts, no eval), media / workers from its own origin (blob: for the media element
+# and the Web Audio decoder), and it talks only to /api/sync on its own origin.
+/*
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+# The app shell must be re-checked on every visit so a new deployment is seen at once (the files have no version in their name).
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/sw-media.js
+  Cache-Control: no-cache
+/sw-notify.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+# Media have fixed names, so a week at most; the service worker keeps what was played / downloaded anyway (see sw-media.js).
+# Replacing a media file under the same name therefore needs a new name (or Settings, delete downloaded media).
+/assets/scenes/*
+  Cache-Control: public, max-age=604800
+/assets/music/*
+  Cache-Control: public, max-age=604800
+/assets/ambience/*
+  Cache-Control: public, max-age=604800
+/assets/ui/*
+  Cache-Control: public, max-age=604800
+/icons/*
+  Cache-Control: public, max-age=86400
