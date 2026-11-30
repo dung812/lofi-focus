@@ -72,8 +72,9 @@ p {
   --dock-size: 64px;
   --panel-w: clamp(340px, 34vw, 420px);
 }
+/* Wide screens: a wider panel shows more of the mixer; capped so the scene stays visible */
 :root[data-layout='desktop'] {
-  --panel-w: 380px;
+  --panel-w: clamp(380px, 28vw, 520px);
 }
 :root[data-layout='phone'] {
   --dock-size: 60px;

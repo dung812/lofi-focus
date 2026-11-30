@@ -21,7 +21,7 @@ test.use({ serviceWorkers: 'block' });
  * Track expectations come from the content manifest (src/content/tracks.ts), so adding or removing a track there does
  * not break these tests. Labels follow the Vietnamese UI: the source title, or "<mood> <n>" for numbered tracks.
  */
-const MOOD_VI = { chill: 'Chill', jazz: 'Jazz', sleepy: 'Buồn ngủ' } as const;
+const MOOD_VI = { chill: 'Chill', jazz: 'Jazz', piano: 'Piano', sleepy: 'Buồn ngủ' } as const;
 const labelOf = (tr: TrackDef): string => tr.title ?? `${MOOD_VI[tr.mood]} ${tr.index}`;
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const JAZZ_TITLE = new RegExp(
@@ -36,7 +36,7 @@ test('mixer: nhóm, thanh trượt và điều khiển nhạc đều có tên đ
   const errors = await start(page);
   const dialog = await openMixer(page);
 
-  for (const mood of ['Chill', 'Jazz', 'Buồn ngủ'])
+  for (const mood of ['Chill', 'Jazz', 'Piano', 'Buồn ngủ'])
     await expect(dialog.getByRole('radio', { name: mood })).toBeVisible();
   for (const name of ['Phát ngẫu nhiên', 'Bài trước', 'Bài kế tiếp'])
     await expect(dialog.getByRole('button', { name })).toBeVisible();

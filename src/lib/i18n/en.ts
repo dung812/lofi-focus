@@ -412,6 +412,7 @@ export const en: Record<MessageKey, string> = {
   'ambience.group.waterWeather': 'Water & weather',
   'mood.chill': 'Chill',
   'mood.jazz': 'Jazz',
+  'mood.piano': 'Piano',
   'mood.sleepy': 'Sleepy',
   'transfer.error.notJson': 'The file is not valid JSON.',
   'transfer.error.badFormat': 'The file format is not recognised.',

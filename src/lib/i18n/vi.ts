@@ -409,6 +409,7 @@ export const vi = {
   'ambience.group.waterWeather': 'Nước và thời tiết',
   'mood.chill': 'Chill',
   'mood.jazz': 'Jazz',
+  'mood.piano': 'Piano',
   'mood.sleepy': 'Buồn ngủ',
   'transfer.error.notJson': 'File không đúng định dạng (không phải JSON).',
   'transfer.error.badFormat': 'File không đúng định dạng.',

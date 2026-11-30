@@ -46,7 +46,7 @@ export interface SceneDef {
   suggestedMix?: SuggestedMix;
 }
 
-export type Mood = 'sleepy' | 'jazz' | 'chill';
+export type Mood = 'sleepy' | 'jazz' | 'chill' | 'piano';
 
 export interface TrackLicense {
   /** Short name shown in the UI, e.g. "CC BY 3.0". */
