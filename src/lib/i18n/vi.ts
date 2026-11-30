@@ -55,7 +55,7 @@ export const vi = {
 
   'credits.title': 'Nhạc và giấy phép',
   'credits.hint': 'Các bài dưới đây dùng theo giấy phép Creative Commons. Bấm vào tên bài để mở trang gốc.',
-  'credits.legacy': 'Các bài còn lại và âm nền gốc lấy từ lofi.co, chỉ dùng cá nhân.',
+  'credits.legacy': 'Các âm nền lấy từ lofi.co, chỉ dùng cá nhân (chỉ có ở bản local).',
   'credits.license': 'Giấy phép',
 
   'focus.tab.timer': 'Đồng hồ',
@@ -488,6 +488,7 @@ export const vi = {
   'scenes.hint': 'Chỉ đổi hình ảnh và hiệu ứng. Nhạc và âm thanh nền vẫn giữ nguyên.',
   'scenes.select': 'Chọn cảnh {name}',
   'scenes.localOnly': 'Chỉ bản local',
+  'coach.mixerMusic': 'Chọn nhạc, chỉnh âm lượng và chế độ nghe ở đây.',
 } as const;
 
 export type MessageKey = keyof typeof vi;

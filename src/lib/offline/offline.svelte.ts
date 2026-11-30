@@ -1,4 +1,4 @@
-import { ambiences, scenes, tracks } from '$content';
+import { ambiences, scenes, tracks, type VariantKey } from '$content';
 import {
   MEDIA_CACHE,
   buildOfflinePlan,
@@ -47,12 +47,16 @@ class Offline {
 
   /** Rebuilds the plan from the manifests, reads what is cached, measures the files and the storage estimate. */
   async refresh(): Promise<void> {
+    // rain scenes only play when an ambient sound can make it rain (none in the public build)
+    const canRain = ambiences().some((a) => a.drivesRain);
     this.plan = buildOfflinePlan(
       {
         musicSrcs: tracks().map((t) => t.src),
         ambienceSrcs: ambiences().map((a) => a.src),
         videos: scenes().flatMap((s) =>
-          Object.values(s.variants).map((v) => ({ src1080: v!.src1080, src720: v!.src720 })),
+          (Object.entries(s.variants) as [VariantKey, NonNullable<(typeof s.variants)[VariantKey]>][])
+            .filter(([key]) => canRain || !key.startsWith('rain'))
+            .map(([, v]) => ({ src1080: v.src1080, src720: v.src720 })),
         ),
       },
       viewport.layout === 'phone',

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { ambiences } from '$content';
   import { t } from '../i18n/index.svelte';
   import { panels } from '../layout/panels.svelte';
   import { viewport } from '../layout/viewport.svelte';
@@ -53,7 +54,9 @@
 {#if shown && anchor}
   <div class="coach" class:side role="region" aria-label={t('coach.region')} {style}>
     <p class="step">{t('coach.step', { n: coach.step + 1, total: COACH_STEPS.length })}</p>
-    <p class="text" data-testid="coach-text">{t(`coach.${step}`)}</p>
+    <p class="text" data-testid="coach-text">
+      {step === 'mixer' && ambiences().length === 0 ? t('coach.mixerMusic') : t(`coach.${step}`)}
+    </p>
     <div class="btns">
       <button type="button" class="skip" onclick={() => coach.dismiss()}>{t('coach.skip')}</button>
       <button type="button" class="next" onclick={() => coach.next()}>

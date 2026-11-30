@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { packs, tracks } from '$content';
+  import { ambiences, packs, tracks } from '$content';
   import { t } from '../i18n/index.svelte';
   import { audio } from '../audio/audio.svelte';
 
@@ -18,7 +18,9 @@
     </li>
   {/each}
 </ul>
-<p class="hint">{t('credits.legacy')}</p>
+{#if ambiences().length > 0}
+  <p class="hint">{t('credits.legacy')}</p>
+{/if}
 
 <h3>{t('credits.packs')}</h3>
 <ul data-testid="credits-packs">

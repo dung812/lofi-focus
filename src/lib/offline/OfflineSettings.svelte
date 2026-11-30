@@ -10,10 +10,12 @@
 
   const kinds: OfflineKind[] = ['music', 'ambience', 'video'];
   const kindStats = $derived(
-    kinds.map((k) => {
-      const files = offline.plan.filter((f) => f.kind === k);
-      return { k, total: files.length, cached: files.filter((f) => offline.cached.has(f.url)).length };
-    }),
+    kinds
+      .map((k) => {
+        const files = offline.plan.filter((f) => f.kind === k);
+        return { k, total: files.length, cached: files.filter((f) => offline.cached.has(f.url)).length };
+      })
+      .filter((s) => s.total > 0),
   );
   const running = $derived(offline.state === 'downloading');
   const pct = $derived(

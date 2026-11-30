@@ -228,14 +228,16 @@
     <button type="button" class="action" onclick={() => audio.resetToDefaults()}>
       <Icon icon={IReset} size={18} />{t('mixer.reset')}
     </button>
-    <button
-      type="button"
-      class="action"
-      disabled={audio.activeCount === 0}
-      onclick={() => audio.silenceAmbience()}
-    >
-      <Icon icon={IMute} size={18} />{t('mixer.silenceAmbience')}
-    </button>
+    {#if audio.groupedDefs.length > 0}
+      <button
+        type="button"
+        class="action"
+        disabled={audio.activeCount === 0}
+        onclick={() => audio.silenceAmbience()}
+      >
+        <Icon icon={IMute} size={18} />{t('mixer.silenceAmbience')}
+      </button>
+    {/if}
   </div>
 </div>
 

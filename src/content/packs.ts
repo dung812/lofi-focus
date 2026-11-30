@@ -21,12 +21,6 @@ const publicPacks: Pack[] = [
     license: 'Hình ảnh gốc, do chủ app tạo cho app này (AI hỗ trợ). Dùng được cả bản local lẫn bản public.',
   },
   {
-    id: 'lofi-co-legacy',
-    enabled: true,
-    name: 'lofi.co (dùng cá nhân)',
-    license: 'Thuộc lofi.co. Chỉ dùng cá nhân, không phân phối lại.',
-  },
-  {
     id: 'personal',
     enabled: true,
     name: 'Nhạc cá nhân',
@@ -43,6 +37,13 @@ const publicPacks: Pack[] = [
 
 /** Local-only packs: they do not exist at all in the public bundle (neither their entries nor their names). */
 const localPacks: Pack[] = [
+  {
+    id: 'lofi-co-legacy',
+    enabled: true,
+    localOnly: true,
+    name: 'lofi.co: âm nền (chỉ bản local)',
+    license: 'Thuộc lofi.co. Chỉ dùng cá nhân trên máy này, không có trong bản public.',
+  },
   {
     id: 'lofi-co-scenes',
     enabled: true,

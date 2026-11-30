@@ -2,8 +2,11 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SCENE_ID,
+  allAmbiences,
   allPacks,
   allScenes,
+  allTracks,
+  moods,
   getScene,
   hasScene,
   isLocalOnlyPack,
@@ -59,15 +62,35 @@ describe('public build', () => {
   it('drops the local-only packs and keeps the rest', () => {
     const publicIds = visiblePacks(allPacks, true).map((p) => p.id);
     expect(publicIds).not.toContain('lofi-co-scenes');
-    expect(publicIds).toContain('core');
-    expect(visiblePacks(allPacks, false).map((p) => p.id)).toContain('lofi-co-scenes');
-    expect(publicIds.length).toBe(allPacks.length - 1);
+    expect(publicIds).not.toContain('lofi-co-legacy');
+    expect(publicIds.sort()).toEqual(['cc-music', 'core', 'personal']);
+    expect(visiblePacks(allPacks, false).map((p) => p.id)).toEqual(
+      expect.arrayContaining(['lofi-co-scenes', 'lofi-co-legacy']),
+    );
+    expect(publicIds.length).toBe(allPacks.length - 2);
   });
 
-  it('lists exactly the files of the lofi.co scene as local-only (13 files), never the new scene', () => {
+  it('everything from lofi.co is local-only: its scene and all of its ambient sounds', () => {
+    expect(allAmbiences.length).toBe(15);
+    for (const a of allAmbiences) expect(isLocalOnlyPack(a.pack), a.id).toBe(true);
+    for (const t of allTracks) expect(isLocalOnlyPack(t.pack), t.id).toBe(false); // no lofi.co track is left
+    expect(isLocalOnlyPack('lofi-co-scenes')).toBe(true);
+  });
+
+  it('the public build still has music for every mood, and a default scene that is not local-only', () => {
+    for (const mood of moods)
+      expect(
+        allTracks.filter((t) => t.mood === mood && !isLocalOnlyPack(t.pack)).length,
+        mood,
+      ).toBeGreaterThan(0);
+    expect(isLocalOnlyPack(allScenes.find((x) => x.id === DEFAULT_SCENE_ID)!.pack)).toBe(false);
+  });
+
+  it('lists exactly the lofi.co files as local-only (scene, ambient sounds and their icons), never the new scene', () => {
     const local = localOnlyAssets();
-    expect(local).toHaveLength(13);
-    expect(local.sort()).toEqual([...sceneFiles('chill-vibes')].sort());
+    const ambient = allAmbiences.flatMap((a) => [a.src, a.icon]);
+    expect(local.sort()).toEqual([...new Set([...sceneFiles('chill-vibes'), ...ambient])].sort());
+    expect(local).toHaveLength(13 + 15 + 13); // 13 scene files, 15 sounds, 13 distinct icons (two sounds share one)
     expect(local.some((u) => u.includes('lofi-desk'))).toBe(false);
     for (const url of sceneFiles('lofi-desk')) expect(local).not.toContain(url);
   });

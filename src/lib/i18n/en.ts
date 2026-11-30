@@ -57,7 +57,7 @@ export const en: Record<MessageKey, string> = {
   'credits.title': 'Music credits',
   'credits.hint':
     'The tracks below are used under Creative Commons licences. Tap a title to open its source page.',
-  'credits.legacy': 'All other tracks and the ambient sounds come from lofi.co, personal use only.',
+  'credits.legacy': 'The ambient sounds come from lofi.co, personal use only (local build only).',
   'credits.license': 'Licence',
 
   'focus.tab.timer': 'Timer',
@@ -491,4 +491,5 @@ export const en: Record<MessageKey, string> = {
   'scenes.hint': 'Only the picture and its effects change. Music and ambient sounds stay as they are.',
   'scenes.select': 'Choose scene {name}',
   'scenes.localOnly': 'Local build only',
+  'coach.mixerMusic': 'Pick the music and set the volume and play mode here.',
 };
