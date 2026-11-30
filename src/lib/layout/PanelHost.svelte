@@ -30,9 +30,14 @@
 
   const titles: Record<
     PanelId,
-    'panel.mixer.title' | 'panel.focus.title' | 'panel.stats.title' | 'panel.settings.title'
+    | 'panel.mixer.title'
+    | 'panel.scenes.title'
+    | 'panel.focus.title'
+    | 'panel.stats.title'
+    | 'panel.settings.title'
   > = {
     mixer: 'panel.mixer.title',
+    scenes: 'panel.scenes.title',
     focus: 'panel.focus.title',
     stats: 'panel.stats.title',
     settings: 'panel.settings.title',
@@ -44,6 +49,10 @@
     <SettingsPanel />
   {:else if id === 'mixer'}
     <MixerPanel />
+  {:else if id === 'scenes'}
+    {#await import('../scene/ScenePanel.svelte') then { default: ScenePanel }}
+      <ScenePanel />
+    {/await}
   {:else if id === 'stats'}
     {#await import('../history/StatsPanel.svelte') then { default: StatsPanel }}
       <StatsPanel />

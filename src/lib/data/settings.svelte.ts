@@ -12,6 +12,8 @@ class Settings {
   keepAwake = $state<boolean>(this.initial.keepAwake);
   autoImmersive = $state<boolean>(this.initial.autoImmersive);
   autoDayNight = $state<boolean>(this.initial.autoDayNight);
+  /** '' = the default scene */
+  sceneId = $state<string>(this.initial.sceneId);
   private dayNightTimer: ReturnType<typeof setTimeout> | undefined;
   pomodoro = $state<PomodoroSettings>(this.initial.pomodoro);
 
@@ -35,6 +37,10 @@ class Settings {
     else this.persist();
   }
 
+  setSceneId(id: string): void {
+    this.sceneId = id;
+    this.persist();
+  }
   setAutoDayNight(on: boolean): void {
     this.autoDayNight = on;
     this.persist();
@@ -95,6 +101,7 @@ class Settings {
         keepAwake: this.keepAwake,
         autoImmersive: this.autoImmersive,
         autoDayNight: this.autoDayNight,
+        sceneId: this.sceneId,
         pomodoro: $state.snapshot(this.pomodoro),
       } satisfies SettingsData),
     );

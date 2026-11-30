@@ -1,4 +1,4 @@
-export type PanelId = 'mixer' | 'focus' | 'stats' | 'settings';
+export type PanelId = 'mixer' | 'scenes' | 'focus' | 'stats' | 'settings';
 
 class Panels {
   open = $state<PanelId | null>(null);

@@ -481,6 +481,13 @@ export const vi = {
   'credits.packs': 'Nguồn asset',
   'credits.pack.on': 'Đang bật',
   'credits.pack.off': 'Đang tắt',
+
+  'dock.scenes': 'Cảnh',
+  'panel.scenes.title': 'Chọn cảnh',
+  'scene.work': 'Work',
+  'scenes.hint': 'Chỉ đổi hình ảnh và hiệu ứng. Nhạc và âm thanh nền vẫn giữ nguyên.',
+  'scenes.select': 'Chọn cảnh {name}',
+  'scenes.localOnly': 'Chỉ bản local',
 } as const;
 
 export type MessageKey = keyof typeof vi;

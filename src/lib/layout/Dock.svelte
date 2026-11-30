@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '../ui/Icon.svelte';
   import IMixer from '~icons/lucide/sliders-horizontal';
+  import IScenes from '~icons/lucide/film';
   import IFocus from '~icons/lucide/timer';
   import IStats from '~icons/lucide/chart-column';
   import ISettings from '~icons/lucide/settings';
@@ -8,6 +9,7 @@
   import IMoon from '~icons/lucide/moon';
   import IMax from '~icons/lucide/maximize';
   import IMin from '~icons/lucide/minimize';
+  import { scenes } from '$content';
   import { t } from '../i18n/index.svelte';
   import { panels, type PanelId } from './panels.svelte';
   import { settings } from '../data/settings.svelte';
@@ -16,9 +18,12 @@
   const items: {
     id: PanelId;
     icon: typeof IMixer;
-    key: 'dock.mixer' | 'dock.focus' | 'dock.stats' | 'dock.settings';
+    key: 'dock.mixer' | 'dock.scenes' | 'dock.focus' | 'dock.stats' | 'dock.settings';
+    /** shown only when the build has more than one scene */
+    needsScenes?: boolean;
   }[] = [
     { id: 'mixer', icon: IMixer, key: 'dock.mixer' },
+    { id: 'scenes', icon: IScenes, key: 'dock.scenes', needsScenes: true },
     { id: 'focus', icon: IFocus, key: 'dock.focus' },
     { id: 'stats', icon: IStats, key: 'dock.stats' },
     { id: 'settings', icon: ISettings, key: 'dock.settings' },
@@ -50,7 +55,7 @@
   aria-label={t('app.name')}
 >
   <div class="group">
-    {#each items as it (it.id)}
+    {#each items.filter((i) => !i.needsScenes || scenes().length > 1) as it (it.id)}
       <button
         type="button"
         class="btn"
@@ -161,7 +166,9 @@
     transform: translateX(-50%);
     flex-direction: row;
     justify-content: space-between;
-    width: min(calc(100% - var(--s-4) * 2), 640px);
+    /* six buttons since the scene picker: a tighter gap and margin keep the captions whole at 412 px */
+    gap: var(--s-1);
+    width: min(calc(100% - var(--s-3) * 2), 640px);
   }
   /* The two groups dissolve: every button shares the width equally, so the dock can never be wider than the screen. */
   .dock[data-mode='bottom'] .group {

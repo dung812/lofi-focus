@@ -18,6 +18,8 @@ export interface SettingsData {
   autoImmersive: boolean;
   /** Day / night follows the device clock (added in Phase 4C, no version bump: older data reads as off). */
   autoDayNight: boolean;
+  /** The chosen scene; '' = the default scene (an unknown id also falls back to it, see content/scenes.ts). */
+  sceneId: string;
   pomodoro: PomodoroSettings;
 }
 
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   keepAwake: false,
   autoImmersive: true,
   autoDayNight: false,
+  sceneId: '',
   pomodoro: DEFAULT_POMODORO,
 };
 
@@ -40,6 +43,7 @@ export function parseSettings(data: Record<string, unknown> | null): SettingsDat
     keepAwake: data.keepAwake === true,
     autoImmersive: typeof data.autoImmersive === 'boolean' ? data.autoImmersive : true,
     autoDayNight: data.autoDayNight === true,
+    sceneId: typeof data.sceneId === 'string' && data.sceneId.length <= 60 ? data.sceneId : '',
     pomodoro: normalizePomodoro(data.pomodoro),
   };
 }

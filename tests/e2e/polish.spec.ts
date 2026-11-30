@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { allPacks } from '../../src/content';
 import { dockButton, reloadApp, start } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
@@ -184,7 +185,8 @@ test.describe('Đóng gói', () => {
     );
     await dialog.getByRole('button', { name: 'Nhạc và giấy phép' }).click();
     const packs = dialog.getByTestId('credits-packs');
-    await expect(packs.locator('li[data-pack]')).toHaveCount(3);
+    await expect(packs.locator('li[data-pack]')).toHaveCount(allPacks.length); // this is the local build: every pack is listed
+    await expect(packs.locator('li[data-pack="core"]')).toContainText('Hình ảnh gốc');
     await expect(packs.locator('li[data-pack="lofi-co-legacy"]')).toContainText('Chỉ dùng cá nhân');
     await expect(packs.locator('li[data-pack="cc-music"]')).toContainText('Đang bật');
   });
