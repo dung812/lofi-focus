@@ -63,7 +63,7 @@ describe('public build', () => {
     const publicIds = visiblePacks(allPacks, true).map((p) => p.id);
     expect(publicIds).not.toContain('lofi-co-scenes');
     expect(publicIds).not.toContain('lofi-co-legacy');
-    expect(publicIds.sort()).toEqual(['cc-music', 'core', 'personal']);
+    expect(publicIds.sort()).toEqual(['cc-music', 'core', 'own-sounds', 'personal']);
     expect(visiblePacks(allPacks, false).map((p) => p.id)).toEqual(
       expect.arrayContaining(['lofi-co-scenes', 'lofi-co-legacy']),
     );

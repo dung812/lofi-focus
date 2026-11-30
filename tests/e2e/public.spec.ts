@@ -19,7 +19,7 @@ const MOOD_FOLDER: Record<string, string> = {
   'Buồn ngủ': 'sleepy',
 };
 const LOCAL_ONLY_URL =
-  /\/assets\/ambience\/|\/ambience-icons\/|\/scenes\/chill-vibes\/|\/scene-thumbs\/chill-vibes/;
+  /\/assets\/ambience\/(?!gentle-rain\.mp3)|\/ambience-icons\/|\/scenes\/chill-vibes\/|\/scene-thumbs\/chill-vibes/;
 // the two sets of sounds share ids, groups and names, so the names come from the manifest
 const AMBIENT_NAMES = allAmbiences.map((a) => vi[a.nameKey as keyof typeof vi] as string);
 
@@ -95,27 +95,21 @@ test('bản public: âm nền do app tự tạo hoạt động đủ 15 âm, mư
   await expect(dialog.locator('.row[data-ambience] .ico svg')).toHaveCount(15);
   await expect(dialog.getByRole('button', { name: 'Tắt hết âm nền' })).toBeDisabled(); // nothing is playing yet
 
-  // turning up the city rain renders its sound (two channels, the common loudness) and the scene turns rainy
+  // turning up the city rain plays the owner's rain recording (a file) and the scene turns rainy
   await setSlider(dialog.getByRole('slider', { name: 'Mưa thành phố', exact: true }), 40);
   await expect
     .poll(() => shownVideo(page), { timeout: 10_000 })
     .toContain('/assets/scenes/lofi-desk/rain-night');
-  await expect
-    .poll(async () => (await bufferStats(page)).length, { timeout: 10_000 })
-    .toBeGreaterThanOrEqual(1);
-  const rain = (await bufferStats(page))[0]!;
-  expect(rain).toMatchObject({ channels: 2, length: 24_000 * 30, rate: 24_000, bad: 0 });
-  expect(rain.rms).toBeGreaterThan(0.05);
-  expect(rain.rms).toBeLessThan(0.08);
-  expect(rain.peak).toBeLessThanOrEqual(0.97);
+  await expect.poll(() => requested, { timeout: 10_000 }).toContain('/assets/ambience/gentle-rain.mp3');
+  expect(await bufferStats(page)).toHaveLength(0); // nothing was made by code for the rain
   await setSlider(dialog.getByRole('slider', { name: 'Mưa thành phố', exact: true }), 0);
   await expect.poll(() => shownVideo(page), { timeout: 10_000 }).not.toContain('rain');
 
-  // every one of the 15 sounds can be turned on and renders without a problem
+  // every one of the 15 sounds can be turned on: 14 are made by code (the rain is the file above)
   for (const name of AMBIENT_NAMES) await setSlider(dialog.getByRole('slider', { name, exact: true }), 12);
   await expect
     .poll(async () => (await bufferStats(page)).length, { timeout: 30_000 })
-    .toBeGreaterThanOrEqual(15);
+    .toBeGreaterThanOrEqual(14);
   for (const [i, b] of (await bufferStats(page)).entries()) {
     expect(b.bad, `buffer ${i}`).toBe(0);
     expect(b.rms, `buffer ${i}`).toBeGreaterThan(0.03);
@@ -170,8 +164,8 @@ test('bản public: Cài đặt không nhắc lofi.co, nói rõ âm nền là do
   const dialog = page.getByRole('dialog');
 
   await dialog.getByRole('button', { name: 'Nhạc và giấy phép' }).click();
-  await expect(dialog.getByTestId('credits-packs').locator('li[data-pack]')).toHaveCount(3);
-  for (const id of ['core', 'personal', 'cc-music'])
+  await expect(dialog.getByTestId('credits-packs').locator('li[data-pack]')).toHaveCount(4);
+  for (const id of ['core', 'own-sounds', 'personal', 'cc-music'])
     await expect(dialog.locator(`li[data-pack="${id}"]`)).toHaveCount(1);
   await expect(dialog.locator('li[data-pack="lofi-co-legacy"], li[data-pack="lofi-co-scenes"]')).toHaveCount(
     0,
@@ -184,9 +178,9 @@ test('bản public: Cài đặt không nhắc lofi.co, nói rõ âm nền là do
   await dockButton(page, 'Cài đặt').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Dùng ngoại tuyến' }).click();
   const offline = page.getByRole('dialog');
-  await expect(offline.locator('li[data-kind]')).toHaveCount(2);
+  await expect(offline.locator('li[data-kind]')).toHaveCount(3);
   await expect(offline.locator('li[data-kind="music"]')).toBeVisible();
-  await expect(offline.locator('li[data-kind="ambience"]')).toHaveCount(0); // the sounds are code, not files
+  await expect(offline.locator('li[data-kind="ambience"]')).toContainText('/ 1'); // only the rain recording is a file
   // the Work scene: day, night, rain day, rain night (rain can happen again)
   await expect(offline.locator('li[data-kind="video"]')).toContainText('/ 4');
 });

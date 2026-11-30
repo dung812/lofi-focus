@@ -301,7 +301,7 @@ uses a different local database than `d1 execute`, and the function then fails w
   `core/synthIds.ts` (the ids and the `synth:<id>` source form, tiny, in the main bundle), and the engine renders a sound into an
   `AudioBuffer` the first time it is turned up (`engine.ts`, the DSP is its own 3.5 KB gzip chunk). Nothing is downloaded and the offline
   pack skips them. The lofi.co recordings are still defined (`localAmbiences()` in `content/ambiences.ts`) and are used only when
-  `VITE_LOFI_CO_SOUNDS=true` (a `.env.local` on Dung's machine, never in the public build); they are also what the e2e device
+  `VITE_LOFI_CO_SOUNDS=true` (a `.env.local` on Dung's machine, never in the public build). **Exception: the city rain** is a file, `public/assets/ambience/gentle-rain.mp3` (pack `own-sounds`: a 30 s loop Dung cut from the video "Gentle Rain", crossfaded end to start, +3 dB with a peak limiter, 192 kbps; made with ffmpeg-static outside the project), set in `originalAmbiences()`; the synthetic rain is still in the code as a fallback; they are also what the e2e device
   projects run against (they test file loading, 404s and the service-worker cache), while the `public` project (port 4174) tests
   the deployed build with the sounds made by code. `pnpm dev:public` runs the dev server with the public content. To use a real
   recording for one sound, give that manifest entry a file `src`.

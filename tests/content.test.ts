@@ -40,8 +40,11 @@ describe('content manifests', () => {
     expect(allAmbiences.map(key)).toEqual(localAmbiences().map(key));
   });
 
-  it('every ambient sound of the app is made by code, from a known recipe', () => {
-    for (const a of allAmbiences) expect(parseSynthSrc(a.src), a.id).toBe(a.id);
+  it('the ambient sounds of the app are made by code, except the city rain (a recording the owner provided)', () => {
+    for (const a of allAmbiences) {
+      if (a.id === 'city-rain') expect(a.src).toBe('/assets/ambience/gentle-rain.mp3');
+      else expect(parseSynthSrc(a.src), a.id).toBe(a.id);
+    }
   });
 
   it('id duy nhất, mỗi mood có nhạc, mỗi nhóm âm nền có phần tử', () => {

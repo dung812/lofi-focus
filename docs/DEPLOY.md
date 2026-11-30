@@ -18,7 +18,11 @@ browser the first time a sound is turned up, a fraction of a second). Their icon
 Work scene (your own artwork), the Creative Commons and your own tracks, the 15 ambient sounds with rain changing the scene,
 pomodoro, tasks, statistics, presets, sync and the offline pack: the same features as your local build.
 
-The sounds are synthetic: good for rain, wind, fan, waves, fire; the weakest are people talking, traffic and birds. If one is not
+**The city rain is a recording**, not code (Dung found the synthetic rain not as good): `public/assets/ambience/gentle-rain.mp3`, a
+30 s loop cut from the video "Gentle Rain" (re-encoded, 192 kbps). **Its licence is not confirmed**: Dung chose to ship it in the
+deployed build; the credits page names it as "provided by the owner, who is responsible for the licence" (pack `own-sounds`). If
+the source turns out not to allow sharing, remove that one entry's override in `src/content/ambiences.ts` and the app falls back to the
+synthetic rain, or replace the file with a CC0 recording. The other 14 sounds are synthetic (Dung listened: fine). If one is not
 good enough, it can be replaced by a real recording under a licence that allows sharing (CC0 is simplest), one sound at a time;
 the app plays a file when an ambience has a file `src` instead of `synth:<id>`. The lofi.co recordings stay in the repository for
 your own use: put `VITE_LOFI_CO_SOUNDS=true` in a `.env.local` file (not committed) and `pnpm dev` plays them instead (the deployed

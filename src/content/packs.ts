@@ -21,6 +21,13 @@ const publicPacks: Pack[] = [
     license: 'Hình ảnh gốc, do chủ app tạo cho app này (AI hỗ trợ). Dùng được cả bản local lẫn bản public.',
   },
   {
+    id: 'own-sounds',
+    enabled: true,
+    name: 'Âm nền do chủ app cung cấp',
+    license:
+      'Bản ghi tiếng mưa do chủ app cung cấp (cắt từ video "Gentle Rain"); chủ app chịu trách nhiệm về giấy phép của bản ghi này.',
+  },
+  {
     id: 'personal',
     enabled: true,
     name: 'Nhạc cá nhân',

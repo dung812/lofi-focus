@@ -133,7 +133,7 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
 
 ## The app's own ambient sounds (made by code)
 
-37. **Listen to all 15** (`pnpm dev`, mixer, each slider to about 30 %, one at a time, with headphones and on the S24 speaker): which
+37. **Listen to the 14 made by code** (the city rain is a recording) (`pnpm dev`, mixer, each slider to about 30 %, one at a time, with headphones and on the S24 speaker): which
     sound natural, which are annoying or fake? Rain (city, forest), wind, fan, waves, ocean, river and the fires are expected to be
     good; people talking, traffic and birds the weakest. Write down the bad ones: each can be improved or replaced by a real recording
     you may share. Also: no click or jump where a loop restarts (wait 30 s on each), and two or three sounds together stay pleasant.

@@ -42,12 +42,16 @@ const build = (pack: string, src: (id: string) => string): AmbienceDef[] =>
  * The sounds of the app: made by code (core/ambienceSynth.ts), original, no files, in every build. Their source is written
  * `synth:<id>`; the audio engine renders them the first time they are turned up.
  */
-const originalAmbiences = (): AmbienceDef[] => build('core', synthSrc);
+const originalAmbiences = (): AmbienceDef[] =>
+  build('core', synthSrc).map((a) =>
+    // the city rain is a recording the owner provided (30 s loop cut from "Gentle Rain"); the sound made by code stays as a fallback
+    a.id === 'city-rain' ? { ...a, pack: 'own-sounds', src: '/assets/ambience/gentle-rain.mp3' } : a,
+  );
 
 /**
  * The recordings that came with lofi.co (personal use only, local-only pack: never in the deployed build). Nothing uses them
  * unless this machine asks: put `VITE_LOFI_CO_SOUNDS=true` in a `.env.local` file (not committed) to hear them instead of the
- * sounds above, for example to compare. They also have to be listed for the public build, which removes their files.
+ * sounds above, for example to compare (the city rain too). They also have to be listed for the public build, which removes their files.
  */
 export const localAmbiences = (): AmbienceDef[] =>
   build('lofi-co-legacy', (id) => `/assets/ambience/${id}.mp3`);

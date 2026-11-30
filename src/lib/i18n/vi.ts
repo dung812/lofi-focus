@@ -489,7 +489,8 @@ export const vi = {
   'scenes.select': 'Chọn cảnh {name}',
   'scenes.localOnly': 'Chỉ bản local',
   'coach.mixerMusic': 'Chọn nhạc, chỉnh âm lượng và chế độ nghe ở đây.',
-  'credits.synth': 'Các âm nền (mưa, gió, lửa, sóng…) do app tự tạo bằng code, không dùng bản ghi âm nào.',
+  'credits.synth':
+    'Các âm nền (gió, lửa, sóng…) do app tự tạo bằng code, không dùng bản ghi âm nào. Riêng "Mưa thành phố" là bản ghi do chủ app cung cấp.',
 } as const;
 
 export type MessageKey = keyof typeof vi;

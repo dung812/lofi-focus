@@ -30,9 +30,9 @@ scene exists); a scene changes only picture and effects, the sound is shared. Th
 designed) is to be added later as another scene. Details in `docs/ARCHITECTURE.md`, "Scenes, packs and the public build".
 The lofi.co ambient sounds were then replaced (2026-11-30, Dung's decision): the app's 15 ambient sounds are now made by code
 (`core/ambienceSynth.ts`), the mixer icons are Lucide icons, and the lofi.co recordings (`lofi-co-legacy`) are local-only and only
-played with `VITE_LOFI_CO_SOUNDS=true`. The deployed app keeps every feature (ambient sounds, rain scene). **Nobody has listened to
-the synthetic sounds** (tests check level, loop seam, spectrum and shape, not taste): Dung must audition them (`pnpm dev`) and say
-which are not good enough.
+played with `VITE_LOFI_CO_SOUNDS=true`. The deployed app keeps every feature (ambient sounds, rain scene). Dung listened (2026-11-30): all fine except the rain, which
+he replaced with his own file `public/assets/ambience/gentle-rain.mp3` (pack `own-sounds`, **licence of the source video unconfirmed**,
+his responsibility, stated on the credits page).
 Also fixed while doing this (found by the test run, not caused by the scenes): Dung's own commit `6cd86df` (new chill music in a folder
 per mood, file names with spaces) had made several e2e tests stale and exposed two real bugs: (1) the offline pack never counted a file
 whose name has a space as cached (the Cache Storage keys are URL-encoded, the plan was not: `canonicalPath` in `core/offlinePlan.ts`),
