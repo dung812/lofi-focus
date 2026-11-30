@@ -147,9 +147,9 @@ await check(
   },
 );
 
-if (flag('--local-build')) skip('no local-only (lofi.co scene) file is served', '--local-build');
+if (flag('--local-build')) skip('no local-only (lofi.co) file is served', '--local-build');
 else
-  await check('no local-only (lofi.co scene) file is served', async () => {
+  await check('no local-only (lofi.co) file is served', async () => {
     const files = localOnlyAssets();
     must(files.length > 0, 'the manifest lists no local-only files (is the check still meaningful?)');
     const served = [];

@@ -7,6 +7,7 @@ export default ts.config(
   {
     ignores: [
       'dist/',
+      'dist-public/',
       'dev-dist/',
       'public/',
       'node_modules/',

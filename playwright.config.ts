@@ -18,19 +18,31 @@ export default defineConfig({
     // Máy không tải được trình duyệt của Playwright thì đặt PW_CHROME=/usr/bin/google-chrome
     ...(process.env.PW_CHROME ? { launchOptions: { executablePath: process.env.PW_CHROME } } : {}),
   },
-  webServer: {
-    command: 'pnpm build && pnpm preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: true,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: 'pnpm build && pnpm preview --port 4173 --strictPort --bypass-lock',
+      url: 'http://localhost:4173',
+      reuseExistingServer: true,
+      timeout: 180_000,
+    },
+    {
+      // the public build (what is deployed), in its own folder, for tests/e2e/public.spec.ts
+      command:
+        'pnpm exec vite build --mode public --outDir dist-public && pnpm exec vite preview --outDir dist-public --port 4174 --strictPort --bypass-lock',
+      url: 'http://localhost:4174',
+      reuseExistingServer: true,
+      timeout: 180_000,
+    },
+  ],
   projects: [
     {
       name: 'phone',
+      testIgnore: /public\.spec\.ts/,
       use: { ...devices['Pixel 7'], viewport: { width: 412, height: 891 }, deviceScaleFactor: 3.5 },
     },
     {
       name: 'tablet-landscape',
+      testIgnore: /public\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1100, height: 733 },
@@ -41,6 +53,7 @@ export default defineConfig({
     },
     {
       name: 'tablet-portrait',
+      testIgnore: /public\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 733, height: 1100 },
@@ -49,6 +62,19 @@ export default defineConfig({
         isMobile: true,
       },
     },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    {
+      name: 'desktop',
+      testIgnore: /public\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: 'public',
+      testMatch: /public\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+        baseURL: 'http://localhost:4174',
+      },
+    },
   ],
 });
