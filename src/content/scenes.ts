@@ -1,21 +1,43 @@
 import type { SceneDef } from './types';
-import { onlyEnabled } from './packs';
+import { onlyEnabled } from './packs.ts';
 
-const base = '/assets/scenes/chill-vibes';
-const v = (name: string) => ({
-  src1080: `${base}/${name}.1080.mp4`,
-  src720: `${base}/${name}.720.mp4`,
-  poster: `${base}/${name}.webp`,
-});
+/** Four time / weather variants of a scene living in `/assets/scenes/<folder>/` (same file names in every scene). */
+const variants = (folder: string) => {
+  const base = `/assets/scenes/${folder}`;
+  const v = (name: string) => ({
+    src1080: `${base}/${name}.1080.mp4`,
+    src720: `${base}/${name}.720.mp4`,
+    poster: `${base}/${name}.webp`,
+  });
+  return { day: v('day'), night: v('night'), rainDay: v('rain-day'), rainNight: v('rain-night') };
+};
 
+/**
+ * The list order is the order in the scene picker; the first one is the default.
+ * Scenes of a `localOnly` pack (see packs.ts) are left out of the public build.
+ */
 export const allScenes: SceneDef[] = [
   {
+    // Original artwork made for this app: in every build, and the scene a new install starts with.
+    id: 'lofi-desk',
+    pack: 'core',
+    kind: 'video',
+    nameKey: 'scene.work',
+    thumb: '/assets/ui/scene-thumbs/lofi-desk.webp',
+    variants: variants('lofi-desk'),
+    // Boy ≈ 32 % of the width, monitor ≈ 52 %, cat ≈ 71 %: a portrait crop keeps the monitor, mug and cat.
+    focus: { landscape: '50% 50%', portrait: '60% 50%' },
+    accent: '#f2a65a',
+    suggestedMix: { mood: 'chill', ambience: { 'city-rain': 20 } },
+  },
+  {
+    // The lofi.co scene (personal use only): local builds only, never deployed.
     id: 'chill-vibes',
-    pack: 'lofi-co-legacy',
+    pack: 'lofi-co-scenes',
     kind: 'video',
     nameKey: 'scene.chillVibes',
     thumb: '/assets/ui/scene-thumbs/chill-vibes.webp',
-    variants: { day: v('day'), night: v('night'), rainDay: v('rain-day'), rainNight: v('rain-night') },
+    variants: variants('chill-vibes'),
     // Nhân vật nằm khoảng 58% chiều ngang, 45% chiều dọc của khung 16:9.
     focus: { landscape: '58% 50%', portrait: '58% 50%' },
     accent: '#ff6b57',
@@ -25,4 +47,5 @@ export const allScenes: SceneDef[] = [
 
 export const scenes = (): SceneDef[] => onlyEnabled(allScenes);
 export const getScene = (id: string): SceneDef => scenes().find((s) => s.id === id) ?? scenes()[0]!;
-export const DEFAULT_SCENE_ID = 'chill-vibes';
+export const DEFAULT_SCENE_ID = 'lofi-desk';
+export const hasScene = (id: string): boolean => scenes().some((s) => s.id === id);

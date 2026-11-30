@@ -1,0 +1,30 @@
+import type { Pack } from './types';
+import { allAmbiences } from './ambiences.ts';
+import { allPacks } from './packs.ts';
+import { allScenes } from './scenes.ts';
+import { allTracks } from './tracks.ts';
+
+/**
+ * Every file a local-only pack owns (scene videos, posters and thumbnails, music, ambience, icons). The public build
+ * deletes these from `dist/` and fails if any is left (vite.config.ts). Pure; the packs are a parameter for the tests.
+ */
+export function localOnlyAssets(packs: readonly Pack[] = allPacks): string[] {
+  const local = new Set(packs.filter((p) => p.localOnly).map((p) => p.id));
+  const out = new Set<string>();
+  for (const s of allScenes) {
+    if (!local.has(s.pack)) continue;
+    out.add(s.thumb);
+    for (const v of Object.values(s.variants)) {
+      out.add(v.src1080);
+      out.add(v.src720);
+      out.add(v.poster);
+    }
+  }
+  for (const t of allTracks) if (local.has(t.pack)) out.add(t.src);
+  for (const a of allAmbiences) {
+    if (!local.has(a.pack)) continue;
+    out.add(a.src);
+    if (a.icon) out.add(a.icon);
+  }
+  return [...out].sort();
+}

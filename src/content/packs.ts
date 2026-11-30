@@ -1,10 +1,32 @@
 import type { Pack } from './types';
 
 /**
- * Asset gốc của lofi.co, giữ lại để dùng cá nhân. Khi chia sẻ/public:
- * thêm pack mới có license rõ ràng, rồi đặt `enabled: false` cho pack này (không sửa code nào khác).
+ * Is this the public build (`vite build --mode public`, see vite.config.ts)? The flag is replaced at build time; without
+ * it (dev server, tests, the normal local build) every pack is available. The `typeof` guard keeps this file loadable in
+ * plain Node (Playwright specs import the manifests).
  */
-export const packs: Pack[] = [
+declare const __PUBLIC_BUILD__: boolean;
+export const isPublicBuild: boolean = typeof __PUBLIC_BUILD__ !== 'undefined' && __PUBLIC_BUILD__;
+
+/**
+ * Every pack, including the local-only ones. A pack marked `localOnly` exists only in local builds: in the public build
+ * it is not listed, and its files are not copied to `dist/` (so they are never deployed). Packs are the single switch:
+ * moving an asset between "local" and "public" means changing its `pack`, nothing else.
+ */
+export const allPacks: Pack[] = [
+  {
+    id: 'core',
+    enabled: true,
+    name: 'Cảnh gốc của app',
+    license: 'Hình ảnh gốc, do chủ app tạo cho app này (AI hỗ trợ). Dùng được cả bản local lẫn bản public.',
+  },
+  {
+    id: 'lofi-co-scenes',
+    enabled: true,
+    localOnly: true,
+    name: 'lofi.co: cảnh (chỉ bản local)',
+    license: 'Thuộc lofi.co. Chỉ dùng cá nhân trên máy này, không có trong bản public.',
+  },
   {
     id: 'lofi-co-legacy',
     enabled: true,
@@ -26,6 +48,13 @@ export const packs: Pack[] = [
   },
 ];
 
+/** The packs of this build: in the public build the local-only ones are gone entirely. */
+export const visiblePacks = (all: readonly Pack[], publicBuild: boolean): Pack[] =>
+  all.filter((p) => !(p.localOnly && publicBuild));
+
+export const packs: Pack[] = visiblePacks(allPacks, isPublicBuild);
+
 export const isPackEnabled = (id: string): boolean => packs.some((p) => p.id === id && p.enabled);
+export const isLocalOnlyPack = (id: string): boolean => allPacks.some((p) => p.id === id && p.localOnly);
 export const onlyEnabled = <T extends { pack: string }>(items: T[]): T[] =>
   items.filter((i) => isPackEnabled(i.pack));

@@ -1,5 +1,5 @@
 import type { AmbienceDef, AmbienceGroup } from './types';
-import { onlyEnabled } from './packs';
+import { onlyEnabled } from './packs.ts';
 
 const a = (id: string, group: AmbienceGroup, extra: Partial<AmbienceDef> = {}): AmbienceDef => ({
   id,

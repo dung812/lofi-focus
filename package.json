@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:public": "vite build --mode public",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint .",
@@ -20,7 +21,7 @@
     "test:e2e": "playwright test",
     "assets": "node scripts/optimize-assets.mjs",
     "icons": "node scripts/gen-icons.mjs",
-    "verify": "pnpm lint && pnpm format:check && pnpm check && pnpm test && pnpm build"
+    "verify": "pnpm lint && pnpm format:check && pnpm check && pnpm test && pnpm build:public && pnpm build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

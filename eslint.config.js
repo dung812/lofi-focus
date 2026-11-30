@@ -25,6 +25,7 @@ export default ts.config(
         ...globals.node,
         __APP_VERSION__: 'readonly',
         __BUILD_DATE__: 'readonly',
+        __PUBLIC_BUILD__: 'readonly',
       },
     },
     rules: {

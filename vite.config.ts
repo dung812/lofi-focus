@@ -1,15 +1,72 @@
 import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import Icons from 'unplugin-icons/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, rmdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { localOnlyAssets } from './src/content/publicBuild.ts';
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const pkg = JSON.parse(readFileSync(r('./package.json'), 'utf8')) as { version: string };
 
-export default defineConfig({
+/**
+ * `vite build --mode public`: the build that gets deployed. Files of local-only packs (see src/content/packs.ts, for
+ * example the lofi.co scene) are deleted from `dist/` right after Vite copies `public/`, before the service worker's
+ * precache list is made, and the build fails if one is still there or still mentioned in `sw.js`.
+ */
+function publicBuildGuard(): Plugin[] {
+  let outDir = '';
+  const assets = localOnlyAssets();
+  const prune = (dir: string, stop: string) => {
+    // remove folders that became empty (stop at the output folder)
+    while (dir !== stop && existsSync(dir) && readdirSync(dir).length === 0) {
+      rmdirSync(dir);
+      dir = dirname(dir);
+    }
+  };
+  return [
+    {
+      name: 'public-build-strip-local-only',
+      apply: 'build',
+      configResolved(c) {
+        outDir = resolve(c.root, c.build.outDir);
+      },
+      closeBundle: {
+        order: 'pre',
+        handler() {
+          for (const url of assets) {
+            const file = join(outDir, url);
+            rmSync(file, { force: true });
+            prune(dirname(file), outDir);
+          }
+        },
+      },
+    },
+    {
+      name: 'public-build-verify',
+      apply: 'build',
+      configResolved(c) {
+        outDir = resolve(c.root, c.build.outDir);
+      },
+      closeBundle: {
+        order: 'post',
+        handler() {
+          const sw = existsSync(join(outDir, 'sw.js')) ? readFileSync(join(outDir, 'sw.js'), 'utf8') : '';
+          const left = assets.filter((url) => existsSync(join(outDir, url)) || sw.includes(url.slice(1)));
+          if (left.length > 0)
+            throw new Error(`public build still contains local-only files:\n  ${left.join('\n  ')}`);
+          console.log(`public build: ${assets.length} local-only files kept out of dist/`);
+        },
+      },
+    },
+  ];
+}
+
+export default defineConfig(({ mode }) => ({
   define: {
+    __PUBLIC_BUILD__: JSON.stringify(mode === 'public'),
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
@@ -17,6 +74,7 @@ export default defineConfig({
     alias: { $lib: r('./src/lib'), $core: r('./src/core'), $content: r('./src/content') },
   },
   plugins: [
+    ...(mode === 'public' ? publicBuildGuard() : []),
     svelte(),
     Icons({ compiler: 'svelte', scale: 1 }),
     VitePWA({
@@ -68,4 +126,4 @@ export default defineConfig({
     include: ['tests/**/*.test.ts', 'src/**/*.test.ts'],
     exclude: ['tests/e2e/**', 'node_modules/**'],
   },
-});
+}));

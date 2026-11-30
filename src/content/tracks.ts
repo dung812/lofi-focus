@@ -1,5 +1,5 @@
 import type { Mood, TrackDef } from './types';
-import { onlyEnabled } from './packs';
+import { onlyEnabled } from './packs.ts';
 
 /** Public URL of a music file: files live in a folder per mood, public/assets/music/<mood>/<id>.mp3 */
 const musicSrc = (mood: Mood, id: string) => `/assets/music/${mood}/${id}.mp3`;

@@ -6,6 +6,8 @@ export interface Pack {
   id: PackId;
   /** Tắt pack thì mọi mục thuộc pack tự biến mất khỏi UI (dùng khi thay asset lofi.co). */
   enabled: boolean;
+  /** Only in local builds: left out of the public build entirely (not listed, files not deployed). */
+  localOnly?: boolean;
   name: string;
   /** Ghi chú license / nguồn gốc, hiển thị ở trang Credits sau này. */
   license: string;
