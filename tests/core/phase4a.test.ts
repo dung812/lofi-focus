@@ -266,6 +266,26 @@ describe('offline plan', () => {
   });
 });
 
+describe('offline plan: file names with spaces', () => {
+  it('uses the encoded path, the form the cache keys have, so such a file counts as cached', () => {
+    const plan = buildOfflinePlan(
+      { musicSrcs: ['/assets/music/chill/Nom Tunes-It s a Good Night.mp3'], ambienceSrcs: [], videos: [] },
+      false,
+    );
+    expect(plan.map((f) => f.url)).toEqual(['/assets/music/chill/Nom%20Tunes-It%20s%20a%20Good%20Night.mp3']);
+    const cached = cachedPaths([
+      'http://localhost:4173/assets/music/chill/Nom%20Tunes-It%20s%20a%20Good%20Night.mp3',
+    ]);
+    expect(offlineStatus(plan, cached).complete).toBe(true);
+    // written already encoded or with spaces: the same file, listed once
+    const twice = buildOfflinePlan(
+      { musicSrcs: ['/a b.mp3', '/a%20b.mp3'], ambienceSrcs: [], videos: [] },
+      false,
+    );
+    expect(twice).toHaveLength(1);
+  });
+});
+
 describe('IndexedDB schema migrations', () => {
   it('v1 → v2 only adds the presets store; a fresh database gets everything; v2 → v2 adds nothing', () => {
     expect(DB_VERSION).toBe(2);

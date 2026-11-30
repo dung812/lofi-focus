@@ -100,7 +100,7 @@ test('Ngoại tuyến: tạm dừng giữ lại những tệp đã tải, "Tải
 }) => {
   // slow the music down so there is time to pause in the middle
   let slow = true;
-  await context.route('**/assets/music/*.mp3', async (route) => {
+  await context.route('**/assets/music/**/*.mp3', async (route) => {
     if (slow) await new Promise((r) => setTimeout(r, 1500));
     await route.continue().catch(() => undefined); // the request may have been aborted by "pause"
   });

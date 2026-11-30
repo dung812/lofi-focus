@@ -249,6 +249,8 @@
     top: calc(var(--s-2) * -1);
     z-index: 1;
     display: grid;
+    /* a long track title must shrink inside the deck, never widen it past the panel */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-3);
     margin: 0 calc(var(--s-5) * -1);
     padding: var(--s-2) var(--s-5) var(--s-3);
@@ -264,6 +266,13 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--s-2);
+  }
+  /* the mood pill may give up a little padding so the shuffle / repeat buttons never leave the panel */
+  .moodrow :global(.seg) {
+    min-width: 0;
+  }
+  .moodrow :global(.seg button) {
+    padding-inline: var(--s-3);
   }
   .transport {
     display: flex;

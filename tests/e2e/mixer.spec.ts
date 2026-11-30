@@ -29,6 +29,11 @@ const JAZZ_TITLE = new RegExp(
     .map((tr) => escapeRe(labelOf(tr)))
     .join('|')})$`,
 );
+const CHILL_TITLE = new RegExp(
+  `^(${tracksOfMood('chill')
+    .map((tr) => escapeRe(labelOf(tr)))
+    .join('|')})$`,
+);
 const jazz = tracksOfMood('jazz');
 const credited = tracks().filter((tr) => tr.license);
 
@@ -53,13 +58,13 @@ test('mixer: nhóm, thanh trượt và điều khiển nhạc đều có tên đ
   expect(errors).toEqual([]);
 });
 
-test('lần đầu dùng mix gợi ý của scene: mưa 20 %, lò sưởi 15 %, và cảnh chuyển sang mưa', async ({
+test('lần đầu dùng mix gợi ý của cảnh mặc định (Work): mưa 20 %, không lò sưởi, và cảnh chuyển sang mưa', async ({
   page,
 }) => {
   await start(page);
   const dialog = await openMixer(page);
   await expect(dialog.getByRole('slider', { name: 'Mưa thành phố' })).toHaveValue('20');
-  await expect(dialog.getByRole('slider', { name: 'Lò sưởi' })).toHaveValue('15');
+  await expect(dialog.getByRole('slider', { name: 'Lò sưởi' })).toHaveValue('0'); // the Work room has no fireplace
   await expect(dialog.getByRole('slider', { name: 'Gió' })).toHaveValue('0');
   await expect(dialog.getByRole('slider', { name: 'Âm lượng tổng' })).toHaveValue('70');
   await expect(dialog.getByRole('slider', { name: 'Nhạc' })).toHaveValue('60');
@@ -210,7 +215,7 @@ test('Mặc định đặt lại mix gợi ý; Tắt hết âm nền đưa mọi
 
   await dialog.getByRole('button', { name: 'Mặc định' }).click();
   await expect(dialog.getByRole('slider', { name: 'Mưa thành phố' })).toHaveValue('20');
-  await expect(dialog.getByRole('slider', { name: 'Lò sưởi' })).toHaveValue('15');
+  await expect(dialog.getByRole('slider', { name: 'Lò sưởi' })).toHaveValue('0');
   await expect(dialog.getByRole('slider', { name: 'Chim hót' })).toHaveValue('0');
   await expect.poll(() => shownVideo(page), { timeout: 10_000 }).toMatch(/rain/);
 });
@@ -286,13 +291,13 @@ test('nhạc: chọn mood, phát / dừng, bài kế tiếp không lặp lại b
   const errors = await start(page, { mix: DRY });
   const dialog = await openMixer(page);
   const label = dialog.getByTestId('track-label').locator('.name');
-  await expect(label).toHaveText(/^Chill \d$/);
+  await expect(label).toHaveText(CHILL_TITLE);
   await expect(dialog.getByRole('button', { name: 'Tạm dừng' })).toBeVisible(); // started playing on the tap
 
   // the media element really got a chill track and was asked to play
   await expect
     .poll(() => page.evaluate(() => (window as never as { __audios: HTMLAudioElement[] }).__audios[0]!.src))
-    .toMatch(/\/assets\/music\/chill\d\.mp3$/);
+    .toMatch(/\/assets\/music\/chill\/[^/]+\.mp3$/);
 
   await dialog.getByRole('button', { name: 'Tạm dừng' }).click();
   await expect(dialog.getByRole('button', { name: 'Phát', exact: true })).toBeVisible();
@@ -314,7 +319,13 @@ test('nhạc: chọn mood, phát / dừng, bài kế tiếp không lặp lại b
     .toMatch(new RegExp(`(${jazz.map((tr) => escapeRe(tr.src)).join('|')})$`));
 
   await dialog.getByRole('radio', { name: 'Buồn ngủ' }).click();
-  await expect(label).toHaveText(/^Buồn ngủ \d$/);
+  await expect(label).toHaveText(
+    new RegExp(
+      `^(${tracksOfMood('sleepy')
+        .map((tr) => escapeRe(labelOf(tr)))
+        .join('|')})$`,
+    ),
+  );
   expect(errors).toEqual([]);
 });
 
@@ -433,7 +444,14 @@ test('Media Session có tên bài, nghệ sĩ và trạng thái phát', async ({
         art: navigator.mediaSession.metadata?.artwork.length,
       })),
     )
-    .toEqual({ title: expect.stringMatching(/^Chill \d$/), artist: 'Lofi Focus', state: 'playing', art: 2 });
+    .toMatchObject({ title: expect.stringMatching(CHILL_TITLE), state: 'playing', art: 2 });
+  // the artist is the track's own (credited tracks) or the app name
+  const meta = await page.evaluate(() => ({
+    title: navigator.mediaSession.metadata?.title,
+    artist: navigator.mediaSession.metadata?.artist,
+  }));
+  const track = tracksOfMood('chill').find((tr) => labelOf(tr) === meta.title)!;
+  expect(meta.artist).toBe(track.artist ?? 'Lofi Focus');
   const dialog = await openMixer(page);
   await dialog.getByRole('button', { name: 'Tạm dừng' }).click();
   await expect.poll(() => page.evaluate(() => navigator.mediaSession.playbackState)).toBe('paused');
@@ -453,7 +471,7 @@ test('đổi ngôn ngữ: nhãn của mixer đổi sang tiếng Anh', async ({ p
   await expect(dialog.getByRole('button', { name: 'Next track' })).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'Water & weather' })).toBeAttached();
   await expect(dialog.getByRole('slider', { name: 'City rain' })).toHaveAttribute('aria-valuetext', '0%');
-  await expect(dialog.getByTestId('track-label').locator('.name')).toHaveText(/^Chill \d$/);
+  await expect(dialog.getByTestId('track-label').locator('.name')).toHaveText(CHILL_TITLE);
 });
 
 test('âm nền chỉ tải khi dùng; file lỗi hoặc không giải mã được đưa thanh về 0 mà không sập', async ({

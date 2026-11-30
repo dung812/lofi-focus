@@ -1,6 +1,8 @@
 import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { canonicalPath } from '../../src/core/offlinePlan';
+import { tracksOfMood } from '../../src/content';
 
 /** Service worker media caching (public/sw-media.js): the “partial 206” trap. Same on every viewport, so run once. */
 test('service worker: Range → 206 đúng, cache được lấp đầy, tua nhạc hoạt động', async ({ page }, info) => {
@@ -61,9 +63,10 @@ test('service worker: Range → 206 đúng, cache được lấp đầy, tua nh�
   expect(whole.type).toContain('audio');
 
   // A real media element can load and seek through the service worker (cold, then from the cache).
+  const src = canonicalPath(tracksOfMood('chill')[0]!.src); // the file name may contain spaces
   for (const round of [1, 2]) {
-    const seeked = await page.evaluate(async () => {
-      const a = new Audio('/assets/music/chill2.mp3');
+    const seeked = await page.evaluate(async (src) => {
+      const a = new Audio(src);
       a.preload = 'auto';
       await new Promise<void>((resolve, reject) => {
         a.addEventListener('canplay', () => resolve(), { once: true });
@@ -72,11 +75,10 @@ test('service worker: Range → 206 đúng, cache được lấp đầy, tua nh�
       a.currentTime = 20;
       await new Promise<void>((resolve) => a.addEventListener('seeked', () => resolve(), { once: true }));
       return { t: a.currentTime, duration: a.duration };
-    });
+    }, src);
     expect(seeked.t, `round ${round}`).toBeGreaterThan(19);
     expect(seeked.duration).toBeGreaterThan(100);
-    if (round === 1)
-      await expect.poll(() => cached('/assets/music/chill2.mp3'), { timeout: 15_000 }).toBe(true);
+    if (round === 1) await expect.poll(() => cached(src), { timeout: 15_000 }).toBe(true);
   }
   expect(errors).toEqual([]);
 });

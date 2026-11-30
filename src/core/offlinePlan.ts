@@ -21,6 +21,15 @@ export interface OfflineSources {
   videos: readonly { src1080: string; src720: string }[];
 }
 
+/** `/assets/a b.mp3` → `/assets/a%20b.mp3`, the form in the Cache Storage keys (unparsable input is returned as is). */
+export function canonicalPath(path: string): string {
+  try {
+    return new URL(path, 'http://x').pathname;
+  } catch {
+    return path;
+  }
+}
+
 /**
  * Every file of the pack, once each (duplicates removed). Videos: only the quality this device plays (720p on phones,
  * 1080p elsewhere), the other one would never be used there.
@@ -28,7 +37,9 @@ export interface OfflineSources {
 export function buildOfflinePlan(src: OfflineSources, phone: boolean): OfflineFile[] {
   const seen = new Set<string>();
   const out: OfflineFile[] = [];
-  const add = (url: string, kind: OfflineKind) => {
+  const add = (raw: string, kind: OfflineKind) => {
+    // the cache stores the encoded form ("a b.mp3" → "a%20b.mp3"): use that form here too, or such a file never counts as cached
+    const url = raw ? canonicalPath(raw) : raw;
     if (!url || seen.has(url)) return;
     seen.add(url);
     out.push({ url, kind });
