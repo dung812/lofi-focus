@@ -12,7 +12,8 @@ Stack: Svelte 5 + Vite + TypeScript. Mục tiêu thiết bị: PC (Chrome), Sams
 pnpm install
 pnpm dev                # mở http://localhost:5173 ; trong mạng LAN dùng địa chỉ "Network" để thử trên điện thoại/tablet
 pnpm build && pnpm preview   # bản production (PWA/service worker chỉ hoạt động ở bản này)
-pnpm build:public       # bản để deploy: bỏ các pack chỉ-dùng-local (cảnh lofi.co) khỏi dist/
+pnpm build:public       # bản để deploy: bỏ các pack chỉ-dùng-local (cảnh và bản ghi lofi.co) khỏi dist/
+pnpm dev:public         # chạy dev đúng nội dung của bản public (âm nền do app tự tạo, không có cảnh lofi.co)
 pnpm verify             # kiểm tra kiểu, lint, định dạng, unit test, build
 pnpm exec playwright install chromium && pnpm test:e2e   # test giao diện 4 kích thước màn hình
 ```

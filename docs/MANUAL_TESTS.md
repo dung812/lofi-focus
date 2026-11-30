@@ -126,8 +126,18 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
     app opens full screen with the right icon and name; reopening it works with no network after the offline pack is downloaded
     (items 16-19, now on the real address).
 34. **Sync across two real devices** (items 20-24) on the deployed address, once on Wi-Fi and once on mobile data.
-35. **No lofi.co content.** On the deployed address there is no "Cảnh" button, only the Work scene, and the mixer has only the music
-    controls (no ambient sounds, no "Tắt hết âm nền"); Settings, Music and licences does not mention lofi.co. Is the music-only
-    mixer still pleasant to use? (Ambient sounds return when you add a set you may share.)
+35. **No lofi.co content.** On the deployed address there is no "Cảnh" button, only the Work scene, and Settings, Music and licences does
+    not mention lofi.co but says the ambient sounds are made by the app.
 36. **Update.** Change something small, deploy again (DEPLOY.md section 5): the installed app shows "Có phiên bản mới" and updates
     when pressed, without losing tasks, presets or the sync code.
+
+## The app's own ambient sounds (made by code)
+
+37. **Listen to all 15** (`pnpm dev`, mixer, each slider to about 30 %, one at a time, with headphones and on the S24 speaker): which
+    sound natural, which are annoying or fake? Rain (city, forest), wind, fan, waves, ocean, river and the fires are expected to be
+    good; people talking, traffic and birds the weakest. Write down the bad ones: each can be improved or replaced by a real recording
+    you may share. Also: no click or jump where a loop restarts (wait 30 s on each), and two or three sounds together stay pleasant.
+38. **Nothing else changed**: turning a sound up starts it within a moment (the first time takes a fraction of a second to prepare),
+    city rain still turns the scene rainy, "Tắt hết âm nền" and presets work, the icons are clear and look right (they are Lucide
+    icons now, not lofi.co's), the sounds are still there after a reload. To compare with the old recordings: `.env.local` with
+    `VITE_LOFI_CO_SOUNDS=true`, restart `pnpm dev`.

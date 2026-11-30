@@ -10,13 +10,19 @@ mật khẩu hay token của bạn; việc đăng nhập tự bạn làm trong t
 
 ## 0. Before you publish
 
-**Decided (Dung, 2026-11-30): nothing from lofi.co goes into the public build.** `pnpm build:public` leaves out the lofi.co scene
-**and all 15 lofi.co ambient sounds** (packs `lofi-co-scenes` and `lofi-co-legacy`, both `localOnly`), and fails if any trace is left.
-What the deployed app therefore has: the Work scene (your own artwork), the Creative Commons and your own tracks, the pomodoro,
-tasks, statistics, presets, sync and the offline pack. What it does **not** have: ambient sounds (the mixer shows only music and the
-two volumes) and rain (nothing can make it rain; the rain pictures are not downloaded by the offline pack). Your local builds
-(`pnpm dev`, `pnpm build`) keep everything. When you have ambient sounds you may share, add them under a new pack that is not
-local-only (`src/content/ambiences.ts`) and they appear in the public build by themselves.
+**Decided (Dung, 2026-11-30): nothing from lofi.co goes into the public build, and the features stay.**
+`pnpm build:public` leaves out the lofi.co scene and the 15 lofi.co recordings (packs `lofi-co-scenes` and `lofi-co-legacy`, both
+`localOnly`), and fails if any trace is left. The 15 **ambient sounds the app has everywhere** (local and deployed) are now its own:
+made by code (`src/core/ambienceSynth.ts`: filtered noise, resonators, random events; no recording and no file, rendered in the
+browser the first time a sound is turned up, a fraction of a second). Their icons are Lucide icons. So the deployed app has the
+Work scene (your own artwork), the Creative Commons and your own tracks, the 15 ambient sounds with rain changing the scene,
+pomodoro, tasks, statistics, presets, sync and the offline pack: the same features as your local build.
+
+The sounds are synthetic: good for rain, wind, fan, waves, fire; the weakest are people talking, traffic and birds. If one is not
+good enough, it can be replaced by a real recording under a licence that allows sharing (CC0 is simplest), one sound at a time;
+the app plays a file when an ambience has a file `src` instead of `synth:<id>`. The lofi.co recordings stay in the repository for
+your own use: put `VITE_LOFI_CO_SOUNDS=true` in a `.env.local` file (not committed) and `pnpm dev` plays them instead (the deployed
+build never does). `pnpm dev:public` shows exactly what the public build has.
 
 Things only you can check:
 
@@ -46,7 +52,7 @@ Things only you can check:
 | Settings of it all | project name, build output, D1 binding `DB`                         | `wrangler.toml`                                |
 
 Always deploy the **public** build (`pnpm build:public`), never `pnpm build`: only the public build leaves local-only packs (the
-lofi.co scene and sounds) out of `dist/`, and it fails if any trace is left. Static files are about 75 MB (largest file 10.4 MB, under the Pages
+lofi.co scene and sounds) out of `dist/`, and it fails if any trace is left. Static files are about 72 MB (largest file 10.4 MB, under the Pages
 limit of 25 MiB per file and 20 000 files). Media stays in the project, no R2 (decided 2026-11-29).
 
 ## 2. Prerequisites
@@ -65,7 +71,7 @@ Run these in the project folder, in a terminal, one at a time. Check what each s
 pnpm verify
 ```
 
-Must end with the build output and no error (`public build: 41 local-only files kept out of dist/` appears).
+Must end with the build output and no error (`public build: 28 local-only files kept out of dist/` appears).
 
 **3.2 Log in (you do this part, in the browser that opens).**
 
@@ -106,7 +112,7 @@ npx wrangler@4 pages deploy dist --project-name lofi-focus --branch main
 `--branch main` makes it the production deployment (without it Cloudflare treats it as a preview). The last command prints the
 address of this deployment (`https://<hash>.lofi-focus.pages.dev`) and the project address `https://lofi-focus.pages.dev`. Wrangler
 reads `wrangler.toml`: it uploads `dist/`, builds `functions/` and attaches the D1 database as `DB`. The first upload takes a few
-minutes (about 75 MB).
+minutes (about 72 MB).
 
 > If the project name `lofi-focus` is taken, pick another (`pages project create <name>` and use it in `--project-name`); the
 > address becomes `https://<name>.pages.dev`.
@@ -177,7 +183,7 @@ pnpm smoke https://lofi-focus.pages.dev
 
 | Thing                         | Free allowance (at the time of writing)              | What this app does                                                                                         |
 | ----------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Static files and bandwidth    | unlimited requests and bandwidth                     | about 75 MB once per device (the service worker caches it)                                                 |
+| Static files and bandwidth    | unlimited requests and bandwidth                     | about 72 MB once per device (the service worker caches it)                                                 |
 | Files per site / per file     | 20 000 files / 25 MiB each                           | about 70 files, largest 10.4 MB                                                                            |
 | Pages Functions (`/api/sync`) | 100 000 requests per day (shared with Workers free)  | one request per sync: at start, a few seconds after changes, when back online: a few hundred a day at most |
 | D1 reads / writes             | 5 million rows read and 100 000 rows written per day | a sync reads up to 400 rows and writes only changed records                                                |

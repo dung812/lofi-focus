@@ -15,7 +15,7 @@ file or pack, `index.html` no longer hard-codes the lofi.co scene's picture (it 
 exist in the public build), local-only definitions are not in the public bundle, CSP e2e (`tests/e2e/csp.spec.ts`), header unit
 tests. The Function and the smoke script were run for real on `wrangler pages dev` with a local D1 (18 passed, 1 warning).
 **Not done (needs Dung, nothing can be assumed):** the Cloudflare account / login, the D1 database id in `wrangler.toml`, the
-actual deployment, and checking that he may share his own tracks (pack `personal`, DEPLOY.md section 0). **Decided 2026-11-30: no lofi.co content in the public build** (scene and all 15 ambient sounds are local-only; the deployed app has music only). After deploying: run
+actual deployment, and checking that he may share his own tracks (pack `personal`, DEPLOY.md section 0). **Decided 2026-11-30: no lofi.co content in the public build** (the scene and the 15 recordings are local-only; the app's own synthetic ambient sounds replace them, no feature is lost). After deploying: run
 `pnpm smoke`, then the device checks 32-36 in `docs/MANUAL_TESTS.md` and the MatePad viewport (Device check) for the scene crops.
 
 ## Previous state (end of Phase 4)
@@ -28,7 +28,11 @@ default in every build; the lofi.co **Chill Vibes** scene moved to pack `lofi-co
 leaves it (and its files) out of `dist/` and fails if any is left. New dock button "Cảnh" opens a picker (only when more than one
 scene exists); a scene changes only picture and effects, the sound is shared. The new Chill Vibes (dog on the porch, still being
 designed) is to be added later as another scene. Details in `docs/ARCHITECTURE.md`, "Scenes, packs and the public build".
-The lofi.co ambient sounds were made local-only too after that (see the Phase 5 state above).
+The lofi.co ambient sounds were then replaced (2026-11-30, Dung's decision): the app's 15 ambient sounds are now made by code
+(`core/ambienceSynth.ts`), the mixer icons are Lucide icons, and the lofi.co recordings (`lofi-co-legacy`) are local-only and only
+played with `VITE_LOFI_CO_SOUNDS=true`. The deployed app keeps every feature (ambient sounds, rain scene). **Nobody has listened to
+the synthetic sounds** (tests check level, loop seam, spectrum and shape, not taste): Dung must audition them (`pnpm dev`) and say
+which are not good enough.
 Also fixed while doing this (found by the test run, not caused by the scenes): Dung's own commit `6cd86df` (new chill music in a folder
 per mood, file names with spaces) had made several e2e tests stale and exposed two real bugs: (1) the offline pack never counted a file
 whose name has a space as cached (the Cache Storage keys are URL-encoded, the plan was not: `canonicalPath` in `core/offlinePlan.ts`),

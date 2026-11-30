@@ -294,12 +294,17 @@ uses a different local database than `d1 execute`, and the function then fails w
   (`content/publicBuild.ts#localOnlyAssets` lists them from the manifests) before the service worker's precache list is made, then
   fails the build if a file or a `sw.js` entry is left. `pnpm build` (local, and what e2e runs) keeps everything.
   `pnpm verify` runs both builds. Today the only local-only pack is `lofi-co-scenes` (the lofi.co "Chill Vibes" scene).
-- **The public build has no lofi.co content:** the scene (`lofi-co-scenes`) and all 15 ambient sounds with their icons
-  (`lofi-co-legacy`) are local-only, so the deployed app has music only (no ambient list in the mixer, no rain since nothing can drive
-  it, rain pictures skipped by the offline pack, first-run hint and credits page worded accordingly). The definitions are not in the
-  public bundle either (`ambiences.ts` builds them in a function the build removes). To ship ambient sounds later, add them under a
-  pack that is not local-only. `tests/e2e/public.spec.ts` runs against the real public build (second web server on port 4174, output
-  in `dist-public/`, Playwright project `public`).
+- **The public build has no lofi.co content:** the scene (`lofi-co-scenes`) and the 15 lofi.co recordings (`lofi-co-legacy`) are
+  local-only. The 15 ambient sounds of the app (same ids, groups, names and Lucide icons in every build, so a saved mix, a preset or a
+  share link works anywhere) are made by code: `core/ambienceSynth.ts` (pure DSP, seeded, 24 kHz, 30 s loops, mono or stereo; seamless
+  because noise is filtered circularly, modulations have whole cycles per loop and random events wrap around the end),
+  `core/synthIds.ts` (the ids and the `synth:<id>` source form, tiny, in the main bundle), and the engine renders a sound into an
+  `AudioBuffer` the first time it is turned up (`engine.ts`, the DSP is its own 3.5 KB gzip chunk). Nothing is downloaded and the offline
+  pack skips them. The lofi.co recordings are still defined (`localAmbiences()` in `content/ambiences.ts`) and are used only when
+  `VITE_LOFI_CO_SOUNDS=true` (a `.env.local` on Dung's machine, never in the public build); they are also what the e2e device
+  projects run against (they test file loading, 404s and the service-worker cache), while the `public` project (port 4174) tests
+  the deployed build with the sounds made by code. `pnpm dev:public` runs the dev server with the public content. To use a real
+  recording for one sound, give that manifest entry a file `src`.
 - **Adding a scene later** (for example the new Chill Vibes with the dog on the porch): drop the files in
   `public/assets/scenes/<folder>/`, the thumbnail in `scene-thumbs/`, add an entry to `allScenes` in the right pack, add `scene.<x>`
   to `vi.ts` / `en.ts`. The lofi.co `chill-vibes` entry can stay beside it locally; give the new scene another id (or retire the old one
