@@ -8,8 +8,20 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (end of Phase 4 - Phase 5, deployment, is next)
 
-Phase 4 is **done** (4A presets / share links / offline pack, 4B sync, 4C polish). `pnpm verify` green (**230 unit tests**), `pnpm test:e2e` green (**417 Playwright tests passed**, 39 skipped by design), Lighthouse 100 / 100 / 100 / 91, initial JS about 73 KB gzip (budget 80). Next prompt: `docs/prompts/PHASE_5.md`
+Phase 4 is **done** (4A presets / share links / offline pack, 4B sync, 4C polish). `pnpm verify` green (**240 unit tests**; it now builds the public and the local bundle), `pnpm test:e2e` green (**441 Playwright tests passed**, 39 skipped by design), Lighthouse 100 / 100 / 100 / 91, initial JS about 74 KB gzip (budget 80). Next prompt: `docs/prompts/PHASE_5.md`
 (deploy on Cloudflare Pages + D1, mostly Dung's own steps in the dashboards, `docs/DEPLOY.md` to be written there).
+
+Scenes (added after 4C, requested by Dung 2026-11-30): the original **Work** scene (`lofi-desk`, own AI artwork, pack `core`) is the
+default in every build; the lofi.co **Chill Vibes** scene moved to pack `lofi-co-scenes`, marked `localOnly`, so `pnpm build:public`
+leaves it (and its files) out of `dist/` and fails if any is left. New dock button "Cảnh" opens a picker (only when more than one
+scene exists); a scene changes only picture and effects, the sound is shared. The new Chill Vibes (dog on the porch, still being
+designed) is to be added later as another scene. Details in `docs/ARCHITECTURE.md`, "Scenes, packs and the public build".
+**Open:** the lofi.co music and ambient sounds (pack `lofi-co-legacy`) still ship in the public build.
+Also fixed while doing this (found by the test run, not caused by the scenes): Dung's own commit `6cd86df` (new chill music in a folder
+per mood, file names with spaces) had made several e2e tests stale and exposed two real bugs: (1) the offline pack never counted a file
+whose name has a space as cached (the Cache Storage keys are URL-encoded, the plan was not: `canonicalPath` in `core/offlinePlan.ts`),
+(2) a long track title or the shuffle / repeat buttons could push the mixer's top card wider than the panel (`MixerPanel.svelte`).
+The music tests now take titles, folders and artists from the manifest instead of "Chill N".
 
 What 4C added (details in `docs/ARCHITECTURE.md`, "Polish (Phase 4C)"):
 

@@ -22,7 +22,7 @@ Run `pnpm install && pnpm verify` first and confirm it is green (Node ≥ 20; `P
 - Owner / only user: **Dung** (Vietnamese). Personal use; **free tiers only** (Cloudflare Pages, D1, GitHub). No accounts in the app, no login.
 - Devices (Chrome): PC; Samsung S24 Ultra (≈ 412×891 CSS px); HUAWEI MatePad 11.5 (ratio 3:2).
 - The app is already fully usable without a server. The **only** server feature is sync (`POST /api/sync`, a Pages Function with a D1 database). Static files are `dist/` (about 66 MB of media: largest file 10.4 MB, under the Pages limit of 25 MiB per file and 20 000 files). **Decision (Dung, 2026-11-29): media stays in the project, no R2.**
-- Assets from lofi.co (pack `lofi-co-legacy`) are for personal use. A public deployment is reachable by anyone who knows the address: see "Decisions" below before publishing.
+- Assets from lofi.co are for personal use. A public deployment is reachable by anyone who knows the address. **Done (2026-11-30):** the lofi.co _scene_ is in pack `lofi-co-scenes` (`localOnly`), and the deployed build must be made with `pnpm build:public`, which keeps it out of `dist/`; the default scene `lofi-desk` ("Work") is original artwork. **Still open:** the lofi.co music and ambient sounds (pack `lofi-co-legacy`) are not local-only yet: see section 8.
 
 ## 2. Goal of Phase 5
 
@@ -37,7 +37,7 @@ Dung opens one HTTPS address on the PC, the S24 and the MatePad, installs the ap
 - `public/_redirects` is **not** needed (Pages serves `index.html` for unknown paths); check that `/api/*` is never answered with the page, and that opening `/#sync=…` and `/#mix=…` works on the deployed domain.
 - `docs/DEPLOY.md` (English, with a short Vietnamese summary at the top for Dung): exact click-by-click steps, each with the thing to check afterwards:
   1. Put the repository on GitHub (private is fine): `git remote add`, first push (the repository is local only today). Check `.gitignore` (no `assets-src`, no secrets).
-  2. Cloudflare dashboard → Workers & Pages → Create → Pages → connect to Git; framework preset none; build command `pnpm build`; output directory `dist`; environment variable `NODE_VERSION=22` (and pnpm picked up from `packageManager`).
+  2. Cloudflare dashboard → Workers & Pages → Create → Pages → connect to Git; framework preset none; build command `pnpm build:public` (**not** `pnpm build`: only the public build leaves local-only packs out); output directory `dist`; environment variable `NODE_VERSION=22` (and pnpm picked up from `packageManager`).
   3. Create the D1 database `lofi-focus-sync` (dashboard or `npx wrangler d1 create`), copy its id into `wrangler.toml`, commit. Apply `worker/schema.sql` **to the remote database** (`npx wrangler d1 execute lofi-focus-sync --remote --file=worker/schema.sql`) and show how to verify the tables.
   4. Check that the D1 binding named `DB` is attached to the Pages project (Settings → Bindings; note that with a `wrangler.toml` in the repository the file is the source of truth) and redeploy.
   5. First visit; `POST /api/sync` smoke test with `curl` (create, push, pull, erase) using a throw-away code.
@@ -82,7 +82,7 @@ New features, new scenes or music, accounts / login, paid Cloudflare plans, R2 (
 
 ## 8. Things you must NOT guess — ask Dung (in Vietnamese)
 
-- **Whether the lofi.co media may be public.** It is licensed for personal use only. Options: keep the deployment private (Cloudflare Access is free for a few users, or a hard-to-guess project name is _not_ enough), or disable the pack `lofi-co-legacy` for the public build and ship only the Creative Commons and own tracks. Present the options and the consequences, then let him choose; do not publish before he has answered.
+- **Whether the lofi.co music and ambient sounds (pack `lofi-co-legacy`) may be public** (the lofi.co scene is already kept out by `pnpm build:public`). They are licensed for personal use only. Options: keep the deployment private (Cloudflare Access is free for a few users, or a hard-to-guess project name is _not_ enough), or disable the pack `lofi-co-legacy` for the public build and ship only the Creative Commons and own tracks. Present the options and the consequences, then let him choose; do not publish before he has answered.
 - His GitHub and Cloudflare account choices, the production domain, whether the repository is public or private.
 - Real-device behaviour (S24 / MatePad): installing the PWA, offline after the pack, sync on mobile data, share links from a messenger app.
 

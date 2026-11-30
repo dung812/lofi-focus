@@ -108,3 +108,13 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
 27. **Version and sources.** The bottom of Settings shows the version and build date; Settings, Music and licences lists the three
     asset packs.
 28. **MatePad.** Send the Settings, Device check result: the scene crops (`focus` points) and panel proportions are adjusted from it.
+
+## Scenes (Work and Chill Vibes)
+
+29. **Work scene.** A fresh start shows the new "Work" scene (the programmer, the cat, the city window). Day, night and rain look right
+    and loop without a visible jump; on the S24 (portrait) the crop keeps the monitor, mug and cat; on the MatePad in both orientations.
+    Is anything cut off that should not be (the `focus` points are set from the notes that came with the pack)?
+30. **Scene picker.** Dock, "Cảnh": two scenes, Work selected. Choose Chill Vibes (lofi.co): the picture crossfades, the music and the
+    sliders do not move, and the choice is still there after a reload. Choose Work again.
+31. **Public build.** `pnpm build:public && pnpm preview`: there is no "Cảnh" button, only Work is shown, `dist/assets/scenes` has only
+    `lofi-desk`, and Settings, Music and licences does not list the lofi.co scene pack.

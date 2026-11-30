@@ -277,3 +277,27 @@ uses a different local database than `d1 execute`, and the function then fails w
   the bottom of Settings; Settings → Music and licences also lists the asset packs (`packs.ts`) with their licence text.
 - Not done in 4C: MatePad crops and panel proportions (they need the real CSS viewport from Settings → Device check; the stand-in
   1100×733 stays), Kanban board, QR code for the sync link, a scene picker (there is only one scene).
+
+## Scenes, packs and the public build (after Phase 4C)
+
+- **Scenes are data** (`src/content/scenes.ts`): each has four variants (`day`, `night`, `rainDay`, `rainNight`; files
+  `public/assets/scenes/<folder>/{day,night,rain-day,rain-night}.{1080.mp4,720.mp4,webp}` plus a thumbnail in
+  `public/assets/ui/scene-thumbs/`), a `focus` crop point per orientation, an accent colour and a suggested first-run mix. The list
+  order is the order in the picker; the first one (`lofi-desk`, shown as "Work") is the default in every build.
+- **Choosing a scene** (dock button "Cảnh", `lib/scene/ScenePanel.svelte`, shown only when the build has more than one scene) changes
+  only the picture and its effects (`sceneState.select` saves `sceneId` in `lofi.settings`). Music, ambient sounds, presets and the
+  mix are shared by all scenes; a scene's `suggestedMix` is only used for the first-run mix of the default scene. A saved id that
+  does not exist in this build falls back to the default scene. `SceneStage` already crossfades when the video source changes.
+- **Packs decide what ships.** `allPacks` (`content/packs.ts`) lists every pack; a pack with `localOnly: true` exists only in local
+  builds. `vite build --mode public` (`pnpm build:public`) defines `__PUBLIC_BUILD__`, so `packs` / `scenes()` / `tracks()` /
+  `ambiences()` no longer contain those packs, and `vite.config.ts` (`publicBuildGuard`) deletes every file they own from `dist/`
+  (`content/publicBuild.ts#localOnlyAssets` lists them from the manifests) before the service worker's precache list is made, then
+  fails the build if a file or a `sw.js` entry is left. `pnpm build` (local, and what e2e runs) keeps everything.
+  `pnpm verify` runs both builds. Today the only local-only pack is `lofi-co-scenes` (the lofi.co "Chill Vibes" scene).
+- **Not yet public-safe:** the lofi.co music and ambient sounds are in pack `lofi-co-legacy`, which is NOT local-only, so the public
+  build still ships them. Making them local-only is a one-line change (`localOnly: true`) once there is a replacement set; decide
+  before Phase 5 deployment.
+- **Adding a scene later** (for example the new Chill Vibes with the dog on the porch): drop the files in
+  `public/assets/scenes/<folder>/`, the thumbnail in `scene-thumbs/`, add an entry to `allScenes` in the right pack, add `scene.<x>`
+  to `vi.ts` / `en.ts`. The lofi.co `chill-vibes` entry can stay beside it locally; give the new scene another id (or retire the old one
+  by changing its pack). No UI code changes.
