@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { allAmbiences, allScenes, allTracks, groups, moods, own, packs, tracksOfMood } from '../src/content';
+import {
+  allAmbiences,
+  allScenes,
+  allTracks,
+  groups,
+  localAmbiences,
+  moods,
+  own,
+  packs,
+  tracksOfMood,
+} from '../src/content';
+import { parseSynthSrc } from '../src/core/ambienceSynth';
 import { vi } from '../src/lib/i18n/vi';
 
 const pub = (p: string) => join(__dirname, '../public', p);
@@ -17,8 +28,20 @@ describe('content manifests', () => {
         if (!existsSync(pub(p))) missing.push(p);
     }
     for (const t of allTracks) if (!existsSync(pub(t.src))) missing.push(t.src);
-    for (const a of allAmbiences) for (const p of [a.src, a.icon]) if (!existsSync(pub(p))) missing.push(p);
+    // both sets of ambient sounds: the recordings are files, the sounds made by code are not
+    for (const a of [...allAmbiences, ...localAmbiences()])
+      if (a.src.startsWith('/') && !existsSync(pub(a.src))) missing.push(a.src);
     expect(missing).toEqual([]);
+  });
+
+  it('the two sets of ambient sounds have the same ids, groups, names and icons (a saved mix works with either)', () => {
+    const key = (a: { id: string; group: string; nameKey: string; icon: string; drivesRain?: boolean }) =>
+      [a.id, a.group, a.nameKey, a.icon, !!a.drivesRain].join('|');
+    expect(allAmbiences.map(key)).toEqual(localAmbiences().map(key));
+  });
+
+  it('every ambient sound of the app is made by code, from a known recipe', () => {
+    for (const a of allAmbiences) expect(parseSynthSrc(a.src), a.id).toBe(a.id);
   });
 
   it('id duy nhất, mỗi mood có nhạc, mỗi nhóm âm nền có phần tử', () => {

@@ -83,7 +83,9 @@ export interface AmbienceDef {
   pack: PackId;
   group: AmbienceGroup;
   nameKey: string;
+  /** A file path (`/assets/ambience/x.mp3`) or a sound made by code (`synth:<id>`, see core/ambienceSynth.ts). */
   src: string;
+  /** A Lucide icon name, shown in the mixer (see lib/audio/ambienceIcons.ts). */
   icon: string;
   /** Âm này kéo cảnh sang biến thể mưa (hysteresis: bật ≥10%, tắt <5%, debounce 400 ms). */
   drivesRain?: boolean;

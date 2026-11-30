@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ambiences, packs, tracks } from '$content';
+  import { ambiences, isLocalOnlyPack, packs, tracks } from '$content';
+  import { parseSynthSrc } from '$core/synthIds';
   import { t } from '../i18n/index.svelte';
   import { audio } from '../audio/audio.svelte';
 
@@ -18,8 +19,11 @@
     </li>
   {/each}
 </ul>
-{#if ambiences().length > 0}
+{#if ambiences().some((a) => isLocalOnlyPack(a.pack))}
   <p class="hint">{t('credits.legacy')}</p>
+{/if}
+{#if ambiences().some((a) => parseSynthSrc(a.src))}
+  <p class="hint">{t('credits.synth')}</p>
 {/if}
 
 <h3>{t('credits.packs')}</h3>

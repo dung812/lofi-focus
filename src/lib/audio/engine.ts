@@ -9,6 +9,7 @@
  * Contract: nothing in here throws into the UI. Autoplay blocks, offline, 404 and decode failures degrade to
  * "that sound does not play" and are reported through `EngineEvents`.
  */
+import { parseSynthSrc } from '$core/synthIds';
 import { MAX_DECODED_BUFFERS, planEviction } from '$core/bufferCache';
 import { dbToGain } from '$core/clock';
 import { volumeToGain } from '$core/volume';
@@ -369,10 +370,20 @@ export class AudioEngine {
 
   private async fetchAndDecode(ch: Channel): Promise<AudioBuffer | null> {
     try {
-      const res = await fetch(ch.src);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.arrayBuffer();
-      const buffer = await this.ctx!.decodeAudioData(data);
+      const synth = parseSynthSrc(ch.src);
+      let buffer: AudioBuffer;
+      if (synth) {
+        // a sound made by code: let the slider move first, then render the loop (a fraction of a second)
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        const { renderAmbience } = await import('$core/ambienceSynth'); // its own chunk, loaded on first use
+        const { rate, channels } = renderAmbience(synth);
+        buffer = this.ctx!.createBuffer(channels.length, channels[0]!.length, rate);
+        channels.forEach((samples, i) => buffer.getChannelData(i).set(samples));
+      } else {
+        const res = await fetch(ch.src);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        buffer = await this.ctx!.decodeAudioData(await res.arrayBuffer());
+      }
       this.buffers.set(ch.id, { buffer, lastUsed: ++this.stamp });
       this.evict();
       return buffer;

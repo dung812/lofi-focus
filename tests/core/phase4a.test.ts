@@ -266,6 +266,23 @@ describe('offline plan', () => {
   });
 });
 
+describe('offline plan: sounds made by code', () => {
+  it('are not files, so they are not in the plan', () => {
+    const plan = buildOfflinePlan(
+      {
+        musicSrcs: ['/m.mp3'],
+        ambienceSrcs: ['synth:city-rain', '/assets/ambience/wind.mp3', 'synth:fan'],
+        videos: [],
+      },
+      false,
+    );
+    expect(plan.map((f) => [f.kind, f.url])).toEqual([
+      ['music', '/m.mp3'],
+      ['ambience', '/assets/ambience/wind.mp3'],
+    ]);
+  });
+});
+
 describe('offline plan: file names with spaces', () => {
   it('uses the encoded path, the form the cache keys have, so such a file counts as cached', () => {
     const plan = buildOfflinePlan(

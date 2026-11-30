@@ -492,4 +492,6 @@ export const en: Record<MessageKey, string> = {
   'scenes.select': 'Choose scene {name}',
   'scenes.localOnly': 'Local build only',
   'coach.mixerMusic': 'Pick the music and set the volume and play mode here.',
+  'credits.synth':
+    'The ambient sounds (rain, wind, fire, waves…) are made by the app itself with code; no recording is used.',
 };

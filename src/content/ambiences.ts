@@ -1,40 +1,66 @@
 import type { AmbienceDef, AmbienceGroup } from './types';
+import { synthSrc } from '../core/synthIds.ts';
 import { isPublicBuild, onlyEnabled } from './packs.ts';
 
-const a = (id: string, group: AmbienceGroup, extra: Partial<AmbienceDef> = {}): AmbienceDef => ({
-  id,
-  pack: 'lofi-co-legacy',
-  group,
-  nameKey: `ambience.${id}`,
-  src: `/assets/ambience/${id}.mp3`,
-  icon: `/assets/ui/ambience-icons/${id}.svg`,
-  ...extra,
-});
-
 /**
- * 15 âm nền, chia 4 nhóm cho giao diện Mixer. Source cũ chỉ có 13 icon: Ocean dùng icon Waves, Forest Rain dùng icon City rain.
- * All of them come from lofi.co (pack `lofi-co-legacy`, local-only): the public build has no ambient sounds until a set with a
- * clear licence is added here under another pack. A function, so the definitions are dropped from the public bundle.
+ * The 15 ambient sounds, in 4 groups for the mixer. Ids, groups, names and icons are the same for both sets of sounds below,
+ * so a saved mix, a preset or a share link works with either.
+ *
+ * The icons are Lucide icon names (see lib/audio/ambienceIcons.ts).
  */
-const localAmbiences = (): AmbienceDef[] => [
-  a('city-traffic', 'city'),
-  a('city-rain', 'city', { drivesRain: true }),
-  a('people-talking', 'city'),
-  a('fireplace', 'cozy'),
-  a('campfire', 'cozy'),
-  a('fan', 'cozy'),
-  a('forest', 'nature'),
-  a('forest-rain', 'nature', { icon: '/assets/ui/ambience-icons/city-rain.svg' }),
-  a('birds', 'nature'),
-  a('wind', 'nature'),
-  a('river', 'nature'),
-  a('waves', 'waterWeather'),
-  a('ocean', 'waterWeather', { icon: '/assets/ui/ambience-icons/waves.svg' }),
-  a('summer-storm', 'waterWeather'),
-  a('blizzard', 'waterWeather'),
+type Spec = [id: string, group: AmbienceGroup, icon: string, extra?: Partial<AmbienceDef>];
+const SPEC: Spec[] = [
+  ['city-traffic', 'city', 'car-front'],
+  ['city-rain', 'city', 'cloud-rain', { drivesRain: true }],
+  ['people-talking', 'city', 'users'],
+  ['fireplace', 'cozy', 'flame'],
+  ['campfire', 'cozy', 'flame-kindling'],
+  ['fan', 'cozy', 'fan'],
+  ['forest', 'nature', 'trees'],
+  ['forest-rain', 'nature', 'cloud-drizzle'],
+  ['birds', 'nature', 'bird'],
+  ['wind', 'nature', 'wind'],
+  ['river', 'nature', 'droplets'],
+  ['waves', 'waterWeather', 'waves'],
+  ['ocean', 'waterWeather', 'sailboat'],
+  ['summer-storm', 'waterWeather', 'cloud-lightning'],
+  ['blizzard', 'waterWeather', 'snowflake'],
 ];
 
-export const allAmbiences: AmbienceDef[] = isPublicBuild ? [] : localAmbiences();
+const build = (pack: string, src: (id: string) => string): AmbienceDef[] =>
+  SPEC.map(([id, group, icon, extra]) => ({
+    id,
+    pack,
+    group,
+    nameKey: `ambience.${id}`,
+    src: src(id),
+    icon,
+    ...extra,
+  }));
+
+/**
+ * The sounds of the app: made by code (core/ambienceSynth.ts), original, no files, in every build. Their source is written
+ * `synth:<id>`; the audio engine renders them the first time they are turned up.
+ */
+const originalAmbiences = (): AmbienceDef[] => build('core', synthSrc);
+
+/**
+ * The recordings that came with lofi.co (personal use only, local-only pack: never in the deployed build). Nothing uses them
+ * unless this machine asks: put `VITE_LOFI_CO_SOUNDS=true` in a `.env.local` file (not committed) to hear them instead of the
+ * sounds above, for example to compare. They also have to be listed for the public build, which removes their files.
+ */
+export const localAmbiences = (): AmbienceDef[] =>
+  build('lofi-co-legacy', (id) => `/assets/ambience/${id}.mp3`);
+
+declare const process: { env?: Record<string, string | undefined> } | undefined;
+const flag = (): string | undefined => {
+  // Node (the Playwright specs import the manifests) reads the process environment, the browser build reads Vite's
+  const fromNode = typeof process !== 'undefined' ? process?.env?.VITE_LOFI_CO_SOUNDS : undefined;
+  return fromNode ?? (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_LOFI_CO_SOUNDS;
+};
+
+export const allAmbiences: AmbienceDef[] =
+  !isPublicBuild && flag() === 'true' ? localAmbiences() : originalAmbiences();
 
 export const groups: AmbienceGroup[] = ['city', 'cozy', 'nature', 'waterWeather'];
 export const ambiences = (): AmbienceDef[] => onlyEnabled(allAmbiences);

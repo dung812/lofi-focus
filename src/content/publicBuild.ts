@@ -1,5 +1,5 @@
 import type { Pack } from './types';
-import { allAmbiences } from './ambiences.ts';
+import { allAmbiences, localAmbiences } from './ambiences.ts';
 import { allPacks } from './packs.ts';
 import { allScenes } from './scenes.ts';
 import { allTracks } from './tracks.ts';
@@ -21,10 +21,10 @@ export function localOnlyAssets(packs: readonly Pack[] = allPacks): string[] {
     }
   }
   for (const t of allTracks) if (local.has(t.pack)) out.add(t.src);
-  for (const a of allAmbiences) {
+  // the lofi.co recordings are listed whether or not this machine uses them: the public build must remove their files
+  for (const a of [...allAmbiences, ...localAmbiences()]) {
     if (!local.has(a.pack)) continue;
-    out.add(a.src);
-    if (a.icon) out.add(a.icon);
+    if (a.src.startsWith('/')) out.add(a.src); // sounds made by code (`synth:`) are not files
   }
   return [...out].sort();
 }

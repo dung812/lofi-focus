@@ -15,6 +15,7 @@
   import { t } from '../i18n/index.svelte';
   import { formatClock } from '$core/clock';
   import { audio } from './audio.svelte';
+  import { ambienceIcon } from './ambienceIcons';
   import { durations } from './durations.svelte';
 
   const pct = (v: number) => t('mixer.percent', { v });
@@ -207,7 +208,7 @@
       {#each g.items as def (def.id)}
         {@const level = audio.ambienceVolume(def.id)}
         <div class="row" class:active={level > 0} data-ambience={def.id}>
-          <span class="ico" style:--icon="url({def.icon})" aria-hidden="true"></span>
+          <span class="ico" aria-hidden="true"><Icon icon={ambienceIcon(def.icon)} size={22} /></span>
           <span class="name">{t(def.nameKey)}</span>
           <span class="val">{pct(level)}</span>
           <div class="slide">
@@ -448,11 +449,11 @@
     color: var(--c-accent);
   }
   .ico {
+    display: grid;
+    place-items: center;
     width: 22px;
     height: 22px;
-    background: currentColor;
-    mask: var(--icon) center / contain no-repeat;
-    -webkit-mask: var(--icon) center / contain no-repeat;
+    color: inherit;
   }
   .row .name {
     color: var(--c-text);

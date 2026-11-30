@@ -45,7 +45,8 @@ export function buildOfflinePlan(src: OfflineSources, phone: boolean): OfflineFi
     out.push({ url, kind });
   };
   for (const u of src.musicSrcs) add(u, 'music');
-  for (const u of src.ambienceSrcs) add(u, 'ambience');
+  // sounds made by code (`synth:<id>`) are not files: nothing to download
+  for (const u of src.ambienceSrcs) if (u.startsWith('/')) add(u, 'ambience');
   for (const v of src.videos) add(phone ? v.src720 : v.src1080, 'video');
   return out;
 }
