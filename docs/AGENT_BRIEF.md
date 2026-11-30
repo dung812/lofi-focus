@@ -6,7 +6,19 @@ to build next. **Update the "Current state" section at the end of every phase.**
 The full, ready-to-paste prompt for each phase is in `docs/prompts/` (`PHASE_2.md` is done; `PHASE_3.md` is next). The agent
 writes the next phase's prompt at the end of its phase.
 
-## Current state (end of Phase 4 - Phase 5, deployment, is next)
+## Current state (Phase 5 prepared: the repository is deploy-ready, Dung runs the Cloudflare steps)
+
+Dung chose to deploy on Cloudflare (2026-11-30). **Done in the repository:** `public/_headers` (security headers, strict CSP,
+cache rules, noindex), `docs/DEPLOY.md` (click-by-click, Method A = Wrangler from his computer, no GitHub needed; Method B = Git),
+`scripts/smoke-deploy.mjs` (`pnpm smoke <url>`), the public build now also fails if any text file of `dist/` names a local-only
+file or pack, `index.html` no longer hard-codes the lofi.co scene's picture (it preloaded `chill-vibes/night.webp`, which does not
+exist in the public build), local-only definitions are not in the public bundle, CSP e2e (`tests/e2e/csp.spec.ts`), header unit
+tests. The Function and the smoke script were run for real on `wrangler pages dev` with a local D1 (18 passed, 1 warning).
+**Not done (needs Dung, nothing can be assumed):** the Cloudflare account / login, the D1 database id in `wrangler.toml`, the
+actual deployment, and the decision about the lofi.co music and ambient sounds (DEPLOY.md section 0). After deploying: run
+`pnpm smoke`, then the device checks 32-36 in `docs/MANUAL_TESTS.md` and the MatePad viewport (Device check) for the scene crops.
+
+## Previous state (end of Phase 4)
 
 Phase 4 is **done** (4A presets / share links / offline pack, 4B sync, 4C polish). `pnpm verify` green (**240 unit tests**; it now builds the public and the local bundle), `pnpm test:e2e` green (**441 Playwright tests passed**, 39 skipped by design), Lighthouse 100 / 100 / 100 / 91, initial JS about 74 KB gzip (budget 80). Next prompt: `docs/prompts/PHASE_5.md`
 (deploy on Cloudflare Pages + D1, mostly Dung's own steps in the dashboards, `docs/DEPLOY.md` to be written there).

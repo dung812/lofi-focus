@@ -19,7 +19,7 @@ pnpm exec playwright install chromium && pnpm test:e2e   # test giao diện 4 k�
 
 Đồng bộ cần một server nhỏ (Cloudflare Pages Function + D1) trong `functions/` và `worker/`; chưa deploy thì app vẫn dùng bình
 thường, màn Đồng bộ chỉ báo lỗi. Thử server thật ở máy mình (không cần tài khoản): xem cuối mục "Share-code sync" trong
-`docs/ARCHITECTURE.md`. Các bước đưa lên Cloudflare nằm ở Phase 5 (`docs/prompts/PHASE_5.md`, sau đó `docs/DEPLOY.md`).
+`docs/ARCHITECTURE.md`. Các bước đưa lên Cloudflare: `docs/DEPLOY.md`; kiểm tra sau khi đưa lên: `pnpm smoke https://<địa-chỉ>`.
 
 Trên điện thoại/tablet: mở **Cài đặt → Kiểm tra thiết bị** để xem kích thước khung nhìn thật, rồi gửi kết quả lại để chỉnh bố cục.
 

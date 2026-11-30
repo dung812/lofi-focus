@@ -301,3 +301,27 @@ uses a different local database than `d1 execute`, and the function then fails w
   `public/assets/scenes/<folder>/`, the thumbnail in `scene-thumbs/`, add an entry to `allScenes` in the right pack, add `scene.<x>`
   to `vi.ts` / `en.ts`. The lofi.co `chill-vibes` entry can stay beside it locally; give the new scene another id (or retire the old one
   by changing its pack). No UI code changes.
+
+## Deployment (Phase 5)
+
+Step by step instructions for Dung: `docs/DEPLOY.md`. How the repository supports it:
+
+- **Public build** (`pnpm build:public`): see "Scenes, packs and the public build". Besides leaving local-only files out, the build
+  fails if any text file of `dist/` (page, scripts, styles, manifest, service worker) still names a local-only file or pack.
+  `index.html` asks for the default scene's night picture first (`%DEFAULT_POSTER%`, filled in by a Vite plugin from the scene
+  manifest, so it never names a scene that is not shipped). Local-only scene and pack definitions are not even in the public
+  JavaScript (they are conditional on the build flag).
+- **`public/_headers`** (copied to `dist/_headers`, applied by Cloudflare Pages to static files only): `X-Content-Type-Options`,
+  `X-Robots-Tag: noindex`, `Referrer-Policy`, `Permissions-Policy` and a strict **Content-Security-Policy** (everything from the
+  app's own origin; `'unsafe-inline'` for styles only because of the dark `<style>` in `index.html`; `blob:` for media and workers);
+  no-cache for the app shell and service workers, a week for the media, the Pages default for the hashed scripts. Each header is set
+  by exactly one rule for any path (Pages joins duplicates with ", "). `core/headersFile.ts` reads the file the way Pages does; the
+  unit tests (`tests/core/deploy.test.ts`) check it, and `tests/e2e/csp.spec.ts` serves the page with those exact headers, then uses
+  the whole app (mixer, scenes, focus timer in its Worker, every settings page, sync) and fails on any CSP violation.
+- **`scripts/smoke-deploy.mjs <url>`** (`pnpm smoke <url>`): the post-deploy check, no dependency. Page, first-paint picture, headers
+  of six sample paths against `public/_headers`, manifest and icons, service worker, a media `Range` request (200 is only a warning:
+  `sw-media.js` copes), that no local-only file is served, and the `/api/sync` round trip with a throw-away code (unknown code 404,
+  create, create again 409, push, pull, last-write-wins, bad requests 400, foreign Origin 403, erase). `--no-api`, `--local-build`
+  for runs against `vite preview` or a local build. It was run against the real Function on `wrangler pages dev dist` (local D1,
+  no account): 18 passed, 1 warning (miniflare's static server ignores `Range`; Cloudflare's does not, not yet confirmed there).
+- Not decided by the code: whether the lofi.co music and ambient sounds (pack `lofi-co-legacy`) may be public (DEPLOY.md, section 0).

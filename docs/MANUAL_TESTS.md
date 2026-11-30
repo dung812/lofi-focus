@@ -118,3 +118,15 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
     sliders do not move, and the choice is still there after a reload. Choose Work again.
 31. **Public build.** `pnpm build:public && pnpm preview`: there is no "Cảnh" button, only Work is shown, `dist/assets/scenes` has only
     `lofi-desk`, and Settings, Music and licences does not list the lofi.co scene pack.
+
+## Phase 5 - after the deployment (follow `docs/DEPLOY.md`)
+
+32. **Smoke.** `pnpm smoke https://<your address>` ends with `ALL GOOD`. Send the output if anything is FAIL.
+33. **Install on the three devices.** PC (Chrome: install icon in the address bar), S24 and MatePad (menu, Install app). The installed
+    app opens full screen with the right icon and name; reopening it works with no network after the offline pack is downloaded
+    (items 16-19, now on the real address).
+34. **Sync across two real devices** (items 20-24) on the deployed address, once on Wi-Fi and once on mobile data.
+35. **No lofi.co scene.** On the deployed address there is no "Cảnh" button, only the Work scene; Settings, Music and licences does
+    not mention the lofi.co scene pack.
+36. **Update.** Change something small, deploy again (DEPLOY.md section 5): the installed app shows "Có phiên bản mới" and updates
+    when pressed, without losing tasks, presets or the sync code.
