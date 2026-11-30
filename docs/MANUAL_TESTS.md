@@ -126,7 +126,8 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
     app opens full screen with the right icon and name; reopening it works with no network after the offline pack is downloaded
     (items 16-19, now on the real address).
 34. **Sync across two real devices** (items 20-24) on the deployed address, once on Wi-Fi and once on mobile data.
-35. **No lofi.co scene.** On the deployed address there is no "Cảnh" button, only the Work scene; Settings, Music and licences does
-    not mention the lofi.co scene pack.
+35. **No lofi.co content.** On the deployed address there is no "Cảnh" button, only the Work scene, and the mixer has only the music
+    controls (no ambient sounds, no "Tắt hết âm nền"); Settings, Music and licences does not mention lofi.co. Is the music-only
+    mixer still pleasant to use? (Ambient sounds return when you add a set you may share.)
 36. **Update.** Change something small, deploy again (DEPLOY.md section 5): the installed app shows "Có phiên bản mới" and updates
     when pressed, without losing tasks, presets or the sync code.

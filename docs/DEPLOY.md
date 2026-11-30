@@ -8,25 +8,32 @@ mật khẩu hay token của bạn; việc đăng nhập tự bạn làm trong t
 
 ---
 
-## 0. Before you publish (decisions only Dung can make)
+## 0. Before you publish
 
-1. **The lofi.co music and ambient sounds are still in the public build.** Pack `lofi-co-legacy` (the three moods' lofi.co tracks and
-   all 15 ambient sounds) is licensed for personal use only and is **not** marked local-only; only the lofi.co _scene_ is
-   (`pnpm build:public` keeps it out of `dist/`). A deployed site is reachable by anyone who learns the address. Options:
-   - **A. Accept it** for a private personal URL nobody has. It is still a public address (search engines are told not to index it,
-     see `X-Robots-Tag` in `public/_headers`, but that is a request, not protection).
-   - **B. Ship only what you may share:** mark the pack local-only (`localOnly: true` in `src/content/packs.ts`, moving it into
-     `localPacks`). The public build then has the Creative Commons and your own tracks, and **no ambient sounds** until you add a set
-     with a clear licence (the mixer shows an empty ambient list; the first-run mix needs `city-rain`, so also change the default
-     scene's `suggestedMix`).
-   - **C. Put the site behind a login** with Cloudflare Access (Zero Trust, free for a few users): Zero Trust → Access →
-     Applications → add a self-hosted application for your `*.pages.dev` address with an email-based policy. Caveat: when the Access
-     session expires, background requests (sync, service-worker updates) are answered with a login page, and the app shows "máy chủ
-     trả lời không hiểu được" until you open the site and sign in again.
+**Decided (Dung, 2026-11-30): nothing from lofi.co goes into the public build.** `pnpm build:public` leaves out the lofi.co scene
+**and all 15 lofi.co ambient sounds** (packs `lofi-co-scenes` and `lofi-co-legacy`, both `localOnly`), and fails if any trace is left.
+What the deployed app therefore has: the Work scene (your own artwork), the Creative Commons and your own tracks, the pomodoro,
+tasks, statistics, presets, sync and the offline pack. What it does **not** have: ambient sounds (the mixer shows only music and the
+two volumes) and rain (nothing can make it rain; the rain pictures are not downloaded by the offline pack). Your local builds
+(`pnpm dev`, `pnpm build`) keep everything. When you have ambient sounds you may share, add them under a new pack that is not
+local-only (`src/content/ambiences.ts`) and they appear in the public build by themselves.
+
+Things only you can check:
+
+1. **Your own tracks ship.** Pack `personal` (`myTracks` in `src/content/tracks.ts`) is in the public build, for example
+   "Butterfly Piano Cover" (a cover of a BTS song), "Hazelwood At Ease", "A Garden in a Dream", "Ready to Spring", the Nom Tunes
+   tracks, "Chasing Dreams", "Peaceful Night", "Soothing Sky". The app cannot know whether you may share them. If you are not sure
+   about one, delete its line (or make the pack local-only by moving it into `localPacks` in `src/content/packs.ts`) before
+   deploying: tracks of a local-only pack are left out of the public build like the lofi.co files.
 2. **Your GitHub repository.** `public/assets/` is committed, so the lofi.co files are in the repository and its history. Make the
    repository **private** (GitHub → Settings → Danger zone → Change visibility), or do not push it at all (Method A needs no GitHub).
 3. **Where your data lives.** Browser storage belongs to one address. Data created on `localhost` (dev or preview) is **not** on the
    deployed address: export a backup (Settings → Data and backup) before, import it after. Later, sync keeps the devices equal.
+4. **The address is public** (anyone who learns it can open the app; search engines are asked not to index it, see `X-Robots-Tag`
+   in `public/_headers`, which is a request, not protection). If you want a login in front of it: Cloudflare Zero Trust → Access →
+   Applications → a self-hosted application for your `*.pages.dev` address with an email policy. Caveat: when the Access session
+   expires, background requests (sync, service-worker updates) are answered with a login page and the app shows "máy chủ trả lời
+   không hiểu được" until you open the site and sign in again.
 
 ## 1. What is deployed
 
@@ -39,7 +46,7 @@ mật khẩu hay token của bạn; việc đăng nhập tự bạn làm trong t
 | Settings of it all | project name, build output, D1 binding `DB`                         | `wrangler.toml`                                |
 
 Always deploy the **public** build (`pnpm build:public`), never `pnpm build`: only the public build leaves local-only packs (the
-lofi.co scene) out of `dist/`, and it fails if any trace is left. Static files are about 85 MB (largest file 10.4 MB, under the Pages
+lofi.co scene and sounds) out of `dist/`, and it fails if any trace is left. Static files are about 75 MB (largest file 10.4 MB, under the Pages
 limit of 25 MiB per file and 20 000 files). Media stays in the project, no R2 (decided 2026-11-29).
 
 ## 2. Prerequisites
@@ -58,7 +65,7 @@ Run these in the project folder, in a terminal, one at a time. Check what each s
 pnpm verify
 ```
 
-Must end with the build output and no error (`public build: 13 local-only files kept out of dist/` appears).
+Must end with the build output and no error (`public build: 41 local-only files kept out of dist/` appears).
 
 **3.2 Log in (you do this part, in the browser that opens).**
 
@@ -99,7 +106,7 @@ npx wrangler@4 pages deploy dist --project-name lofi-focus --branch main
 `--branch main` makes it the production deployment (without it Cloudflare treats it as a preview). The last command prints the
 address of this deployment (`https://<hash>.lofi-focus.pages.dev`) and the project address `https://lofi-focus.pages.dev`. Wrangler
 reads `wrangler.toml`: it uploads `dist/`, builds `functions/` and attaches the D1 database as `DB`. The first upload takes a few
-minutes (about 85 MB).
+minutes (about 75 MB).
 
 > If the project name `lofi-focus` is taken, pick another (`pages project create <name>` and use it in `--project-name`); the
 > address becomes `https://<name>.pages.dev`.
@@ -113,15 +120,15 @@ pnpm smoke https://lofi-focus.pages.dev
 Every line must be PASS. WARN means "worth knowing, not broken" (for example if the server ignores `Range` requests for videos).
 What the checks are, and what a FAIL means:
 
-| FAIL on…                                  | Most likely cause and fix                                                                                              |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| the page, the first-paint picture         | wrong address, or `dist/` not uploaded: repeat 3.5                                                                     |
-| headers of … match `public/_headers`      | `dist/_headers` missing (was it a `pnpm build:public`?) or Pages was not redeployed after editing the file             |
-| a media file answers a Range request      | FAIL: status other than 200/206. WARN (200): fine, see above                                                           |
-| no local-only (lofi.co scene) file served | you deployed `pnpm build` instead of `pnpm build:public`: build the public one and deploy again                        |
-| `/api/sync` is a function, not the page   | the Function was not deployed (the `functions/` folder must be at the project root) or the project is not the one used |
-| sync: unknown code … `no such table`      | step 3.4 was not run with `--remote`, or the `database_id` in `wrangler.toml` is not the real one                      |
-| sync: create … status 500                 | the D1 binding is not named `DB` (it is in `wrangler.toml`), or the project was deployed before the id was pasted      |
+| FAIL on…                                | Most likely cause and fix                                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| the page, the first-paint picture       | wrong address, or `dist/` not uploaded: repeat 3.5                                                                     |
+| headers of … match `public/_headers`    | `dist/_headers` missing (was it a `pnpm build:public`?) or Pages was not redeployed after editing the file             |
+| a media file answers a Range request    | FAIL: status other than 200/206. WARN (200): fine, see above                                                           |
+| no local-only (lofi.co) file served     | you deployed `pnpm build` instead of `pnpm build:public`: build the public one and deploy again                        |
+| `/api/sync` is a function, not the page | the Function was not deployed (the `functions/` folder must be at the project root) or the project is not the one used |
+| sync: unknown code … `no such table`    | step 3.4 was not run with `--remote`, or the `database_id` in `wrangler.toml` is not the real one                      |
+| sync: create … status 500               | the D1 binding is not named `DB` (it is in `wrangler.toml`), or the project was deployed before the id was pasted      |
 
 **3.7 Use it.** Open the address on the PC, the S24 and the MatePad; install it (Chrome menu → **Install app** / **Add to Home
 screen**). On the first device: Settings → Sync devices → create a code. On the others: enter the code. Then run the device checks in
@@ -170,8 +177,8 @@ pnpm smoke https://lofi-focus.pages.dev
 
 | Thing                         | Free allowance (at the time of writing)              | What this app does                                                                                         |
 | ----------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Static files and bandwidth    | unlimited requests and bandwidth                     | about 85 MB once per device (the service worker caches it)                                                 |
-| Files per site / per file     | 20 000 files / 25 MiB each                           | about 120 files, largest 10.4 MB                                                                           |
+| Static files and bandwidth    | unlimited requests and bandwidth                     | about 75 MB once per device (the service worker caches it)                                                 |
+| Files per site / per file     | 20 000 files / 25 MiB each                           | about 70 files, largest 10.4 MB                                                                            |
 | Pages Functions (`/api/sync`) | 100 000 requests per day (shared with Workers free)  | one request per sync: at start, a few seconds after changes, when back online: a few hundred a day at most |
 | D1 reads / writes             | 5 million rows read and 100 000 rows written per day | a sync reads up to 400 rows and writes only changed records                                                |
 | D1 storage                    | 5 GB                                                 | a few MB (the app limits a code to 50 000 records)                                                         |

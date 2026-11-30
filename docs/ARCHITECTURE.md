@@ -294,9 +294,12 @@ uses a different local database than `d1 execute`, and the function then fails w
   (`content/publicBuild.ts#localOnlyAssets` lists them from the manifests) before the service worker's precache list is made, then
   fails the build if a file or a `sw.js` entry is left. `pnpm build` (local, and what e2e runs) keeps everything.
   `pnpm verify` runs both builds. Today the only local-only pack is `lofi-co-scenes` (the lofi.co "Chill Vibes" scene).
-- **Not yet public-safe:** the lofi.co music and ambient sounds are in pack `lofi-co-legacy`, which is NOT local-only, so the public
-  build still ships them. Making them local-only is a one-line change (`localOnly: true`) once there is a replacement set; decide
-  before Phase 5 deployment.
+- **The public build has no lofi.co content:** the scene (`lofi-co-scenes`) and all 15 ambient sounds with their icons
+  (`lofi-co-legacy`) are local-only, so the deployed app has music only (no ambient list in the mixer, no rain since nothing can drive
+  it, rain pictures skipped by the offline pack, first-run hint and credits page worded accordingly). The definitions are not in the
+  public bundle either (`ambiences.ts` builds them in a function the build removes). To ship ambient sounds later, add them under a
+  pack that is not local-only. `tests/e2e/public.spec.ts` runs against the real public build (second web server on port 4174, output
+  in `dist-public/`, Playwright project `public`).
 - **Adding a scene later** (for example the new Chill Vibes with the dog on the porch): drop the files in
   `public/assets/scenes/<folder>/`, the thumbnail in `scene-thumbs/`, add an entry to `allScenes` in the right pack, add `scene.<x>`
   to `vi.ts` / `en.ts`. The lofi.co `chill-vibes` entry can stay beside it locally; give the new scene another id (or retire the old one
@@ -324,4 +327,4 @@ Step by step instructions for Dung: `docs/DEPLOY.md`. How the repository support
   create, create again 409, push, pull, last-write-wins, bad requests 400, foreign Origin 403, erase). `--no-api`, `--local-build`
   for runs against `vite preview` or a local build. It was run against the real Function on `wrangler pages dev dist` (local D1,
   no account): 18 passed, 1 warning (miniflare's static server ignores `Range`; Cloudflare's does not, not yet confirmed there).
-- Not decided by the code: whether the lofi.co music and ambient sounds (pack `lofi-co-legacy`) may be public (DEPLOY.md, section 0).
+- Not decided by the code: whether Dung's own tracks (pack `personal`) may be shared (DEPLOY.md, section 0).
