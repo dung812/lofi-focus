@@ -147,3 +147,12 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
     city rain still turns the scene rainy, "Tắt hết âm nền" and presets work, the icons are clear and look right (they are Lucide
     icons now, not lofi.co's), the sounds are still there after a reload. To compare with the old recordings: `.env.local` with
     `VITE_LOFI_CO_SOUNDS=true`, restart `pnpm dev`.
+
+## Importing a scene (the lofi.co Chill Vibes on the deployed site)
+
+39. **Import on the PC.** Open the deployed address, Scenes, "Chọn tệp cảnh…", select the 12 files of `public/assets/scenes/chill-vibes/`
+    (Ctrl+A in the folder), name it "Chill Vibes (lofi.co)", "Nhập cảnh": it appears with "Nhập từ máy này" and is chosen at once. Day / night
+    and rain change as usual; reload the page and it is still there and still chosen.
+40. **Import on the S24 and the MatePad.** Copy the 12 files to the phone (USB, Drive, Zalo), open the app, Scenes, choose all 12 files in the
+    picker. Does the picker let you select several files? Does the 1080p or 720p video play well (720p is used on the phone)?
+41. **Delete.** The bin on the card asks first; after deleting, the default scene returns and the scene does not come back after a reload.

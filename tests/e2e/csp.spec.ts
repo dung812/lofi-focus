@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { headersFor, parseHeadersFile } from '../../src/core/headersFile';
 import { dockButton, openMixer, setSlider, start } from './helpers';
@@ -103,6 +105,29 @@ test.describe('Content-Security-Policy của bản deploy', () => {
     expect(await cspSeen(page)).toEqual([]);
     expect(violations).toEqual([]);
     expect(errors.filter((e) => !/favicon/.test(e))).toEqual([]);
+  });
+
+  test('nhập cảnh từ tệp hoạt động dưới CSP: ảnh và video từ blob: không bị chặn', async ({ page }) => {
+    const violations = await withDeployedHeaders(page);
+    await start(page);
+    const sample = fileURLToPath(new URL('../../public/assets/scenes/chill-vibes', import.meta.url));
+    await dockButton(page, 'Cảnh').click();
+    const dialog = page.getByRole('dialog', { name: 'Chọn cảnh' });
+    await dialog
+      .getByTestId('scene-import-input')
+      .setInputFiles(readdirSync(sample).map((n) => join(sample, n)));
+    await dialog.getByRole('button', { name: 'Nhập cảnh' }).click();
+    await expect(dialog.locator('li[data-scene^="imported-"]')).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.querySelector('video.on')?.getAttribute('src')), {
+        timeout: 10_000,
+      })
+      .toMatch(/^blob:/);
+    await expect
+      .poll(() => page.evaluate(() => document.querySelector('img.poster')?.getAttribute('src')))
+      .toMatch(/^blob:/);
+    expect(await cspSeen(page)).toEqual([]);
+    expect(violations).toEqual([]);
   });
 
   test('chính sách thật sự chặn: script nội tuyến và tài nguyên ngoài bị từ chối', async ({ page }) => {

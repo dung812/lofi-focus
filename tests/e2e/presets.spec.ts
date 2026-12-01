@@ -152,7 +152,9 @@ test('Preset: áp dụng đổi cả ngày / đêm và cảnh mưa, mood; tên r
   await expect(dialog.getByRole('button', { name: 'Lưu mix này' })).toBeDisabled();
 });
 
-test('Lược đồ IndexedDB v1 → v2: dữ liệu cũ còn nguyên và kho preset được thêm', async ({ page }) => {
+test('Lược đồ IndexedDB v1 → v3: dữ liệu cũ còn nguyên, kho preset và kho cảnh được thêm', async ({
+  page,
+}) => {
   // A browser that used Phase 3: a v1 database with a task and a session, created before the app ever opens it.
   // a bare SVG document makes Chrome ask for /favicon.ico (a 404 that is not the app's business)
   await page.route('**/favicon.ico', (route) => route.fulfill({ status: 204 }));
@@ -222,7 +224,10 @@ test('Lược đồ IndexedDB v1 → v2: dữ liệu cũ còn nguyên và kho pr
         };
       }),
   );
-  expect(info).toEqual({ version: 2, stores: ['checks', 'items', 'presets', 'sessions', 'tags', 'tasks'] });
+  expect(info).toEqual({
+    version: 3,
+    stores: ['checks', 'items', 'presets', 'scenes', 'sessions', 'tags', 'tasks'],
+  });
   expect((await readIdb<{ title: string }>(page, 'tasks')).map((t) => t.title)).toEqual(['Việc từ bản cũ']);
   expect(await readIdb(page, 'sessions')).toHaveLength(1);
   expect(await readIdb(page, 'presets')).toEqual([]);

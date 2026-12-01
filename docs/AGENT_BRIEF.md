@@ -42,6 +42,10 @@ tests. The Function and the smoke script were run for real on `wrangler pages de
 actual deployment, and checking that he may share his own tracks (pack `personal`, DEPLOY.md section 0). **Decided 2026-11-30: no lofi.co content in the public build** (the scene and the 15 recordings are local-only; the app's own synthetic ambient sounds replace them, no feature is lost). After deploying: run
 `pnpm smoke`, then the device checks 32-36 in `docs/MANUAL_TESTS.md` and the MatePad viewport (Device check) for the scene crops.
 
+Scene import (2026-12-01, Dung's request): Scenes panel, "Nhập cảnh từ tệp" imports a scene from the device's own files into IndexedDB
+(schema v3, store `scenes`), so the lofi.co Chill Vibes can be used on the deployed site and on any device without the files ever being on the
+server. See `docs/ARCHITECTURE.md`, "Importing a scene from files on the device".
+
 ## Previous state (end of Phase 4)
 
 Phase 4 is **done** (4A presets / share links / offline pack, 4B sync, 4C polish). `pnpm verify` green (**240 unit tests**; it now builds the public and the local bundle), `pnpm test:e2e` green (**441 Playwright tests passed**, 39 skipped by design), Lighthouse 100 / 100 / 100 / 91, initial JS about 74 KB gzip (budget 80). Next prompt: `docs/prompts/PHASE_5.md`

@@ -368,3 +368,21 @@ Step by step instructions for Dung: `docs/DEPLOY.md`. How the repository support
   for runs against `vite preview` or a local build. It was run against the real Function on `wrangler pages dev dist` (local D1,
   no account): 18 passed, 1 warning (miniflare's static server ignores `Range`; Cloudflare's does not, not yet confirmed there).
 - Not decided by the code: whether Dung's own tracks (pack `personal`) may be shared (DEPLOY.md, section 0).
+
+## Importing a scene from files on the device
+
+For scenes that must never be on the server (the lofi.co "Chill Vibes", personal use only) the app can import them on each device.
+
+- **Scenes panel, "Nhập cảnh từ tệp"** (`lib/scene/ScenePanel.svelte`): the person chooses the scene's files (a multi-file picker, so it works on
+  phones too, where folder pickers do not), names the scene and confirms. `core/sceneImport.ts` (pure, tested) decides which files count: the
+  names every scene of the app uses (`day.webp`, `day.1080.mp4`, `day.720.mp4`, then `night`, `rain-day`, `rain-night`); a variant needs a
+  picture and at least one video; wrong MIME types, one file over 80 MB or more than 250 MB in total are refused with a reason; extras are ignored.
+- **Storage**: IndexedDB store `scenes` (schema v3, adds only), records `{ id, name, createdAt, files: { canonicalName: Blob } }`. Nothing is
+  uploaded, synced, backed up or counted by the offline pack. `lib/scene/imported.svelte.ts` reads them at start-up, makes object URLs and gives
+  the scene picker `SceneDef`s (`imported: true`, `name` instead of an i18n key); `sceneState.all` = the app's scenes + imported ones; a saved
+  `sceneId` that is gone (deleted) falls back to the default scene. Delete (with confirmation) removes the files and revokes the URLs.
+- **Why it is safe to ship**: the deployed server never has the files (they are chosen from the device's own disk). The strict CSP already allows
+  `blob:` for images and media (tested in `tests/e2e/csp.spec.ts`). The Scenes dock button is always shown now, because import is possible even
+  when the build has a single scene.
+- **To use the lofi.co scene on a device**: choose the 12 files of `public/assets/scenes/chill-vibes/` (they stay in the repository for local
+  use; on a phone, copy that folder to the phone first). A scene imported this way has a centred crop (`50% 50%`).

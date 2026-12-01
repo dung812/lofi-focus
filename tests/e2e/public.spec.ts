@@ -1,3 +1,6 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { allAmbiences } from '../../src/content';
 import { vi } from '../../src/lib/i18n/vi';
@@ -231,5 +234,35 @@ test('bản public: mix đã lưu từ bản local giữ nguyên âm nền (cùn
   await expect(dialog.getByRole('radio', { name: 'Jazz' })).toBeChecked();
   await expect(dialog.getByRole('slider', { name: 'Mưa thành phố', exact: true })).toHaveValue('60');
   await expect(dialog.getByRole('slider', { name: 'Gió', exact: true })).toHaveValue('30');
+  expect(errors.filter((e) => !/favicon/.test(e))).toEqual([]);
+});
+
+test('bản public: nhập cảnh lofi.co từ tệp trên máy vẫn dùng được, dù các tệp đó không có trên máy chủ', async ({
+  page,
+}) => {
+  const sample = fileURLToPath(new URL('../../public/assets/scenes/chill-vibes', import.meta.url));
+  const files = readdirSync(sample).map((n) => join(sample, n));
+  const requested: string[] = [];
+  page.on('request', (r) => requested.push(new URL(r.url()).pathname));
+  const errors = await start(page, {
+    mix: JSON.stringify({
+      v: 1,
+      mood: 'chill',
+      master: 70,
+      music: 60,
+      shuffle: true,
+      repeat: false,
+      ambience: {},
+    }),
+  });
+  await dockButton(page, 'Cảnh').click();
+  const dialog = page.getByRole('dialog', { name: 'Chọn cảnh' });
+  await dialog.getByTestId('scene-import-input').setInputFiles(files);
+  await expect(dialog.getByTestId('scene-import-found')).toContainText('Nhận ra 12 tệp');
+  await dialog.getByLabel('Tên cảnh').fill('Chill Vibes (lofi.co)');
+  await dialog.getByRole('button', { name: 'Nhập cảnh' }).click();
+  await expect(dialog.locator('li[data-scene^="imported-"]')).toContainText('Nhập từ máy này');
+  await expect.poll(() => shownVideo(page), { timeout: 10_000 }).toMatch(/^blob:/);
+  expect(requested.filter((p) => LOCAL_ONLY_URL.test(p))).toEqual([]); // nothing was fetched from the server
   expect(errors.filter((e) => !/favicon/.test(e))).toEqual([]);
 });
