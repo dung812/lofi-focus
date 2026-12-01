@@ -207,7 +207,7 @@ test.describe('Đóng gói', () => {
     const preload = await page.evaluate(() =>
       document.querySelector('link[rel="preload"][as="image"]')?.getAttribute('href'),
     );
-    expect(preload).toMatch(/^\/assets\/scenes\/lofi-desk\/night\.webp$/);
+    expect(preload).toMatch(/^\/assets\/scenes\/chill-porch\/night\.webp$/);
     expect((await request.get(preload!)).ok()).toBe(true);
     expect(bad.filter((u) => !u.includes('favicon.ico'))).toEqual([]);
     expect(errors.filter((e) => !e.includes('favicon'))).toEqual([]);

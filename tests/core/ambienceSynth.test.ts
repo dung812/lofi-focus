@@ -74,8 +74,8 @@ const band = (s: ReturnType<typeof spectrum>, lo: number, hi: number) => {
 const total = (s: ReturnType<typeof spectrum>) => band(s, 20, SYNTH_RATE / 2);
 
 describe('ambient sounds made by code: every sound', () => {
-  it('there are 15, and the type guard knows them', () => {
-    expect(SYNTH_IDS).toHaveLength(15);
+  it('there are 16, and the type guard knows them', () => {
+    expect(SYNTH_IDS).toHaveLength(16);
     expect(isSynthId('fan')).toBe(true);
     expect(isSynthId('lofi')).toBe(false);
   });
@@ -220,6 +220,30 @@ describe('ambient sounds made by code: each one sounds like what it is called (s
       levels.sort((a, b) => a - b);
       expect(levels[levels.length - 2]! / levels[1]!, id).toBeGreaterThan(2.5);
     }
+  });
+
+  it('wind chimes ring at the pitches of the tubes, sparsely, the same strikes in both ears', () => {
+    const { channels } = sound('wind-chimes');
+    const [left, right] = channels as [Float32Array, Float32Array];
+    let peak = 0;
+    for (const v of left) peak = Math.max(peak, Math.abs(v));
+    expect(peak / rms(left)).toBeGreaterThan(4); // struck now and then, not a steady tone
+    const size = 32768;
+    const s = spectrum(left, size, 4);
+    const at = (hz: number) => {
+      const b = Math.round((hz * size) / SYNTH_RATE);
+      return Math.max(s.power[b - 1]!, s.power[b]!, s.power[b + 1]!);
+    };
+    const floor = [
+      ...s.power.slice(Math.round((2000 * size) / SYNTH_RATE), Math.round((2500 * size) / SYNTH_RATE)),
+    ].sort((a, b) => a - b)[Math.round((250 * size) / SYNTH_RATE)]!;
+    for (const hz of [587.33, 659.26, 739.99, 880, 987.77, 1174.66])
+      expect(at(hz) / floor, `${hz} Hz`).toBeGreaterThan(100);
+    expect(band(s, 500, 12000) / total(s)).toBeGreaterThan(0.8); // the breeze under them stays faint
+    // the two ears hear the same chimes (correlated), unlike the independent channels of rain or wind
+    let dot = 0;
+    for (let i = 0; i < N; i++) dot += left[i]! * right[i]!;
+    expect(dot / (N * rms(left) * rms(right))).toBeGreaterThan(0.5);
   });
 
   it('a storm has thunder: short, loud, low rumbles that the rain alone does not have', () => {

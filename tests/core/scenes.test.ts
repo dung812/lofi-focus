@@ -20,16 +20,31 @@ import { DEFAULT_SETTINGS, parseSettings } from '../../src/core/settingsStorage'
 const onDisk = (url: string) => existsSync(new URL(`../../public${url}`, import.meta.url));
 const sceneFiles = (id: string) => {
   const s = allScenes.find((x) => x.id === id)!;
-  return [s.thumb, ...Object.values(s.variants).flatMap((v) => [v.src1080, v.src720, v.poster])];
+  return [
+    s.thumb,
+    ...Object.values(s.variants).flatMap((v) => [
+      v.src1080,
+      v.src720,
+      v.poster,
+      ...(v.src2160 ? [v.src2160] : []),
+    ]),
+  ];
 };
 
 describe('scene manifest', () => {
-  it('the first scene is the default, original artwork, and not tied to lofi.co', () => {
-    expect(DEFAULT_SCENE_ID).toBe('lofi-desk');
+  it('the first scene is the default (the new Chill Vibes), original artwork, and not tied to lofi.co', () => {
+    expect(DEFAULT_SCENE_ID).toBe('chill-porch');
     expect(allScenes[0]!.id).toBe(DEFAULT_SCENE_ID);
     expect(allScenes[0]!.pack).toBe('core');
     expect(isLocalOnlyPack('core')).toBe(false);
-    expect(scenes()[0]!.id).toBe('lofi-desk');
+    expect(scenes().map((s) => s.id)).toEqual(['chill-porch', 'lofi-desk', 'chill-vibes']);
+  });
+
+  it('the two public scenes are original artwork; the two Chill Vibes have different names', () => {
+    for (const id of ['chill-porch', 'lofi-desk'])
+      expect(allScenes.find((s) => s.id === id)!.pack).toBe('core');
+    expect(vi['scene.chill']).toBe('Chill Vibes');
+    expect(vi['scene.chillVibesLofiCo']).not.toBe(vi['scene.chill']);
   });
 
   it('the lofi.co scene stays, in a local-only pack', () => {
@@ -50,11 +65,16 @@ describe('scene manifest', () => {
     expect(new Set(allScenes.map((s) => s.id)).size).toBe(allScenes.length);
     expect(getScene('does-not-exist').id).toBe(DEFAULT_SCENE_ID);
     expect(hasScene('lofi-desk')).toBe(true);
+    expect(hasScene('chill-porch')).toBe(true);
     expect(hasScene('does-not-exist')).toBe(false);
   });
 
   it('the scene and its mix are separate: a scene only suggests a first-run mix', () => {
     expect(getScene('lofi-desk').suggestedMix).toEqual({ mood: 'chill', ambience: { 'city-rain': 20 } });
+    expect(getScene('chill-porch').suggestedMix).toEqual({
+      mood: 'chill',
+      ambience: { 'city-rain': 20, 'wind-chimes': 15 },
+    });
   });
 });
 
@@ -86,13 +106,15 @@ describe('public build', () => {
     expect(isLocalOnlyPack(allScenes.find((x) => x.id === DEFAULT_SCENE_ID)!.pack)).toBe(false);
   });
 
-  it('lists exactly the lofi.co files as local-only (the scene and the 15 recordings), never the new scene', () => {
+  it('lists exactly the lofi.co files as local-only (the scene and the 15 recordings), never the original scenes', () => {
     const local = localOnlyAssets();
     const recordings = localAmbiences().map((a) => a.src);
     expect(local.sort()).toEqual([...sceneFiles('chill-vibes'), ...recordings].sort());
     expect(local).toHaveLength(13 + 15); // 13 scene files, 15 recordings (the sounds of the app are code, not files)
-    expect(local.some((u) => u.includes('lofi-desk'))).toBe(false);
-    for (const url of sceneFiles('lofi-desk')) expect(local).not.toContain(url);
+    for (const id of ['lofi-desk', 'chill-porch']) {
+      expect(local.some((u) => u.includes(id))).toBe(false);
+      for (const url of sceneFiles(id)) expect(local).not.toContain(url);
+    }
   });
 
   it('with no local-only pack nothing is stripped; marking another pack local-only strips its files', () => {

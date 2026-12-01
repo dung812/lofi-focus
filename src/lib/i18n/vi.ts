@@ -4,7 +4,8 @@ export const vi = {
   'app.tapToStart': 'Chạm để bắt đầu',
   'app.tapToStartHint': 'Bật âm thanh và vào không gian tập trung',
 
-  'scene.chillVibes': 'Chill Vibes',
+  'scene.chill': 'Chill Vibes',
+  'scene.chillVibesLofiCo': 'Chill Vibes (lofi.co)',
 
   'dock.mixer': 'Âm thanh',
   'dock.focus': 'Tập trung',
@@ -394,6 +395,7 @@ export const vi = {
   'ambience.fireplace': 'Lò sưởi',
   'ambience.campfire': 'Lửa trại',
   'ambience.fan': 'Quạt máy',
+  'ambience.wind-chimes': 'Chuông gió',
   'ambience.forest': 'Rừng',
   'ambience.forest-rain': 'Mưa trong rừng',
   'ambience.birds': 'Chim hót',
@@ -490,7 +492,7 @@ export const vi = {
   'scenes.localOnly': 'Chỉ bản local',
   'coach.mixerMusic': 'Chọn nhạc, chỉnh âm lượng và chế độ nghe ở đây.',
   'credits.synth':
-    'Các âm nền (gió, lửa, sóng…) do app tự tạo bằng code, không dùng bản ghi âm nào. Riêng "Mưa thành phố" là bản ghi do chủ app cung cấp.',
+    'Các âm nền (gió, lửa, sóng, chuông gió…) do app tự tạo bằng code, không dùng bản ghi âm nào. Riêng "Mưa thành phố" là bản ghi do chủ app cung cấp.',
 } as const;
 
 export type MessageKey = keyof typeof vi;

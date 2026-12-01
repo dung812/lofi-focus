@@ -20,6 +20,8 @@ export interface VideoVariant {
   /** Bản 1080p cho desktop và tablet; bản 720p cho điện thoại. */
   src1080: string;
   src720: string;
+  /** Optional 3840x2160 file for large, dense screens (see core/videoQuality.ts). */
+  src2160?: string;
   poster: string;
 }
 

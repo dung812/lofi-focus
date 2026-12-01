@@ -20,19 +20,23 @@ async function openScenes(page: Page) {
   return dialog;
 }
 
+// exact: "Chill Vibes" must not also match "Chill Vibes (lofi.co)"
 const card = (dialog: ReturnType<Page['getByRole']>, name: string) =>
-  dialog.getByRole('button', { name: `Chọn cảnh ${name}` });
+  dialog.getByRole('button', { name: `Chọn cảnh ${name}`, exact: true });
+const LOFI_CO = 'Chill Vibes (lofi.co)';
 
-test('cảnh mặc định là Work (lofi-desk): video thật sự phát được, ban đêm là mặc định', async ({ page }) => {
+test('cảnh mặc định là Chill Vibes mới (chill-porch): video thật sự phát được, ban đêm là mặc định', async ({
+  page,
+}) => {
   const errors = await start(page, { mix: DRY });
-  await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/lofi-desk/night');
+  await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-porch/night');
   expect(await page.evaluate(() => document.querySelector('img.poster')?.getAttribute('src'))).toContain(
-    '/lofi-desk/night.webp',
+    '/chill-porch/night.webp',
   );
   expect(errors).toEqual([]);
 });
 
-test('bộ chọn cảnh: hai cảnh, Work đang chọn, chọn cảnh lofi.co thì chỉ đổi hình, nhạc và âm thanh giữ nguyên', async ({
+test('bộ chọn cảnh: ba cảnh ở bản local, Chill Vibes mới đang chọn, chọn cảnh lofi.co thì chỉ đổi hình, nhạc và âm thanh giữ nguyên', async ({
   page,
 }) => {
   await start(page, {
@@ -51,16 +55,22 @@ test('bộ chọn cảnh: hai cảnh, Work đang chọn, chọn cảnh lofi.co t
   await mixer.getByRole('button', { name: 'Đóng' }).click();
 
   const dialog = await openScenes(page);
-  await expect(dialog.getByTestId('scene-list').locator('li[data-scene]')).toHaveCount(2);
-  await expect(dialog.locator('li[data-scene]').first()).toHaveAttribute('data-scene', 'lofi-desk'); // the default is first
-  await expect(card(dialog, 'Work')).toHaveAttribute('aria-pressed', 'true');
-  await expect(card(dialog, 'Chill Vibes')).toHaveAttribute('aria-pressed', 'false');
-  await expect(dialog.locator('li[data-scene="chill-vibes"]')).toContainText('Chỉ bản local');
-  await expect(dialog.locator('li[data-scene="lofi-desk"]')).not.toContainText('Chỉ bản local');
-
-  await card(dialog, 'Chill Vibes').click();
+  await expect(dialog.getByTestId('scene-list').locator('li[data-scene]')).toHaveCount(3);
+  expect(
+    await dialog.locator('li[data-scene]').evaluateAll((l) => l.map((e) => e.getAttribute('data-scene'))),
+  ).toEqual(
+    ['chill-porch', 'lofi-desk', 'chill-vibes'], // the default is first
+  );
   await expect(card(dialog, 'Chill Vibes')).toHaveAttribute('aria-pressed', 'true');
   await expect(card(dialog, 'Work')).toHaveAttribute('aria-pressed', 'false');
+  await expect(card(dialog, LOFI_CO)).toHaveAttribute('aria-pressed', 'false');
+  await expect(dialog.locator('li[data-scene="chill-vibes"]')).toContainText('Chỉ bản local');
+  await expect(dialog.locator('li[data-scene="lofi-desk"]')).not.toContainText('Chỉ bản local');
+  await expect(dialog.locator('li[data-scene="chill-porch"]')).not.toContainText('Chỉ bản local');
+
+  await card(dialog, LOFI_CO).click();
+  await expect(card(dialog, LOFI_CO)).toHaveAttribute('aria-pressed', 'true');
+  await expect(card(dialog, 'Chill Vibes')).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-vibes/night');
 
   // the sound did not move
@@ -75,7 +85,7 @@ test('bộ chọn cảnh: hai cảnh, Work đang chọn, chọn cảnh lofi.co t
   await reloadApp(page);
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-vibes/night');
   const again = await openScenes(page);
-  await expect(card(again, 'Chill Vibes')).toHaveAttribute('aria-pressed', 'true');
+  await expect(card(again, LOFI_CO)).toHaveAttribute('aria-pressed', 'true');
   await card(again, 'Work').click();
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/lofi-desk/night');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lofi.settings')!).sceneId)).toBe(
@@ -86,8 +96,9 @@ test('bộ chọn cảnh: hai cảnh, Work đang chọn, chọn cảnh lofi.co t
 test('mỗi cảnh đều có đủ ngày / đêm và mưa (kéo âm mưa lên thì cảnh chuyển sang mưa)', async ({ page }) => {
   await start(page, { mix: DRY, settings: JSON.stringify({ v: 3, timeOfDay: 'day' }) });
   for (const [scene, folder] of [
+    ['Chill Vibes', 'chill-porch'],
     ['Work', 'lofi-desk'],
-    ['Chill Vibes', 'chill-vibes'],
+    [LOFI_CO, 'chill-vibes'],
   ] as const) {
     const dialog = await openScenes(page);
     await card(dialog, scene).click();
@@ -115,9 +126,9 @@ test('cảnh đã lưu không còn tồn tại (ví dụ bản public không có
   page,
 }) => {
   await start(page, { mix: DRY, settings: JSON.stringify({ v: 3, sceneId: 'khong-co-canh-nay' }) });
-  await expect.poll(() => shownVideo(page)).toContain('/lofi-desk/');
+  await expect.poll(() => shownVideo(page)).toContain('/chill-porch/');
   const dialog = await openScenes(page);
-  await expect(card(dialog, 'Work')).toHaveAttribute('aria-pressed', 'true');
+  await expect(card(dialog, 'Chill Vibes')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('đổi sang tiếng Anh thì nhãn đổi theo', async ({ page }) => {
@@ -128,6 +139,7 @@ test('đổi sang tiếng Anh thì nhãn đổi theo', async ({ page }) => {
   await page.getByRole('navigation').getByRole('button', { name: 'Scenes', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose a scene' });
   await expect(dialog.getByRole('button', { name: 'Choose scene Work' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Choose scene Chill Vibes', exact: true })).toBeVisible();
   await expect(dialog.getByText('Local build only')).toBeVisible();
   await expect(dialog.getByText('Only the picture and its effects change.')).toBeVisible();
 });

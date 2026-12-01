@@ -11,6 +11,7 @@ import {
   own,
   packs,
   tracksOfMood,
+  withLofiCoRecordings,
 } from '../src/content';
 import { parseSynthSrc } from '../src/core/ambienceSynth';
 import { vi } from '../src/lib/i18n/vi';
@@ -23,7 +24,12 @@ describe('content manifests', () => {
     for (const s of allScenes) {
       for (const p of [
         s.thumb,
-        ...Object.values(s.variants).flatMap((v) => [v!.src1080, v!.src720, v!.poster]),
+        ...Object.values(s.variants).flatMap((v) => [
+          v!.src1080,
+          v!.src720,
+          v!.poster,
+          ...(v!.src2160 ? [v!.src2160] : []),
+        ]),
       ])
         if (!existsSync(pub(p))) missing.push(p);
     }
@@ -37,7 +43,13 @@ describe('content manifests', () => {
   it('the two sets of ambient sounds have the same ids, groups, names and icons (a saved mix works with either)', () => {
     const key = (a: { id: string; group: string; nameKey: string; icon: string; drivesRain?: boolean }) =>
       [a.id, a.group, a.nameKey, a.icon, !!a.drivesRain].join('|');
-    expect(allAmbiences.map(key)).toEqual(localAmbiences().map(key));
+    // lofi.co had no wind chimes: that one is the app's own sound in both sets
+    expect(allAmbiences.filter((a) => a.id !== 'wind-chimes').map(key)).toEqual(localAmbiences().map(key));
+    const mixed = withLofiCoRecordings();
+    expect(mixed.map(key)).toEqual(allAmbiences.map(key));
+    for (const a of mixed)
+      if (a.id === 'wind-chimes') expect(a.src).toBe('synth:wind-chimes');
+      else expect(a.pack, a.id).toBe('lofi-co-legacy');
   });
 
   it('the ambient sounds of the app are made by code, except the city rain (a recording the owner provided)', () => {
@@ -52,7 +64,7 @@ describe('content manifests', () => {
       expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
     for (const m of moods) expect(tracksOfMood(m).length).toBeGreaterThanOrEqual(0); // chill / sleepy may be empty until music is added
     for (const g of groups) expect(allAmbiences.some((a) => a.group === g)).toBe(true);
-    expect(allAmbiences).toHaveLength(15);
+    expect(allAmbiences).toHaveLength(16);
   });
 
   it('mọi nameKey của scene/âm nền có trong i18n; mọi mục thuộc một pack tồn tại', () => {

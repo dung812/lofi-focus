@@ -16,6 +16,7 @@ export function localOnlyAssets(packs: readonly Pack[] = allPacks): string[] {
     out.add(s.thumb);
     for (const v of Object.values(s.variants)) {
       out.add(v.src1080);
+      if (v.src2160) out.add(v.src2160);
       out.add(v.src720);
       out.add(v.poster);
     }

@@ -12,10 +12,10 @@ const PLAN = buildOfflinePlan(
     musicSrcs: tracks().map((t) => t.src),
     ambienceSrcs: ambiences().map((a) => a.src),
     videos: scenes().flatMap((s) =>
-      Object.values(s.variants).map((v) => ({ src1080: v!.src1080, src720: v!.src720 })),
+      Object.values(s.variants).map((v) => ({ src1080: v!.src1080, src720: v!.src720, src2160: v!.src2160 })),
     ),
   },
-  false,
+  '1080', // the desktop project is 1440 x 900 at 1x: 1080p
 );
 const N = PLAN.length;
 const stateText = (done: number) => `${done} / ${N} tệp đã có trên máy`;

@@ -42,6 +42,8 @@ interface Env {
   n: number;
   rate: number;
   rnd: Rnd;
+  /** 0 = left (or mono), 1 = right. Most recipes ignore it: each channel is simply a different seed. */
+  channel: number;
 }
 
 const range = (rnd: Rnd, lo: number, hi: number) => lo + (hi - lo) * rnd();
@@ -620,6 +622,99 @@ function traffic(e: Env): Float32Array {
   );
 }
 
+/**
+ * Pentatonic set of metal tubes (D major pentatonic, D5 to B5 and D6): calm, no note clashes with another.
+ * Each tube is placed in the stereo field, as if the chimes hung a little to one side of the listener.
+ */
+const CHIME_TUBES: { hz: number; pan: number }[] = [
+  { hz: 587.33, pan: -0.45 },
+  { hz: 659.26, pan: 0.3 },
+  { hz: 739.99, pan: -0.15 },
+  { hz: 880.0, pan: 0.5 },
+  { hz: 987.77, pan: -0.35 },
+  { hz: 1174.66, pan: 0.15 },
+];
+/** Vibration modes of a tube free at both ends (Euler-Bernoulli beam): far from harmonic, which is what makes it ring "metal". */
+const TUBE_MODES: { ratio: number; amp: number }[] = [
+  { ratio: 1, amp: 1 },
+  { ratio: 2.756, amp: 0.42 },
+  { ratio: 5.404, amp: 0.18 },
+  { ratio: 8.933, amp: 0.06 },
+];
+/** Seed of the strikes: the same for both channels, so a tube hit is heard in both ears (louder on its own side). */
+const CHIME_SEED = 0x51c4e5;
+
+/**
+ * One tube ringing after a hit: `low` is the fundamental, `high` the upper modes plus the click of the clapper (a harder hit
+ * brings out more of it). Every mode is two slightly detuned partials, which gives the slow shimmer of a real tube.
+ */
+function tubeRing(rate: number, hz: number, rnd: Rnd): { low: Float32Array; high: Float32Array } {
+  const tau0 = 3.2 * Math.sqrt(880 / hz); // seconds, lower tubes ring longer
+  const len = Math.round(tau0 * 5 * rate);
+  const low = new Float32Array(len);
+  const high = new Float32Array(len);
+  for (const [m, mode] of TUBE_MODES.entries()) {
+    const f = hz * mode.ratio;
+    if (f > rate * 0.45) continue;
+    const tau = (tau0 / Math.pow(mode.ratio, 0.9)) * rate;
+    const beat = range(rnd, 0.3, 1.4);
+    const p1 = rnd() * TAU;
+    const p2 = rnd() * TAU;
+    const out = m === 0 ? low : high;
+    for (let j = 0; j < len; j++) {
+      const env = Math.exp(-j / tau) * Math.min(1, j / 24); // 1 ms attack: no click from the sine itself
+      const v =
+        Math.sin((TAU * (f - beat / 2) * j) / rate + p1) +
+        0.8 * Math.sin((TAU * (f + beat / 2) * j) / rate + p2);
+      out[j] = out[j]! + mode.amp * env * v;
+    }
+  }
+  // the clapper: a few milliseconds of bright noise
+  const click = svf(burst(rnd, Math.round(0.006 * rate), 0.0012 * rate), 'hp', 2500, 0.7, rate);
+  for (let j = 0; j < click.length; j++) high[j] = high[j]! + 0.35 * click[j]!;
+  return { low, high };
+}
+
+/** Wind chimes on a porch: tubes struck more often when the breeze picks up, over a faint breeze. */
+function windChimes(e: Env): Float32Array {
+  const { n, rate, channel } = e;
+  const shared = seeded(CHIME_SEED); // strikes and tubes: identical in both channels
+  const g = gusts(n, shared);
+  const tubes = CHIME_TUBES.map((t) => ({ ...t, ...tubeRing(rate, t.hz, shared) }));
+  const chimes = new Float32Array(n);
+  const step = Math.round(0.01 * rate);
+  let last = -1;
+  let quietUntil = 0;
+  for (let i = 0; i < n; i += step) {
+    // strikes per second: a few in a lull, a cluster when a gust passes
+    const perSecond = 0.2 + 3.2 * g[i]! * g[i]!;
+    if (i < quietUntil || shared() >= perSecond * (step / rate)) continue;
+    let k = int(shared, 0, tubes.length - 1);
+    if (k === last) k = (k + 1 + int(shared, 0, tubes.length - 2)) % tubes.length;
+    last = k;
+    quietUntil = i + Math.round(range(shared, 0.06, 0.18) * rate); // the clapper needs a moment to swing back
+    const t = tubes[k]!;
+    const v = 0.3 + 0.7 * shared();
+    // equal-power pan: channel 0 is the left
+    const angle = ((t.pan + 1) / 4) * Math.PI;
+    const side = channel === 0 ? Math.cos(angle) : Math.sin(angle);
+    const at = i + int(shared, 0, step - 1);
+    addEvent(chimes, at, t.low, v * side);
+    addEvent(chimes, at, t.high, Math.pow(v, 1.6) * side);
+  }
+  // a faint breeze under them, different in each ear
+  const breeze = shape(
+    norm(svf(white(e), 'lp', (i) => 300 + 700 * g[i]!, 0.8, rate)),
+    (i) => 0.3 + 0.7 * g[i]!,
+  );
+  return finish(
+    mix([
+      [norm(chimes), 1],
+      [breeze, 0.1],
+    ]),
+  );
+}
+
 /* ------------------------------------------------------------------- public */
 
 interface Recipe {
@@ -640,6 +735,7 @@ const RECIPES: Record<SynthId, Recipe> = {
     stereo: false,
   },
   fan: { make: fan, stereo: false },
+  'wind-chimes': { make: windChimes, stereo: true },
   forest: { make: forest, stereo: true },
   'forest-rain': { make: forestRain, stereo: true },
   birds: { make: birds, stereo: true },
@@ -681,6 +777,7 @@ export function renderAmbience(id: SynthId, rate = SYNTH_RATE, seconds = SYNTH_S
   const n = Math.round(rate * seconds);
   const count = recipe.stereo ? 2 : 1;
   const channels: Float32Array[] = [];
-  for (let c = 0; c < count; c++) channels.push(recipe.make({ n, rate, rnd: seeded(seedOf(id, c)) }));
+  for (let c = 0; c < count; c++)
+    channels.push(recipe.make({ n, rate, rnd: seeded(seedOf(id, c)), channel: c }));
   return { rate, channels };
 }

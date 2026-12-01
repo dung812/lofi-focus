@@ -5,8 +5,8 @@ import { dockButton, openMixer, setSlider, shownVideo, start } from './helpers';
 
 /**
  * The PUBLIC build (`vite build --mode public`: what gets deployed), served on its own port by playwright.config.ts and run
- * only by the `public` project. It has no lofi.co content: no lofi.co scene, and the 15 ambient sounds are the ones the app
- * makes by code (no files). Everything else must work exactly as in the local build, and nothing may ask for a file that is
+ * only by the `public` project. It has no lofi.co content: no lofi.co scene (the two scenes are the app's own: the new
+ * Chill Vibes and Work), and the 16 ambient sounds are the ones the app makes by code (no files) plus the owner's rain. Everything else must work exactly as in the local build, and nothing may ask for a file that is
  * not there.
  */
 test.use({ serviceWorkers: 'block' });
@@ -61,10 +61,10 @@ const bufferStats = (page: Page) =>
     }),
   );
 
-test('bản public: âm nền do app tự tạo hoạt động đủ 15 âm, mưa vẫn chuyển cảnh, không có cảnh lofi.co, không tải tệp nào của lofi.co', async ({
+test('bản public: âm nền do app tự tạo hoạt động đủ 16 âm, mưa vẫn chuyển cảnh, không có cảnh lofi.co, không tải tệp nào của lofi.co', async ({
   page,
 }) => {
-  expect(AMBIENT_NAMES).toHaveLength(15);
+  expect(AMBIENT_NAMES).toHaveLength(16);
   const requested: string[] = [];
   const warnings: string[] = [];
   page.on('request', (r) => requested.push(new URL(r.url()).pathname));
@@ -83,33 +83,41 @@ test('bản public: âm nền do app tự tạo hoạt động đủ 15 âm, mư
     settings: JSON.stringify({ v: 3, timeOfDay: 'night' }),
   });
 
-  // the Work scene, and no scene picker (only one scene)
-  await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/lofi-desk/night');
-  await expect(dockButton(page, 'Cảnh')).toHaveCount(0);
+  // the new Chill Vibes is the default; the picker has exactly the two scenes of the app, none local-only
+  await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-porch/night');
+  await dockButton(page, 'Cảnh').click();
+  const picker = page.getByRole('dialog', { name: 'Chọn cảnh' });
+  const ids = await picker
+    .locator('li[data-scene]')
+    .evaluateAll((list) => list.map((e) => e.getAttribute('data-scene')));
+  expect(ids).toEqual(['chill-porch', 'lofi-desk']);
+  await expect(picker.getByText('Chỉ bản local')).toHaveCount(0);
+  await expect(picker.getByText('lofi.co')).toHaveCount(0);
+  await picker.getByRole('button', { name: 'Đóng' }).click();
 
-  // the mixer: master + music + all 15 sounds, in four groups, each with an icon
+  // the mixer: master + music + all 16 sounds, in four groups, each with an icon
   const dialog = await openMixer(page);
-  await expect(dialog.locator('input[type="range"]')).toHaveCount(17);
+  await expect(dialog.locator('input[type="range"]')).toHaveCount(18);
   for (const group of ['Thành phố', 'Ấm cúng', 'Thiên nhiên', 'Nước và thời tiết'])
     await expect(dialog.getByRole('heading', { name: group })).toBeAttached();
-  await expect(dialog.locator('.row[data-ambience] .ico svg')).toHaveCount(15);
+  await expect(dialog.locator('.row[data-ambience] .ico svg')).toHaveCount(16);
   await expect(dialog.getByRole('button', { name: 'Tắt hết âm nền' })).toBeDisabled(); // nothing is playing yet
 
   // turning up the city rain plays the owner's rain recording (a file) and the scene turns rainy
   await setSlider(dialog.getByRole('slider', { name: 'Mưa thành phố', exact: true }), 40);
   await expect
     .poll(() => shownVideo(page), { timeout: 10_000 })
-    .toContain('/assets/scenes/lofi-desk/rain-night');
+    .toContain('/assets/scenes/chill-porch/rain-night');
   await expect.poll(() => requested, { timeout: 10_000 }).toContain('/assets/ambience/gentle-rain.mp3');
   expect(await bufferStats(page)).toHaveLength(0); // nothing was made by code for the rain
   await setSlider(dialog.getByRole('slider', { name: 'Mưa thành phố', exact: true }), 0);
   await expect.poll(() => shownVideo(page), { timeout: 10_000 }).not.toContain('rain');
 
-  // every one of the 15 sounds can be turned on: 14 are made by code (the rain is the file above)
+  // every one of the 16 sounds can be turned on: 15 are made by code (the rain is the file above)
   for (const name of AMBIENT_NAMES) await setSlider(dialog.getByRole('slider', { name, exact: true }), 12);
   await expect
     .poll(async () => (await bufferStats(page)).length, { timeout: 30_000 })
-    .toBeGreaterThanOrEqual(14);
+    .toBeGreaterThanOrEqual(15);
   for (const [i, b] of (await bufferStats(page)).entries()) {
     expect(b.bad, `buffer ${i}`).toBe(0);
     expect(b.rms, `buffer ${i}`).toBeGreaterThan(0.03);
@@ -181,18 +189,19 @@ test('bản public: Cài đặt không nhắc lofi.co, nói rõ âm nền là do
   await expect(offline.locator('li[data-kind]')).toHaveCount(3);
   await expect(offline.locator('li[data-kind="music"]')).toBeVisible();
   await expect(offline.locator('li[data-kind="ambience"]')).toContainText('/ 1'); // only the rain recording is a file
-  // the Work scene: day, night, rain day, rain night (rain can happen again)
-  await expect(offline.locator('li[data-kind="video"]')).toContainText('/ 4');
+  // the two scenes of the app, each with day, night, rain day, rain night (rain can happen again)
+  await expect(offline.locator('li[data-kind="video"]')).toContainText('/ 8');
 });
 
-test('bản public: lần đầu dùng, mix gợi ý của cảnh Work (mưa thành phố 20 %) tự bật và cảnh chuyển sang mưa', async ({
+test('bản public: lần đầu dùng, mix gợi ý của Chill Vibes mới (mưa 20 %, chuông gió 15 %) tự bật và cảnh chuyển sang mưa', async ({
   page,
 }) => {
   await start(page);
   const dialog = await openMixer(page);
   await expect(dialog.getByRole('slider', { name: 'Mưa thành phố', exact: true })).toHaveValue('20');
-  await expect(dialog.getByRole('slider', { name: 'Lò sưởi', exact: true })).toHaveValue('0'); // the Work room has no fireplace
-  await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/lofi-desk/rain-night');
+  await expect(dialog.getByRole('slider', { name: 'Chuông gió', exact: true })).toHaveValue('15');
+  await expect(dialog.getByRole('slider', { name: 'Lò sưởi', exact: true })).toHaveValue('0');
+  await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-porch/rain-night');
 });
 
 test('bản public: hộp gợi ý lần đầu nhắc âm nền và mưa như bản local', async ({ page }) => {
@@ -202,7 +211,7 @@ test('bản public: hộp gợi ý lần đầu nhắc âm nền và mưa như b
   await expect(card.getByTestId('coach-text')).toContainText('âm thanh nền');
 });
 
-test('bản public: mix đã lưu từ bản local giữ nguyên âm nền (cùng id), cảnh lofi.co đã lưu quay về Work', async ({
+test('bản public: mix đã lưu từ bản local giữ nguyên âm nền (cùng id), cảnh lofi.co đã lưu quay về cảnh mặc định', async ({
   page,
 }) => {
   const errors = await start(page, {
@@ -215,7 +224,7 @@ test('bản public: mix đã lưu từ bản local giữ nguyên âm nền (cùn
     }),
     settings: JSON.stringify({ v: 3, sceneId: 'chill-vibes', timeOfDay: 'day' }),
   });
-  await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/lofi-desk/rain-day'); // rain from the saved city rain
+  await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-porch/rain-day'); // rain from the saved city rain
   const dialog = await openMixer(page);
   await expect(dialog.getByRole('radio', { name: 'Jazz' })).toBeChecked();
   await expect(dialog.getByRole('slider', { name: 'Mưa thành phố', exact: true })).toHaveValue('60');

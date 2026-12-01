@@ -36,6 +36,7 @@ import {
   type BackupData,
 } from '../../src/core/backup';
 import type { MixCatalog } from '../../src/core/mixStorage';
+import { videoQuality, videoSrc } from '../../src/core/videoQuality';
 import { DB_VERSION, STORES, storesToCreate } from '../../src/lib/data/schema';
 
 const catalog: MixCatalog = {
@@ -204,7 +205,7 @@ describe('offline plan', () => {
   };
 
   it('lists each file once, and only the video quality this device plays', () => {
-    const desktop = buildOfflinePlan(src, false);
+    const desktop = buildOfflinePlan(src, '1080');
     expect(desktop.map((f) => f.url)).toEqual([
       '/assets/music/a.mp3',
       '/assets/music/b.mp3',
@@ -213,15 +214,15 @@ describe('offline plan', () => {
       '/v/night.1080.mp4',
     ]);
     expect(
-      buildOfflinePlan(src, true)
+      buildOfflinePlan(src, '720')
         .filter((f) => f.kind === 'video')
         .map((f) => f.url),
     ).toEqual(['/v/day.720.mp4', '/v/night.720.mp4']);
-    expect(buildOfflinePlan({ musicSrcs: [], ambienceSrcs: [], videos: [] }, false)).toEqual([]);
+    expect(buildOfflinePlan({ musicSrcs: [], ambienceSrcs: [], videos: [] }, '1080')).toEqual([]);
   });
 
   it('status: what is cached, what is missing, resumable (cached files are skipped)', () => {
-    const plan = buildOfflinePlan(src, false);
+    const plan = buildOfflinePlan(src, '1080');
     const none = offlineStatus(plan, new Set());
     expect(none).toMatchObject({ total: 5, cached: 0, complete: false });
     const some = offlineStatus(plan, new Set(['/assets/music/a.mp3', '/v/day.1080.mp4', '/unrelated.js']));
@@ -236,7 +237,7 @@ describe('offline plan', () => {
   });
 
   it('sizes and formatting', () => {
-    const plan = buildOfflinePlan(src, false);
+    const plan = buildOfflinePlan(src, '1080');
     expect(
       totalBytes(
         plan,
@@ -274,7 +275,7 @@ describe('offline plan: sounds made by code', () => {
         ambienceSrcs: ['synth:city-rain', '/assets/ambience/wind.mp3', 'synth:fan'],
         videos: [],
       },
-      false,
+      '1080',
     );
     expect(plan.map((f) => [f.kind, f.url])).toEqual([
       ['music', '/m.mp3'],
@@ -287,7 +288,7 @@ describe('offline plan: file names with spaces', () => {
   it('uses the encoded path, the form the cache keys have, so such a file counts as cached', () => {
     const plan = buildOfflinePlan(
       { musicSrcs: ['/assets/music/chill/Nom Tunes-It s a Good Night.mp3'], ambienceSrcs: [], videos: [] },
-      false,
+      '1080',
     );
     expect(plan.map((f) => f.url)).toEqual(['/assets/music/chill/Nom%20Tunes-It%20s%20a%20Good%20Night.mp3']);
     const cached = cachedPaths([
@@ -297,7 +298,7 @@ describe('offline plan: file names with spaces', () => {
     // written already encoded or with spaces: the same file, listed once
     const twice = buildOfflinePlan(
       { musicSrcs: ['/a b.mp3', '/a%20b.mp3'], ambienceSrcs: [], videos: [] },
-      false,
+      '1080',
     );
     expect(twice).toHaveLength(1);
   });
@@ -398,5 +399,41 @@ describe('presets in backups', () => {
     expect(d.deletedAt).toBeNull();
     expect(d.updatedAt).toBeGreaterThanOrEqual(50);
     expect(isBackupNoop(planBackupImport(applyBackupPlan(local, plan), revived))).toBe(true);
+  });
+});
+
+describe('video quality: which file a device plays', () => {
+  const files = { src720: '/a.720.mp4', src1080: '/a.1080.mp4', src2160: '/a.2160.mp4' };
+
+  it('phones always play 720p, whatever their pixel density', () => {
+    expect(videoQuality('phone', 412, 891, 3.5)).toBe('720');
+    expect(videoQuality('phone', 891, 412, 3.5)).toBe('720');
+  });
+
+  it('a 1080p screen plays 1080p; a 4K screen, a 1440p screen at 150 % and the MatePad play 2160p', () => {
+    expect(videoQuality('desktop', 1920, 1080, 1)).toBe('1080');
+    expect(videoQuality('desktop', 1440, 900, 1)).toBe('1080'); // covers 1600 px across
+    expect(videoQuality('desktop', 1912, 1007, 2)).toBe('2160'); // Dung's 4K monitor at 200 %
+    expect(videoQuality('desktop', 1707, 960, 1.5)).toBe('2160'); // 2560 x 1440 at 150 %
+    expect(videoQuality('tablet', 1100, 733, 2)).toBe('2160'); // MatePad 11.5 (2200 x 1440)
+    expect(videoQuality('tablet', 800, 1280, 1)).toBe('2160'); // portrait: the 16:9 video is 2276 px wide to cover it
+    expect(videoQuality('desktop', 1920, 1080, 0)).toBe('1080'); // a missing ratio counts as 1
+  });
+
+  it('a scene without a 2160p file falls back to 1080p', () => {
+    expect(videoSrc(files, '2160')).toBe('/a.2160.mp4');
+    expect(videoSrc({ src720: '/b.720.mp4', src1080: '/b.1080.mp4' }, '2160')).toBe('/b.1080.mp4');
+    expect(videoSrc(files, '1080')).toBe('/a.1080.mp4');
+    expect(videoSrc(files, '720')).toBe('/a.720.mp4');
+  });
+
+  it('the offline pack takes the same file the device plays', () => {
+    const src = {
+      musicSrcs: [],
+      ambienceSrcs: [],
+      videos: [files, { src720: '/b.720.mp4', src1080: '/b.1080.mp4' }],
+    };
+    expect(buildOfflinePlan(src, '2160').map((f) => f.url)).toEqual(['/a.2160.mp4', '/b.1080.mp4']);
+    expect(buildOfflinePlan(src, '720').map((f) => f.url)).toEqual(['/a.720.mp4', '/b.720.mp4']);
   });
 });

@@ -8,6 +8,7 @@ import {
   type OfflineFile,
 } from '$core/offlinePlan';
 import { viewport } from '../layout/viewport.svelte';
+import { videoQuality } from '$core/videoQuality';
 
 const CONCURRENCY = 2;
 const HEAD_CONCURRENCY = 6;
@@ -56,10 +57,10 @@ class Offline {
         videos: scenes().flatMap((s) =>
           (Object.entries(s.variants) as [VariantKey, NonNullable<(typeof s.variants)[VariantKey]>][])
             .filter(([key]) => canRain || !key.startsWith('rain'))
-            .map(([, v]) => ({ src1080: v.src1080, src720: v.src720 })),
+            .map(([, v]) => ({ src1080: v.src1080, src720: v.src720, src2160: v.src2160 })),
         ),
       },
-      viewport.layout === 'phone',
+      videoQuality(viewport.layout, viewport.width, viewport.height, viewport.dpr),
     );
     this.swReady = typeof navigator !== 'undefined' && !!navigator.serviceWorker?.controller;
     await Promise.all([this.readCache(), this.measure(), this.readStorage()]);

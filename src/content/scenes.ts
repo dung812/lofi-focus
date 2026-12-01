@@ -1,19 +1,37 @@
 import type { SceneDef } from './types';
 import { isPublicBuild, onlyEnabled } from './packs.ts';
 
-/** Four time / weather variants of a scene living in `/assets/scenes/<folder>/` (same file names in every scene). */
-const variants = (folder: string) => {
+/**
+ * Four time / weather variants of a scene living in `/assets/scenes/<folder>/` (same file names in every scene). `uhd`: the
+ * scene also has `<variant>.2160.mp4` files for large screens.
+ */
+const variants = (folder: string, uhd = false) => {
   const base = `/assets/scenes/${folder}`;
   const v = (name: string) => ({
     src1080: `${base}/${name}.1080.mp4`,
     src720: `${base}/${name}.720.mp4`,
+    ...(uhd ? { src2160: `${base}/${name}.2160.mp4` } : {}),
     poster: `${base}/${name}.webp`,
   });
   return { day: v('day'), night: v('night'), rainDay: v('rain-day'), rainNight: v('rain-night') };
 };
 
-/** Original artwork made for this app: in every build, and the scene a new install starts with. */
+/** Original artwork made for this app, in every build. The first one is the scene a new install starts with. */
 const publicScenes: SceneDef[] = [
+  {
+    id: 'chill-porch',
+    pack: 'core',
+    kind: 'video',
+    nameKey: 'scene.chill',
+    thumb: '/assets/ui/scene-thumbs/chill-porch.webp',
+    // `true` once scripts/upscale-scene.mjs has made the .2160.mp4 files (AI upscale for large screens)
+    variants: variants('chill-porch', false),
+    // A porch in the countryside: corgi ≈ 62 % of the width, wind bell ≈ 78 %, garden on the left. A portrait crop keeps
+    // the corgi, the fan and the cat.
+    focus: { landscape: '50% 50%', portrait: '64% 50%' },
+    accent: '#f39a4a',
+    suggestedMix: { mood: 'chill', ambience: { 'city-rain': 20, 'wind-chimes': 15 } },
+  },
   {
     id: 'lofi-desk',
     pack: 'core',
@@ -34,7 +52,7 @@ const localScenes: SceneDef[] = [
     id: 'chill-vibes',
     pack: 'lofi-co-scenes',
     kind: 'video',
-    nameKey: 'scene.chillVibes',
+    nameKey: 'scene.chillVibesLofiCo',
     thumb: '/assets/ui/scene-thumbs/chill-vibes.webp',
     variants: /* @__PURE__ */ variants('chill-vibes'),
     // Nhân vật nằm khoảng 58% chiều ngang, 45% chiều dọc của khung 16:9.
@@ -49,5 +67,5 @@ export const allScenes: SceneDef[] = [...publicScenes, ...(isPublicBuild ? [] : 
 
 export const scenes = (): SceneDef[] => onlyEnabled(allScenes);
 export const getScene = (id: string): SceneDef => scenes().find((s) => s.id === id) ?? scenes()[0]!;
-export const DEFAULT_SCENE_ID = 'lofi-desk';
+export const DEFAULT_SCENE_ID = 'chill-porch';
 export const hasScene = (id: string): boolean => scenes().some((s) => s.id === id);

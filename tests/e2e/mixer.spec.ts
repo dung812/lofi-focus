@@ -48,9 +48,9 @@ test('mixer: nhóm, thanh trượt và điều khiển nhạc đều có tên đ
   for (const group of ['Thành phố', 'Ấm cúng', 'Thiên nhiên', 'Nước và thời tiết'])
     await expect(dialog.getByRole('heading', { name: group })).toBeAttached();
 
-  // master + music + 15 ambience sounds
+  // master + music + 16 ambience sounds
   const sliders = dialog.locator('input[type="range"]');
-  await expect(sliders).toHaveCount(17);
+  await expect(sliders).toHaveCount(18);
   for (const el of await sliders.all()) {
     await expect(el).toHaveAttribute('aria-label', /.+/);
     await expect(el).toHaveAttribute('aria-valuetext', /^\d+%$/);
@@ -58,14 +58,15 @@ test('mixer: nhóm, thanh trượt và điều khiển nhạc đều có tên đ
   expect(errors).toEqual([]);
 });
 
-test('lần đầu dùng mix gợi ý của cảnh mặc định (Work): mưa 20 %, không lò sưởi, và cảnh chuyển sang mưa', async ({
+test('lần đầu dùng mix gợi ý của cảnh mặc định (Chill Vibes mới): mưa 20 %, chuông gió 15 %, không lò sưởi, và cảnh chuyển sang mưa', async ({
   page,
 }) => {
   await start(page);
   const dialog = await openMixer(page);
   await expect(dialog.getByRole('slider', { name: 'Mưa thành phố' })).toHaveValue('20');
-  await expect(dialog.getByRole('slider', { name: 'Lò sưởi' })).toHaveValue('0'); // the Work room has no fireplace
-  await expect(dialog.getByRole('slider', { name: 'Gió' })).toHaveValue('0');
+  await expect(dialog.getByRole('slider', { name: 'Chuông gió' })).toHaveValue('15'); // the porch has a wind bell
+  await expect(dialog.getByRole('slider', { name: 'Lò sưởi' })).toHaveValue('0'); // and no fireplace
+  await expect(dialog.getByRole('slider', { name: 'Gió', exact: true })).toHaveValue('0');
   await expect(dialog.getByRole('slider', { name: 'Âm lượng tổng' })).toHaveValue('70');
   await expect(dialog.getByRole('slider', { name: 'Nhạc' })).toHaveValue('60');
   await expect.poll(() => shownVideo(page)).toMatch(/rain-night/);
@@ -113,7 +114,7 @@ test('kéo thanh trượt không làm bottom sheet / panel dịch chuyển, tran
 }) => {
   await start(page, { mix: DRY });
   const dialog = await openMixer(page);
-  const slider = dialog.getByRole('slider', { name: 'Gió' });
+  const slider = dialog.getByRole('slider', { name: 'Gió', exact: true });
   await slider.scrollIntoViewIfNeeded();
   const before = (await dialog.boundingBox())!;
   const box = (await slider.boundingBox())!;
@@ -215,6 +216,7 @@ test('Mặc định đặt lại mix gợi ý; Tắt hết âm nền đưa mọi
 
   await dialog.getByRole('button', { name: 'Mặc định' }).click();
   await expect(dialog.getByRole('slider', { name: 'Mưa thành phố' })).toHaveValue('20');
+  await expect(dialog.getByRole('slider', { name: 'Chuông gió' })).toHaveValue('15');
   await expect(dialog.getByRole('slider', { name: 'Lò sưởi' })).toHaveValue('0');
   await expect(dialog.getByRole('slider', { name: 'Chim hót' })).toHaveValue('0');
   await expect.poll(() => shownVideo(page), { timeout: 10_000 }).toMatch(/rain/);
@@ -263,7 +265,7 @@ for (const [name, raw] of [
     const errors = await start(page, { mix: raw });
     const dialog = await openMixer(page);
     await expect(dialog.getByRole('slider', { name: 'Mưa thành phố' })).toHaveValue('20');
-    await expect(dialog.getByRole('slider', { name: 'Gió' })).toHaveValue('0');
+    await expect(dialog.getByRole('slider', { name: 'Gió', exact: true })).toHaveValue('0');
     await expect(dialog.getByRole('radio', { name: 'Chill' })).toBeChecked();
     expect(errors).toEqual([]);
   });
@@ -283,7 +285,7 @@ test('id lạ và số ngoài khoảng trong lofi.mix bị loại / kẹp lại'
   const dialog = await openMixer(page);
   await expect(dialog.getByRole('slider', { name: 'Âm lượng tổng' })).toHaveValue('100');
   await expect(dialog.getByRole('slider', { name: 'Nhạc' })).toHaveValue('0');
-  await expect(dialog.getByRole('slider', { name: 'Gió' })).toHaveValue('100');
+  await expect(dialog.getByRole('slider', { name: 'Gió', exact: true })).toHaveValue('100');
   await expect(dialog.getByRole('slider', { name: 'Chim hót' })).toHaveValue('0');
 });
 
@@ -497,8 +499,8 @@ test('âm nền chỉ tải khi dùng; file lỗi hoặc không giải mã đư�
   await setSlider(dialog.getByRole('slider', { name: 'Chim hót' }), 40);
   await expect.poll(() => requested).toContain('birds');
 
-  await setSlider(dialog.getByRole('slider', { name: 'Gió' }), 50);
-  await expect(dialog.getByRole('slider', { name: 'Gió' })).toHaveValue('0'); // 404 → back to 0
+  await setSlider(dialog.getByRole('slider', { name: 'Gió', exact: true }), 50);
+  await expect(dialog.getByRole('slider', { name: 'Gió', exact: true })).toHaveValue('0'); // 404 → back to 0
   await setSlider(dialog.getByRole('slider', { name: 'Suối' }), 50);
   await expect(dialog.getByRole('slider', { name: 'Suối' })).toHaveValue('0'); // undecodable → back to 0
 

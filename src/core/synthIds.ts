@@ -10,6 +10,7 @@ export const SYNTH_IDS = [
   'fireplace',
   'campfire',
   'fan',
+  'wind-chimes',
   'forest',
   'forest-rain',
   'birds',

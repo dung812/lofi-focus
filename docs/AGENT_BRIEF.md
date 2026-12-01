@@ -8,6 +8,18 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (Phase 5 prepared: the repository is deploy-ready, Dung runs the Cloudflare steps)
 
+**2026-12-01: the new Chill Vibes scene and wind chimes.** Dung's own porch scene (`chill-porch`, pack `core`, corgi, cat, wind bell;
+four 1280x720 videos he designed) is now the **default scene in every build**: public = Chill Vibes and Work, local = Chill Vibes, Work and
+"Chill Vibes (lofi.co)". Files made by the new `scripts/import-scene.mjs`: 720p = the original stream copied bit for bit (verified by
+packet hash), 1080p = lanczos upscale at CRF 16 (the source has no 1080p), poster = first frame. New ambient sound **Chuông gió /
+Wind chimes** (`wind-chimes`, made by code, group cozy); first-run mix of the default scene = City rain 20 + Wind chimes 15. 284 unit,
+458 e2e passed. **Not verified:** nobody has listened to the wind chimes in the app yet (Dung to audition); the 1080p files (7-10 MB
+each) on the MatePad and the porch crop on the real S24 / MatePad (`docs/MANUAL_TESTS.md` 31b).
+Later the same day: Dung found the porch soft on his 4K monitor (720p source stretched 3x). Added a 2160p tier
+(`core/videoQuality.ts`, used by `SceneStage` and the offline pack) and `scripts/upscale-scene.mjs` (Real-ESRGAN x3 + falling-leaf
+removal for `day`). **Waiting:** running Real-ESRGAN was blocked by the agent's permission classifier, so Dung runs the script
+himself (command in the final report); then set `variants('chill-porch', true)`, compare, add an e2e case at deviceScaleFactor 2.
+
 Dung chose to deploy on Cloudflare (2026-11-30). **Done in the repository:** `public/_headers` (security headers, strict CSP,
 cache rules, noindex), `docs/DEPLOY.md` (click-by-click, Method A = Wrangler from his computer, no GitHub needed; Method B = Git),
 `scripts/smoke-deploy.mjs` (`pnpm smoke <url>`), the public build now also fails if any text file of `dist/` names a local-only

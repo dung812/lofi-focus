@@ -5,6 +5,7 @@
   import { viewport } from '../layout/viewport.svelte';
   import { cssMs } from '../ui/css';
   import type { VideoVariant } from '$content';
+  import { videoQuality, videoSrc } from '$core/videoQuality';
 
   /**
    * Hai lớp <video> chồng nhau, chuyển cảnh bằng crossfade opacity (~1.2 s).
@@ -16,8 +17,9 @@
     sceneState.scene.variants.day ?? Object.values(sceneState.scene.variants)[0],
   );
   const current = $derived(variant ?? fallback);
-  // Điện thoại dùng bản 720p cho nhẹ pin và dữ liệu; tablet và desktop dùng 1080p.
-  const srcFor = (v: VideoVariant) => (viewport.layout === 'phone' ? v.src720 : v.src1080);
+  // Phones play 720p (battery, data); tablets and desktops 1080p, or 2160p when the screen has that many pixels to fill.
+  const quality = $derived(videoQuality(viewport.layout, viewport.width, viewport.height, viewport.dpr));
+  const srcFor = (v: VideoVariant) => videoSrc(v, quality);
   const objectPosition = $derived(
     viewport.orientation === 'portrait' ? sceneState.scene.focus.portrait : sceneState.scene.focus.landscape,
   );

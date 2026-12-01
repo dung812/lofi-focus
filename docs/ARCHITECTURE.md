@@ -283,7 +283,9 @@ uses a different local database than `d1 execute`, and the function then fails w
 - **Scenes are data** (`src/content/scenes.ts`): each has four variants (`day`, `night`, `rainDay`, `rainNight`; files
   `public/assets/scenes/<folder>/{day,night,rain-day,rain-night}.{1080.mp4,720.mp4,webp}` plus a thumbnail in
   `public/assets/ui/scene-thumbs/`), a `focus` crop point per orientation, an accent colour and a suggested first-run mix. The list
-  order is the order in the picker; the first one (`lofi-desk`, shown as "Work") is the default in every build.
+  order is the order in the picker; the first one is the default in every build. Since 2026-12-01 that is `chill-porch`
+  ("Chill Vibes", Dung's own artwork: a country porch with a corgi, a cat and a wind bell), then `lofi-desk` ("Work"); locally the
+  lofi.co scene follows as "Chill Vibes (lofi.co)". So the public build shows two scenes (both pack `core`), the local build three.
 - **Choosing a scene** (dock button "Cảnh", `lib/scene/ScenePanel.svelte`, shown only when the build has more than one scene) changes
   only the picture and its effects (`sceneState.select` saves `sceneId` in `lofi.settings`). Music, ambient sounds, presets and the
   mix are shared by all scenes; a scene's `suggestedMix` is only used for the first-run mix of the default scene. A saved id that
@@ -295,7 +297,10 @@ uses a different local database than `d1 execute`, and the function then fails w
   fails the build if a file or a `sw.js` entry is left. `pnpm build` (local, and what e2e runs) keeps everything.
   `pnpm verify` runs both builds. Today the only local-only pack is `lofi-co-scenes` (the lofi.co "Chill Vibes" scene).
 - **The public build has no lofi.co content:** the scene (`lofi-co-scenes`) and the 15 lofi.co recordings (`lofi-co-legacy`) are
-  local-only. The 15 ambient sounds of the app (same ids, groups, names and Lucide icons in every build, so a saved mix, a preset or a
+  local-only. The 16 ambient sounds of the app (the 16th, **wind chimes** `wind-chimes`, group cozy, added 2026-12-01 for the porch
+  scene: six pentatonic tubes D5-D6 with the inharmonic modes of a free-free tube, struck more often in gusts, the same strikes in both
+  ears with each tube panned; lofi.co had no such recording, so with `VITE_LOFI_CO_SOUNDS=true` it stays the app's own sound,
+  `withLofiCoRecordings()`) (same ids, groups, names and Lucide icons in every build, so a saved mix, a preset or a
   share link works anywhere) are made by code: `core/ambienceSynth.ts` (pure DSP, seeded, 24 kHz, 30 s loops, mono or stereo; seamless
   because noise is filtered circularly, modulations have whole cycles per loop and random events wrap around the end),
   `core/synthIds.ts` (the ids and the `synth:<id>` source form, tiny, in the main bundle), and the engine renders a sound into an
@@ -305,10 +310,22 @@ uses a different local database than `d1 execute`, and the function then fails w
   projects run against (they test file loading, 404s and the service-worker cache), while the `public` project (port 4174) tests
   the deployed build with the sounds made by code. `pnpm dev:public` runs the dev server with the public content. To use a real
   recording for one sound, give that manifest entry a file `src`.
-- **Adding a scene later** (for example the new Chill Vibes with the dog on the porch): drop the files in
-  `public/assets/scenes/<folder>/`, the thumbnail in `scene-thumbs/`, add an entry to `allScenes` in the right pack, add `scene.<x>`
-  to `vi.ts` / `en.ts`. The lofi.co `chill-vibes` entry can stay beside it locally; give the new scene another id (or retire the old one
-  by changing its pack). No UI code changes.
+- **Adding a scene**: put the four videos in a folder named `day|sang`, `night|toi`, `rain-day|sang-mua`, `rain-night|toi-mua`
+  (`.mp4`) and run `node scripts/import-scene.mjs --src <folder> --id <scene-id>` (needs ffmpeg on the PATH or in `FFMPEG`). It writes
+  `public/assets/scenes/<id>/` and the picker thumbnail. It never re-encodes what it does not have to: the `.720.mp4` of a 720p
+  source is the original video stream copied bit for bit (only the audio track is dropped and the index moved to the front); the
+  `.1080.mp4` of a 720p source is a lanczos upscale at x264 CRF 16 (SSIM 0.994 against the uncompressed upscale: visually lossless,
+  but no more detail than the source); a 1080p source would be copied as is. Then add an entry to `allScenes` in the right pack and
+  `scene.<x>` to `vi.ts` / `en.ts`. No UI code changes. `chill-porch` was made this way from Dung's 1280x720, 24 fps, 10 s loops
+  (about 3-4 Mbit/s: 720p files 3.5-4.8 MB, 1080p files 7.3-10 MB, larger than the other scenes because nothing was squeezed).
+- **Video quality for large screens** (`core/videoQuality.ts`): phones play 720p; elsewhere the device pixels the video must cover
+  (`max(width, height * 16 / 9) * devicePixelRatio`) decide: above 2200 a scene's optional `src2160` is played (a 4K monitor, a 1440p
+  one at 150 %, the MatePad), otherwise 1080p. The offline pack downloads the same file. A 720p source stays soft on such screens
+  whatever the encoder does (Dung's 4K monitor stretched it 3x): `scripts/upscale-scene.mjs` upscales the frames x3 with Real-ESRGAN
+  (`realesr-animevideov3`, made for drawn pictures; an external GPU tool, not a dependency) and writes `.2160.mp4` (CRF 18, capped at
+  16 Mbit/s so a 10 s loop stays under the 25 MiB per file of Pages), a real `.1080.mp4` scaled down from it, and a 1920 poster.
+  `--clean day` first removes falling leaves (a temporal median on pixels that are normally still; moving parts are never touched)
+  and re-encodes that variant's 720p. A scene uses its 2160p files with `variants(folder, true)`.
 
 ## Deployment (Phase 5)
 

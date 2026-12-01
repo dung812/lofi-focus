@@ -15,7 +15,8 @@ mật khẩu hay token của bạn; việc đăng nhập tự bạn làm trong t
 `localOnly`), and fails if any trace is left. The 15 **ambient sounds the app has everywhere** (local and deployed) are now its own:
 made by code (`src/core/ambienceSynth.ts`: filtered noise, resonators, random events; no recording and no file, rendered in the
 browser the first time a sound is turned up, a fraction of a second). Their icons are Lucide icons. So the deployed app has the
-Work scene (your own artwork), the Creative Commons and your own tracks, the 15 ambient sounds with rain changing the scene,
+new Chill Vibes (porch, the default) and Work scenes (your own artwork), the Creative Commons and your own tracks, the 16 ambient
+sounds (wind chimes included) with rain changing the scene,
 pomodoro, tasks, statistics, presets, sync and the offline pack: the same features as your local build.
 
 **The city rain is a recording**, not code (Dung found the synthetic rain not as good): `public/assets/ambience/gentle-rain.mp3`, a

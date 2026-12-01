@@ -114,10 +114,14 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
 29. **Work scene.** A fresh start shows the new "Work" scene (the programmer, the cat, the city window). Day, night and rain look right
     and loop without a visible jump; on the S24 (portrait) the crop keeps the monitor, mug and cat; on the MatePad in both orientations.
     Is anything cut off that should not be (the `focus` points are set from the notes that came with the pack)?
-30. **Scene picker.** Dock, "Cảnh": two scenes, Work selected. Choose Chill Vibes (lofi.co): the picture crossfades, the music and the
-    sliders do not move, and the choice is still there after a reload. Choose Work again.
-31. **Public build.** `pnpm build:public && pnpm preview`: there is no "Cảnh" button, only Work is shown, `dist/assets/scenes` has only
-    `lofi-desk`, and Settings, Music and licences does not list the lofi.co scene pack.
+30. **Scene picker.** Dock, "Cảnh": three scenes locally (Chill Vibes, Work, Chill Vibes (lofi.co)), Chill Vibes selected. Choose
+    Chill Vibes (lofi.co): the picture crossfades, the music and the sliders do not move, and the choice is still there after a reload.
+    Choose Chill Vibes again.
+31. **Public build.** `pnpm build:public && pnpm preview`: "Cảnh" shows two scenes (Chill Vibes, Work), `dist/assets/scenes` has only
+    `chill-porch` and `lofi-desk`, and Settings, Music and licences does not list the lofi.co scene pack.
+    31b. **New Chill Vibes (porch) and wind chimes.** A fresh start shows the porch scene, rain at night, with City rain 20 % and Wind chimes
+    15 %. Day, night, rain day, rain night loop without a visible jump; on the S24 (portrait) the crop keeps the corgi; on the MatePad
+    the 1080p files play smoothly. Wind chimes (mixer, Ấm cúng): pleasant, not too sharp, no click every 30 s.
 
 ## Phase 5 - after the deployment (follow `docs/DEPLOY.md`)
 

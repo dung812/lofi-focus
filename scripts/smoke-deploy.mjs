@@ -87,7 +87,7 @@ const samples = [
   '/sw.js',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
-  '/assets/scenes/lofi-desk/day.720.mp4',
+  '/assets/scenes/chill-porch/day.720.mp4',
 ];
 if (script) samples.push(script);
 for (const path of samples) {
@@ -131,7 +131,7 @@ await check('the service worker is served as JavaScript', async () => {
 await check(
   'a media file answers a Range request with 206 and the right bytes (200 is a warning)',
   async () => {
-    const res = await get('/assets/scenes/lofi-desk/day.720.mp4', { headers: { Range: 'bytes=0-99' } });
+    const res = await get('/assets/scenes/chill-porch/day.720.mp4', { headers: { Range: 'bytes=0-99' } });
     if (res.status === 200) {
       await res.arrayBuffer();
       return {

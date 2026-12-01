@@ -6,6 +6,7 @@ import IUsers from '~icons/lucide/users';
 import IFlame from '~icons/lucide/flame';
 import ICampfire from '~icons/lucide/flame-kindling';
 import IFan from '~icons/lucide/fan';
+import IBell from '~icons/lucide/bell-ring';
 import ITrees from '~icons/lucide/trees';
 import IDrizzle from '~icons/lucide/cloud-drizzle';
 import IBird from '~icons/lucide/bird';
@@ -27,6 +28,7 @@ const icons: Record<string, IconComponent> = {
   flame: IFlame,
   'flame-kindling': ICampfire,
   fan: IFan,
+  'bell-ring': IBell,
   trees: ITrees,
   'cloud-drizzle': IDrizzle,
   bird: IBird,

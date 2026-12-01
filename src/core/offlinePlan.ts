@@ -1,3 +1,5 @@
+import { videoSrc, type VideoFiles, type VideoQuality } from './videoQuality.ts';
+
 /**
  * The offline media pack: which files to download and how far along we are. Pure; the download itself is in
  * lib/offline (it needs `fetch` and the Cache Storage).
@@ -17,8 +19,8 @@ export interface OfflineFile {
 export interface OfflineSources {
   musicSrcs: readonly string[];
   ambienceSrcs: readonly string[];
-  /** one entry per scene variant: both qualities, the plan picks one */
-  videos: readonly { src1080: string; src720: string }[];
+  /** one entry per scene variant: every quality it has, the plan picks one */
+  videos: readonly VideoFiles[];
 }
 
 /** `/assets/a b.mp3` → `/assets/a%20b.mp3`, the form in the Cache Storage keys (unparsable input is returned as is). */
@@ -31,10 +33,10 @@ export function canonicalPath(path: string): string {
 }
 
 /**
- * Every file of the pack, once each (duplicates removed). Videos: only the quality this device plays (720p on phones,
- * 1080p elsewhere), the other one would never be used there.
+ * Every file of the pack, once each (duplicates removed). Videos: only the quality this device plays (`videoQuality`:
+ * 720p on phones, 1080p or 2160p elsewhere), the others would never be used there.
  */
-export function buildOfflinePlan(src: OfflineSources, phone: boolean): OfflineFile[] {
+export function buildOfflinePlan(src: OfflineSources, quality: VideoQuality): OfflineFile[] {
   const seen = new Set<string>();
   const out: OfflineFile[] = [];
   const add = (raw: string, kind: OfflineKind) => {
@@ -47,7 +49,7 @@ export function buildOfflinePlan(src: OfflineSources, phone: boolean): OfflineFi
   for (const u of src.musicSrcs) add(u, 'music');
   // sounds made by code (`synth:<id>`) are not files: nothing to download
   for (const u of src.ambienceSrcs) if (u.startsWith('/')) add(u, 'ambience');
-  for (const v of src.videos) add(phone ? v.src720 : v.src1080, 'video');
+  for (const v of src.videos) add(videoSrc(v, quality), 'video');
   return out;
 }
 

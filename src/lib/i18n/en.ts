@@ -5,7 +5,8 @@ export const en: Record<MessageKey, string> = {
   'app.tapToStart': 'Tap to start',
   'app.tapToStartHint': 'Turn on sound and enter your focus space',
 
-  'scene.chillVibes': 'Chill Vibes',
+  'scene.chill': 'Chill Vibes',
+  'scene.chillVibesLofiCo': 'Chill Vibes (lofi.co)',
 
   'dock.mixer': 'Sounds',
   'dock.focus': 'Focus',
@@ -397,6 +398,7 @@ export const en: Record<MessageKey, string> = {
   'ambience.fireplace': 'Fireplace',
   'ambience.campfire': 'Campfire',
   'ambience.fan': 'Fan',
+  'ambience.wind-chimes': 'Wind chimes',
   'ambience.forest': 'Forest',
   'ambience.forest-rain': 'Forest rain',
   'ambience.birds': 'Birds',
@@ -493,5 +495,5 @@ export const en: Record<MessageKey, string> = {
   'scenes.localOnly': 'Local build only',
   'coach.mixerMusic': 'Pick the music and set the volume and play mode here.',
   'credits.synth':
-    'The ambient sounds (wind, fire, waves…) are made by the app itself with code; no recording is used. Only "City rain" is a recording provided by the owner.',
+    'The ambient sounds (wind, fire, waves, wind chimes…) are made by the app itself with code; no recording is used. Only "City rain" is a recording provided by the owner.',
 };

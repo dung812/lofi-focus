@@ -1,7 +1,7 @@
 # Lofi Focus
 
 Ứng dụng web (PWA) nhẹ, chạy local-first: cảnh lofi (video ngày/đêm/mưa, có thể tự đổi theo giờ máy), nhạc theo mood, bộ trộn
-15 âm thanh nền (kéo âm mưa thì cảnh chuyển sang mưa), preset và liên kết chia sẻ mix, pomodoro, việc cần làm, thống kê,
+16 âm thanh nền (kéo âm mưa thì cảnh chuyển sang mưa), preset và liên kết chia sẻ mix, pomodoro, việc cần làm, thống kê,
 sao lưu, gói media dùng ngoại tuyến, và đồng bộ giữa PC, điện thoại và tablet bằng mã chia sẻ (không cần tài khoản).
 
 Stack: Svelte 5 + Vite + TypeScript. Mục tiêu thiết bị: PC (Chrome), Samsung S24 Ultra, HUAWEI MatePad 11.5 (tỉ lệ 3:2).
