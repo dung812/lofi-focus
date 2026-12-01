@@ -28,6 +28,13 @@ const publicPacks: Pack[] = [
       'Bản ghi tiếng mưa do chủ app cung cấp (cắt từ video "Gentle Rain"); chủ app chịu trách nhiệm về giấy phép của bản ghi này.',
   },
   {
+    id: 'cc-sounds',
+    enabled: true,
+    name: 'Âm nền Creative Commons',
+    license:
+      'Bản ghi âm có tác giả và giấy phép riêng (xem danh sách ở trên). Đã cắt thành vòng lặp và chỉnh âm lượng cho app.',
+  },
+  {
     id: 'personal',
     enabled: true,
     name: 'Nhạc cá nhân',

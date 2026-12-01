@@ -20,7 +20,8 @@ Later the same day: Dung found the porch soft on his 4K monitor (720p source str
 removal for `day`). **Waiting:** running Real-ESRGAN was blocked by the agent's permission classifier, so Dung runs the script
 himself (command in the final report). **Done:** Dung ran it, checked it on his 4K monitor ("very sharp"), `variants('chill-porch',
 true)` is on (he said no extra e2e was needed for it). Then, at his request, the change between variants got a tinted veil
-(`core/sceneTransition.ts`, see ARCHITECTURE "Veil between two pictures") so day to rain no longer jumps in colour.
+(`core/sceneTransition.ts`, see ARCHITECTURE "Veil between two pictures") so day to rain no longer jumps in colour. Then the wind chimes became a CC BY recording Dung chose ("Chimes.wav" by
+juskiddink, Freesound 86277, 80 s loop, credited on the licences page; see ARCHITECTURE "Wind chimes are a recording").
 
 Dung chose to deploy on Cloudflare (2026-11-30). **Done in the repository:** `public/_headers` (security headers, strict CSP,
 cache rules, noindex), `docs/DEPLOY.md` (click-by-click, Method A = Wrangler from his computer, no GitHub needed; Method B = Git),

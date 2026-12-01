@@ -5,6 +5,7 @@
   import { audio } from '../audio/audio.svelte';
 
   const credited = tracks().filter((x) => x.license);
+  const creditedSounds = ambiences().filter((a) => a.credit);
 </script>
 
 <p class="hint">{t('credits.hint')}</p>
@@ -15,6 +16,16 @@
       <span class="by">{tr.artist}</span>
       <a href={tr.license!.url} target="_blank" rel="noopener noreferrer" class="lic">
         {t('credits.license')}: {tr.license!.name}
+      </a>
+    </li>
+  {/each}
+  {#each creditedSounds as a (a.id)}
+    {@const c = a.credit!}
+    <li data-credit-ambience={a.id}>
+      <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" class="title">{c.title}</a>
+      <span class="by">{t(a.nameKey)} · {c.artist}</span>
+      <a href={c.license.url} target="_blank" rel="noopener noreferrer" class="lic">
+        {t('credits.license')}: {c.license.name}
       </a>
     </li>
   {/each}

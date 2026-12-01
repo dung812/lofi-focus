@@ -239,7 +239,7 @@ describe('ambient sounds made by code: each one sounds like what it is called (s
     ].sort((a, b) => a - b)[Math.round((250 * size) / SYNTH_RATE)]!;
     for (const hz of [587.33, 659.26, 739.99, 880, 987.77, 1174.66])
       expect(at(hz) / floor, `${hz} Hz`).toBeGreaterThan(100);
-    expect(band(s, 500, 12000) / total(s)).toBeGreaterThan(0.8); // the breeze under them stays faint
+    expect(band(s, 500, 12000) / total(s)).toBeGreaterThan(0.95); // nothing but the chimes (no breeze under them)
     // the two ears hear the same chimes (correlated), unlike the independent channels of rain or wind
     let dot = 0;
     for (let i = 0; i < N; i++) dot += left[i]! * right[i]!;

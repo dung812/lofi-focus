@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { tracks, tracksOfMood, type TrackDef } from '../../src/content';
+import { allAmbiences, tracks, tracksOfMood, type TrackDef } from '../../src/content';
 import { formatClock } from '../../src/core/clock';
 import {
   closePanel,
@@ -179,8 +179,8 @@ test('mưa không nhấp nháy khi kéo qua ngưỡng nhanh', async ({ page }) =
     await setSlider(rain, 0);
     await page.waitForTimeout(60);
   }
-  await page.waitForTimeout(900);
-  expect(await shownVideo(page)).not.toMatch(/rain/);
+  // it ends dry; a picture change takes the veil (0.7 s) plus the crossfade, so wait for it instead of a fixed delay
+  await expect.poll(() => shownVideo(page), { timeout: 5_000 }).not.toMatch(/rain/);
 });
 
 test('đổi ngày / đêm khi đang mưa giữ biến thể mưa, vẫn chỉ một video giải mã', async ({ page }) => {
@@ -431,8 +431,17 @@ test('Cài đặt: trang "Nhạc và giấy phép" liệt kê tác giả, giấy
       dialog.getByRole('link', { name: `Giấy phép: ${tr.license!.name}` }).first(),
     ).toHaveAttribute('href', tr.license!.url);
   }
-  // the track list only: the asset packs are listed below it in their own list
-  await expect(dialog.locator('ul:not([data-testid="credits-packs"]) > li')).toHaveCount(credited.length);
+  // the credited recordings of ambient sounds (the wind chimes) are listed with the tracks
+  const sounds = allAmbiences.filter((a) => a.credit);
+  for (const a of sounds)
+    await expect(dialog.getByRole('link', { name: a.credit!.title, exact: true })).toHaveAttribute(
+      'href',
+      a.credit!.sourceUrl,
+    );
+  // the credits list only: the asset packs are listed below it in their own list
+  await expect(dialog.locator('ul:not([data-testid="credits-packs"]) > li')).toHaveCount(
+    credited.length + sounds.length,
+  );
 });
 
 test('Media Session có tên bài, nghệ sĩ và trạng thái phát', async ({ page }) => {

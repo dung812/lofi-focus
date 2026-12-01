@@ -48,14 +48,19 @@ describe('content manifests', () => {
     const mixed = withLofiCoRecordings();
     expect(mixed.map(key)).toEqual(allAmbiences.map(key));
     for (const a of mixed)
-      if (a.id === 'wind-chimes') expect(a.src).toBe('synth:wind-chimes');
+      if (a.id === 'wind-chimes') expect(a.src).toBe('/assets/ambience/wind-chimes-juskiddink.mp3');
       else expect(a.pack, a.id).toBe('lofi-co-legacy');
   });
 
   it('the ambient sounds of the app are made by code, except the city rain (a recording the owner provided)', () => {
     for (const a of allAmbiences) {
       if (a.id === 'city-rain') expect(a.src).toBe('/assets/ambience/gentle-rain.mp3');
-      else expect(parseSynthSrc(a.src), a.id).toBe(a.id);
+      else if (a.id === 'wind-chimes') {
+        // a Creative Commons recording: it must carry its credit
+        expect(a.src).toBe('/assets/ambience/wind-chimes-juskiddink.mp3');
+        expect(a.pack).toBe('cc-sounds');
+        expect(a.credit).toMatchObject({ artist: 'juskiddink', license: { name: 'CC BY 4.0' } });
+      } else expect(parseSynthSrc(a.src), a.id).toBe(a.id);
     }
   });
 

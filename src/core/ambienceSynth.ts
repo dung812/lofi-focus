@@ -675,7 +675,7 @@ function tubeRing(rate: number, hz: number, rnd: Rnd): { low: Float32Array; high
   return { low, high };
 }
 
-/** Wind chimes on a porch: tubes struck more often when the breeze picks up, over a faint breeze. */
+/** Wind chimes on a porch: only the tubes, struck more often when the breeze picks up (the breeze itself is not heard). */
 function windChimes(e: Env): Float32Array {
   const { n, rate, channel } = e;
   const shared = seeded(CHIME_SEED); // strikes and tubes: identical in both channels
@@ -702,17 +702,8 @@ function windChimes(e: Env): Float32Array {
     addEvent(chimes, at, t.low, v * side);
     addEvent(chimes, at, t.high, Math.pow(v, 1.6) * side);
   }
-  // a faint breeze under them, different in each ear
-  const breeze = shape(
-    norm(svf(white(e), 'lp', (i) => 300 + 700 * g[i]!, 0.8, rate)),
-    (i) => 0.3 + 0.7 * g[i]!,
-  );
-  return finish(
-    mix([
-      [norm(chimes), 1],
-      [breeze, 0.1],
-    ]),
-  );
+  // only the chimes: no breeze or other sound under them (Dung, 2026-12-01)
+  return finish(chimes);
 }
 
 /* ------------------------------------------------------------------- public */

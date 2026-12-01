@@ -495,5 +495,5 @@ export const en: Record<MessageKey, string> = {
   'scenes.localOnly': 'Local build only',
   'coach.mixerMusic': 'Pick the music and set the volume and play mode here.',
   'credits.synth':
-    'The ambient sounds (wind, fire, waves, wind chimes…) are made by the app itself with code; no recording is used. Only "City rain" is a recording provided by the owner.',
+    'The ambient sounds (wind, fire, waves, wind chimes…) are made by the app itself with code; no recording is used. Only "City rain" is a recording provided by the owner, and "Wind chimes" is a Creative Commons recording credited above.',
 };

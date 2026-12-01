@@ -318,6 +318,12 @@ uses a different local database than `d1 execute`, and the function then fails w
   but no more detail than the source); a 1080p source would be copied as is. Then add an entry to `allScenes` in the right pack and
   `scene.<x>` to `vi.ts` / `en.ts`. No UI code changes. `chill-porch` was made this way from Dung's 1280x720, 24 fps, 10 s loops
   (about 3-4 Mbit/s: 720p files 3.5-4.8 MB, 1080p files 7.3-10 MB, larger than the other scenes because nothing was squeezed).
+- **Wind chimes are a recording** (Dung, 2026-12-01: the sound made by code had other sounds in it; he picked one of several
+  recordings): "Chimes.wav" by juskiddink (https://freesound.org/s/86277/, **CC BY 4.0**, large chimes recorded indoors, nothing
+  else), the public HQ preview (184 kbit/s MP3), cut to an **80 s seamless loop** (0.5-80.5 s, the next 3 s crossfaded into the
+  start, +4 dB, soft limit at -1 dB, 192 kbit/s) as `public/assets/ambience/wind-chimes-juskiddink.mp3`, pack `cc-sounds`. Recordings
+  are listed in `RECORDINGS` (`content/ambiences.ts`); an `AmbienceDef.credit` (title, artist, source, licence) is shown on the Music
+  and licences page next to the credited tracks, as CC BY requires. The synthetic chimes (now without the breeze) stay as a fallback.
 - **Veil between two pictures** (`core/sceneTransition.ts`, `SceneStage`): day, rain and night differ a lot (a bright sky against a
   grey one), and a plain 1.2 s crossfade showed a muddy double exposure. When the picture changes (not on the first load, not for the
   same picture in another quality), a gradient tinted like the incoming poster (its top third at the top, its bottom third at the

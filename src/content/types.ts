@@ -91,4 +91,6 @@ export interface AmbienceDef {
   icon: string;
   /** Âm này kéo cảnh sang biến thể mưa (hysteresis: bật ≥10%, tắt <5%, debounce 400 ms). */
   drivesRain?: boolean;
+  /** A recording under a licence that asks for credit: shown on the Music and licences page. */
+  credit?: { title: string; artist: string; sourceUrl: string; license: TrackLicense };
 }

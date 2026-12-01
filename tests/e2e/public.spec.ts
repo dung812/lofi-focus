@@ -19,7 +19,7 @@ const MOOD_FOLDER: Record<string, string> = {
   'Buồn ngủ': 'sleepy',
 };
 const LOCAL_ONLY_URL =
-  /\/assets\/ambience\/(?!gentle-rain\.mp3)|\/ambience-icons\/|\/scenes\/chill-vibes\/|\/scene-thumbs\/chill-vibes/;
+  /\/assets\/ambience\/(?!gentle-rain\.mp3|wind-chimes-juskiddink\.mp3)|\/ambience-icons\/|\/scenes\/chill-vibes\/|\/scene-thumbs\/chill-vibes/;
 // the two sets of sounds share ids, groups and names, so the names come from the manifest
 const AMBIENT_NAMES = allAmbiences.map((a) => vi[a.nameKey as keyof typeof vi] as string);
 
@@ -114,11 +114,11 @@ test('bản public: âm nền do app tự tạo hoạt động đủ 16 âm, mư
   await setSlider(dialog.getByRole('slider', { name: 'Mưa thành phố', exact: true }), 0);
   await expect.poll(() => shownVideo(page), { timeout: 10_000 }).not.toContain('rain');
 
-  // every one of the 16 sounds can be turned on: 15 are made by code (the rain is the file above)
+  // every one of the 16 sounds can be turned on: 14 are made by code (the rain above and the wind chimes are files)
   for (const name of AMBIENT_NAMES) await setSlider(dialog.getByRole('slider', { name, exact: true }), 12);
   await expect
     .poll(async () => (await bufferStats(page)).length, { timeout: 30_000 })
-    .toBeGreaterThanOrEqual(15);
+    .toBeGreaterThanOrEqual(14);
   for (const [i, b] of (await bufferStats(page)).entries()) {
     expect(b.bad, `buffer ${i}`).toBe(0);
     expect(b.rms, `buffer ${i}`).toBeGreaterThan(0.03);
@@ -173,8 +173,9 @@ test('bản public: Cài đặt không nhắc lofi.co, nói rõ âm nền là do
   const dialog = page.getByRole('dialog');
 
   await dialog.getByRole('button', { name: 'Nhạc và giấy phép' }).click();
-  await expect(dialog.getByTestId('credits-packs').locator('li[data-pack]')).toHaveCount(4);
-  for (const id of ['core', 'own-sounds', 'personal', 'cc-music'])
+  await expect(dialog.getByTestId('credits-packs').locator('li[data-pack]')).toHaveCount(5);
+  await expect(dialog.locator('li[data-credit-ambience="wind-chimes"]')).toContainText('juskiddink');
+  for (const id of ['core', 'own-sounds', 'cc-sounds', 'personal', 'cc-music'])
     await expect(dialog.locator(`li[data-pack="${id}"]`)).toHaveCount(1);
   await expect(dialog.locator('li[data-pack="lofi-co-legacy"], li[data-pack="lofi-co-scenes"]')).toHaveCount(
     0,
@@ -189,7 +190,7 @@ test('bản public: Cài đặt không nhắc lofi.co, nói rõ âm nền là do
   const offline = page.getByRole('dialog');
   await expect(offline.locator('li[data-kind]')).toHaveCount(3);
   await expect(offline.locator('li[data-kind="music"]')).toBeVisible();
-  await expect(offline.locator('li[data-kind="ambience"]')).toContainText('/ 1'); // only the rain recording is a file
+  await expect(offline.locator('li[data-kind="ambience"]')).toContainText('/ 2'); // the rain and the wind chimes are files
   // the two scenes of the app, each with day, night, rain day, rain night (rain can happen again)
   await expect(offline.locator('li[data-kind="video"]')).toContainText('/ 8');
 });

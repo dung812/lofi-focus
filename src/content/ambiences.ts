@@ -40,14 +40,31 @@ const build = (pack: string, src: (id: string) => string): AmbienceDef[] =>
   }));
 
 /**
- * The sounds of the app: made by code (core/ambienceSynth.ts), original, no files, in every build. Their source is written
- * `synth:<id>`; the audio engine renders them the first time they are turned up.
+ * Sounds that are recordings instead of code: a file `src`, the pack that holds it and, when the licence asks for it, the
+ * credit. The sounds made by code for the same ids stay in core/ambienceSynth.ts as a fallback.
+ */
+const RECORDINGS: Record<string, Partial<AmbienceDef>> = {
+  // the owner's recording: a 30 s loop cut from "Gentle Rain"
+  'city-rain': { pack: 'own-sounds', src: '/assets/ambience/gentle-rain.mp3' },
+  // chosen by Dung (2026-12-01): only chimes, no wind; an 80 s seamless loop cut from the 2 min recording, +4 dB
+  'wind-chimes': {
+    pack: 'cc-sounds',
+    src: '/assets/ambience/wind-chimes-juskiddink.mp3',
+    credit: {
+      title: 'Chimes.wav',
+      artist: 'juskiddink',
+      sourceUrl: 'https://freesound.org/s/86277/',
+      license: { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
+    },
+  },
+};
+
+/**
+ * The sounds of the app, in every build: made by code (core/ambienceSynth.ts, source `synth:<id>`, rendered by the engine the
+ * first time they are turned up), except the recordings above.
  */
 const originalAmbiences = (): AmbienceDef[] =>
-  build('core', synthSrc).map((a) =>
-    // the city rain is a recording the owner provided (30 s loop cut from "Gentle Rain"); the sound made by code stays as a fallback
-    a.id === 'city-rain' ? { ...a, pack: 'own-sounds', src: '/assets/ambience/gentle-rain.mp3' } : a,
-  );
+  build('core', synthSrc).map((a) => ({ ...a, ...RECORDINGS[a.id] }));
 
 /**
  * The recordings that came with lofi.co (personal use only, local-only pack: never in the deployed build). Nothing uses them
