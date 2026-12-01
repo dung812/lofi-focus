@@ -42,6 +42,10 @@ export interface SceneDef {
   /** 'video' = các biến thể là file mp4; 'svg' = scene vẽ bằng code (dùng cho Café/Desk sau này). */
   kind: 'video' | 'svg';
   nameKey: string;
+  /** A name shown as it is (an imported scene), instead of the translated `nameKey`. */
+  name?: string;
+  /** Imported from files on this device (lib/scene/imported.svelte.ts), not part of the app. */
+  imported?: boolean;
   thumb: string;
   variants: Partial<Record<VariantKey, VideoVariant>>;
   focus: SceneFocus;

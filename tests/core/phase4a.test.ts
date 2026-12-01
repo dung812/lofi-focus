@@ -305,12 +305,13 @@ describe('offline plan: file names with spaces', () => {
 });
 
 describe('IndexedDB schema migrations', () => {
-  it('v1 → v2 only adds the presets store; a fresh database gets everything; v2 → v2 adds nothing', () => {
-    expect(DB_VERSION).toBe(2);
+  it('migrations only add stores: v1 gets presets and scenes, v2 gets scenes, a fresh database everything, v3 nothing', () => {
+    expect(DB_VERSION).toBe(3);
     const v1 = ['tasks', 'tags', 'items', 'checks', 'sessions'];
-    expect(storesToCreate(v1).map((s) => s.name)).toEqual(['presets']);
+    expect(storesToCreate(v1).map((s) => s.name)).toEqual(['presets', 'scenes']);
+    expect(storesToCreate([...v1, 'presets']).map((s) => s.name)).toEqual(['scenes']);
     expect(storesToCreate([]).map((s) => s.name)).toEqual(STORES.map((s) => s.name));
-    expect(storesToCreate([...v1, 'presets'])).toEqual([]);
+    expect(storesToCreate([...v1, 'presets', 'scenes'])).toEqual([]);
   });
 
   it('the v1 stores are unchanged (migrations never rewrite)', () => {

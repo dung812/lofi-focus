@@ -6,6 +6,7 @@
  * When IndexedDB is unavailable (some private modes) a memory fallback keeps the app working, without persistence.
  */
 import type { PresetRec } from '$core/presets';
+import type { ImportedSceneRec } from '$core/sceneImport';
 import type { SessionRec } from '$core/sessionLogic';
 import type { CheckRec } from '$core/taskOps';
 import type { ItemRec, TagRec, TaskRec } from '$core/transferLogic';
@@ -18,6 +19,8 @@ export interface Store<T> {
   getAll(): Promise<T[]>;
   put(rec: T): Promise<void>;
   putMany(recs: readonly T[]): Promise<void>;
+  /** Deletes one record for good (only imported scenes: they hold big files; everything else uses tombstones). */
+  remove(id: string): Promise<void>;
   clear(): Promise<void>;
 }
 
@@ -28,6 +31,8 @@ export interface Db {
   checks: Store<CheckRec>;
   sessions: Store<SessionRec>;
   presets: Store<PresetRec>;
+  /** scenes imported from files on this device; the files are Blobs */
+  scenes: Store<ImportedSceneRec<Blob>>;
   /** false for the memory fallback */
   persistent: boolean;
 }
@@ -43,6 +48,10 @@ export function memoryStore<T>(keyOf: (rec: T) => string): Store<T> {
     },
     putMany: (recs) => {
       for (const r of recs) map.set(keyOf(r), r);
+      return Promise.resolve();
+    },
+    remove: (id) => {
+      map.delete(id);
       return Promise.resolve();
     },
     clear: () => {
@@ -61,6 +70,7 @@ export function memoryDb(): Db {
     checks: memoryStore<CheckRec>((r) => r.key),
     sessions: memoryStore<SessionRec>(byId),
     presets: memoryStore<PresetRec>(byId),
+    scenes: memoryStore<ImportedSceneRec<Blob>>(byId),
     persistent: false,
   };
 }
@@ -82,6 +92,7 @@ function idbStore<T>(db: IDBDatabase, name: string): Store<T> {
         for (const r of recs) s.put(r);
         return undefined;
       }),
+    remove: (id) => run<void>('readwrite', (s) => s.delete(id)),
     clear: () => run<void>('readwrite', (s) => s.clear()),
   };
 }
@@ -91,7 +102,7 @@ function open(): Promise<IDBDatabase> {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      // Migrations only ever add (see schema.ts): v1 → v2 creates `presets`, existing stores and data are untouched.
+      // Migrations only ever add (see schema.ts): v1 → v2 creates `presets`, v2 → v3 `scenes`, existing stores and data are untouched.
       for (const def of storesToCreate([...db.objectStoreNames])) {
         const store = db.createObjectStore(def.name, { keyPath: def.keyPath });
         for (const ix of def.indexes ?? []) store.createIndex(ix.name, ix.keyPath);
@@ -114,6 +125,7 @@ export async function openDb(): Promise<Db> {
       checks: idbStore<CheckRec>(db, 'checks'),
       sessions: idbStore<SessionRec>(db, 'sessions'),
       presets: idbStore<PresetRec>(db, 'presets'),
+      scenes: idbStore<ImportedSceneRec<Blob>>(db, 'scenes'),
       persistent: true,
     };
   } catch (err) {

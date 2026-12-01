@@ -1,10 +1,10 @@
 /**
  * The IndexedDB schema as data, so the upgrade logic is testable without a browser.
- * Migrations only ever ADD stores / indexes (never rewrite or drop): v1 = the five Phase 3 stores, v2 = `presets`.
+ * Migrations only ever ADD stores / indexes (never rewrite or drop): v1 = the five Phase 3 stores, v2 = `presets`, v3 = `scenes` (scenes imported from files on the device, with the files themselves).
  */
 
 export const DB_NAME = 'lofi-focus';
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 export interface StoreDef {
   name: string;
@@ -29,6 +29,7 @@ export const STORES: readonly StoreDef[] = [
     ],
   },
   { name: 'presets', keyPath: 'id', since: 2 },
+  { name: 'scenes', keyPath: 'id', since: 3 },
 ];
 
 /** Stores that must be created when upgrading a database that currently has `existing` object stores. */
