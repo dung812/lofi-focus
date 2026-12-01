@@ -7,4 +7,4 @@ compatibility_date = "2025-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "lofi-focus-sync"
-database_id = "REPLACE-WITH-YOUR-D1-DATABASE-ID"
+database_id = "34590335-535f-41c9-b7e8-31b8092c8cca"
