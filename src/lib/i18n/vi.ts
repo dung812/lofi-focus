@@ -494,6 +494,31 @@ export const vi = {
   'coach.mixerMusic': 'Chọn nhạc, chỉnh âm lượng và chế độ nghe ở đây.',
   'credits.synth':
     'Các âm nền (gió, lửa, sóng, chuông gió…) do app tự tạo bằng code, không dùng bản ghi âm nào. Riêng "Mưa thành phố" là bản ghi do chủ app cung cấp, và "Chuông gió" là bản ghi Creative Commons ghi công ở trên.',
+  'scenes.imported': 'Nhập từ máy này',
+  'scenes.remove': 'Xóa',
+  'scenes.removeAria': 'Xóa cảnh {name} khỏi thiết bị này',
+  'scenes.removeConfirm': 'Xóa cảnh "{name}" khỏi thiết bị này? Bạn có thể nhập lại từ tệp.',
+  'sceneImport.title': 'Nhập cảnh từ tệp',
+  'sceneImport.hint':
+    'Chọn các tệp của cảnh: day.webp, day.1080.mp4, day.720.mp4, night.…, rain-day.…, rain-night.… (mỗi biến thể cần một ảnh và ít nhất một video). Tệp chỉ được lưu trong trình duyệt của thiết bị này: không tải lên đâu, không đồng bộ sang máy khác, mỗi máy tự nhập.',
+  'sceneImport.pick': 'Chọn tệp cảnh…',
+  'sceneImport.pickAgain': 'Chọn lại',
+  'sceneImport.found': 'Nhận ra {files} tệp. Biến thể: {variants}.',
+  'sceneImport.variant.day': 'ngày',
+  'sceneImport.variant.night': 'đêm',
+  'sceneImport.variant.rainDay': 'mưa ngày',
+  'sceneImport.variant.rainNight': 'mưa đêm',
+  'sceneImport.name': 'Tên cảnh',
+  'sceneImport.defaultName': 'Cảnh của tôi',
+  'sceneImport.import': 'Nhập cảnh',
+  'sceneImport.done': 'Đã nhập cảnh và chuyển sang cảnh đó',
+  'sceneImport.err.none':
+    'Không thấy tệp nào đúng tên (day.webp, day.1080.mp4, night.webp …). Chọn lại các tệp trong thư mục của cảnh.',
+  'sceneImport.err.noVariant':
+    'Mỗi biến thể cần một ảnh .webp và ít nhất một video .mp4 cùng tên (ví dụ day.webp và day.1080.mp4).',
+  'sceneImport.err.tooBig': 'Có tệp lớn hơn 80 MB, quá lớn để nhập.',
+  'sceneImport.err.total': 'Tổng dung lượng các tệp vượt 250 MB, quá lớn để nhập.',
+  'sceneImport.err.save': 'Không lưu được cảnh vào trình duyệt (hết dung lượng hoặc bị chặn lưu trữ).',
 } as const;
 
 export type MessageKey = keyof typeof vi;

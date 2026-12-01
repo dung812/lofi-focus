@@ -1,15 +1,57 @@
 <script lang="ts">
   import Icon from '../ui/Icon.svelte';
   import ICheck from '~icons/lucide/check';
-  import { isLocalOnlyPack, scenes } from '$content';
+  import IUpload from '~icons/lucide/upload';
+  import ITrash from '~icons/lucide/trash-2';
+  import { isLocalOnlyPack, type SceneDef } from '$content';
+  import { planSceneImport, VARIANT_STEMS } from '$core/sceneImport';
   import { t } from '../i18n/index.svelte';
+  import { todoUi } from '../todo/todo.svelte';
+  import { importedScenes } from './imported.svelte';
   import { sceneState } from './scene.svelte';
+
+  const nameOf = (s: SceneDef) => s.name ?? t(s.nameKey);
+
+  let picker: HTMLInputElement | undefined = $state();
+  /** the files the person chose, waiting for a name and a confirmation */
+  let chosen = $state.raw<File[]>([]);
+  let name = $state('');
+  let confirmRemove = $state<string | null>(null);
+
+  const plan = $derived(
+    chosen.length > 0
+      ? planSceneImport(chosen.map((f) => ({ name: f.name, size: f.size, type: f.type })))
+      : null,
+  );
+  const variantLabel = (key: keyof typeof VARIANT_STEMS) => t(`sceneImport.variant.${key}`);
+
+  function picked(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    chosen = [...(input.files ?? [])];
+    importedScenes.error = null;
+    if (!name) name = t('sceneImport.defaultName');
+    input.value = ''; // the same files can be chosen again
+  }
+
+  async function doImport() {
+    const id = await importedScenes.importFiles(chosen, name);
+    if (!id) return;
+    sceneState.select(id);
+    chosen = [];
+    name = '';
+    todoUi.notify(t('sceneImport.done'));
+  }
+
+  function cancel() {
+    chosen = [];
+    importedScenes.error = null;
+  }
 </script>
 
 <p class="hint">{t('scenes.hint')}</p>
 
 <ul class="list" data-testid="scene-list">
-  {#each scenes() as s (s.id)}
+  {#each sceneState.all as s (s.id)}
     {@const on = sceneState.sceneId === s.id}
     <li data-scene={s.id}>
       <button
@@ -17,19 +59,99 @@
         class="card"
         class:on
         aria-pressed={on}
-        aria-label={t('scenes.select', { name: t(s.nameKey) })}
+        aria-label={t('scenes.select', { name: nameOf(s) })}
         onclick={() => sceneState.select(s.id)}
       >
         <img src={s.thumb} alt="" width="395" height="222" loading="lazy" decoding="async" />
         <span class="meta">
-          <span class="name">{t(s.nameKey)}</span>
-          {#if isLocalOnlyPack(s.pack)}<span class="tag">{t('scenes.localOnly')}</span>{/if}
+          <span class="name">{nameOf(s)}</span>
+          {#if s.imported}
+            <span class="tag">{t('scenes.imported')}</span>
+          {:else if isLocalOnlyPack(s.pack)}
+            <span class="tag">{t('scenes.localOnly')}</span>
+          {/if}
           {#if on}<span class="check"><Icon icon={ICheck} size={18} /></span>{/if}
         </span>
       </button>
+      {#if s.imported}
+        {#if confirmRemove === s.id}
+          <div class="confirm" role="alert">
+            <span>{t('scenes.removeConfirm', { name: nameOf(s) })}</span>
+            <button
+              type="button"
+              class="ghost danger"
+              onclick={() => {
+                confirmRemove = null;
+                void importedScenes.remove(s.id);
+              }}
+            >
+              {t('scenes.remove')}
+            </button>
+            <button type="button" class="ghost" onclick={() => (confirmRemove = null)}>
+              {t('sync.cancel')}
+            </button>
+          </div>
+        {:else}
+          <button
+            type="button"
+            class="trash"
+            aria-label={t('scenes.removeAria', { name: nameOf(s) })}
+            onclick={() => (confirmRemove = s.id)}
+          >
+            <Icon icon={ITrash} size={18} />
+          </button>
+        {/if}
+      {/if}
     </li>
   {/each}
 </ul>
+
+<section class="import" data-testid="scene-import">
+  <h3>{t('sceneImport.title')}</h3>
+  <p class="hint">{t('sceneImport.hint')}</p>
+  <input
+    bind:this={picker}
+    type="file"
+    class="file"
+    multiple
+    accept=".mp4,.webp,video/mp4,image/webp"
+    data-testid="scene-import-input"
+    aria-hidden="true"
+    tabindex="-1"
+    onchange={picked}
+  />
+  {#if !plan}
+    <button type="button" class="go" onclick={() => picker?.click()}>
+      <Icon icon={IUpload} size={18} />{t('sceneImport.pick')}
+    </button>
+  {:else if plan.ok}
+    <p class="found" data-testid="scene-import-found">
+      {t('sceneImport.found', {
+        files: plan.files.length,
+        variants: plan.variants.map(variantLabel).join(', '),
+      })}
+    </p>
+    <label class="field">
+      <span>{t('sceneImport.name')}</span>
+      <input type="text" bind:value={name} maxlength="40" />
+    </label>
+    <div class="btns">
+      <button type="button" class="go" disabled={importedScenes.busy} onclick={doImport}>
+        {t('sceneImport.import')}
+      </button>
+      <button type="button" class="ghost" onclick={cancel}>{t('sync.cancel')}</button>
+    </div>
+  {:else}
+    <p class="warn" role="alert" data-testid="scene-import-error">{t(plan.error)}</p>
+    <div class="btns">
+      <button type="button" class="go" onclick={() => picker?.click()}>{t('sceneImport.pickAgain')}</button>
+      <button type="button" class="ghost" onclick={cancel}>{t('sync.cancel')}</button>
+    </div>
+  {/if}
+  {#if importedScenes.error}
+    <p class="warn" role="alert" data-testid="scene-import-error">{t(importedScenes.error)}</p>
+  {/if}
+</section>
 
 <style>
   .hint {
@@ -43,6 +165,9 @@
     padding: 0;
     display: grid;
     gap: var(--s-3);
+  }
+  li {
+    position: relative;
   }
   .card {
     display: grid;
@@ -81,6 +206,7 @@
     flex: 1;
     font-family: var(--font-display);
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
   .tag {
     font-size: var(--fs-xs);
@@ -93,5 +219,109 @@
     display: grid;
     place-items: center;
     color: var(--c-accent);
+  }
+  .trash {
+    position: absolute;
+    top: var(--s-3);
+    right: var(--s-3);
+    display: grid;
+    place-items: center;
+    min-width: var(--tap);
+    min-height: var(--tap);
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+  }
+  .confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    padding: var(--s-2) var(--s-3);
+    margin-top: var(--s-2);
+    border-radius: var(--r-md);
+    background: var(--c-surface-raised);
+    font-size: var(--fs-sm);
+  }
+  .confirm span {
+    flex: 1 1 100%;
+    overflow-wrap: anywhere;
+  }
+  .import {
+    display: grid;
+    gap: var(--s-2);
+    margin-top: var(--s-5);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--c-border);
+  }
+  h3 {
+    font-family: var(--font-display);
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  .file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .found {
+    font-size: var(--fs-sm);
+    overflow-wrap: anywhere;
+  }
+  .field {
+    display: grid;
+    gap: var(--s-1);
+    font-size: var(--fs-sm);
+    color: var(--c-text-dim);
+  }
+  .field input {
+    min-height: var(--tap);
+    padding: 0 var(--s-3);
+    border-radius: var(--r-md);
+    border: 1px solid var(--c-border);
+    background: var(--c-surface-raised);
+    color: var(--c-text);
+    font: inherit;
+  }
+  .btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .go,
+  .ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    min-height: var(--tap);
+    padding: 0 var(--s-5);
+    border-radius: var(--r-pill);
+    font-size: var(--fs-sm);
+  }
+  .go {
+    background: var(--c-accent);
+    color: var(--c-accent-ink);
+    font-weight: 600;
+  }
+  .go:disabled {
+    opacity: 0.5;
+  }
+  .ghost {
+    border: 1px solid var(--c-border);
+    background: var(--c-surface-raised);
+  }
+  .ghost.danger {
+    color: var(--c-danger);
+  }
+  .warn {
+    padding: var(--s-2) var(--s-3);
+    border-radius: var(--r-md);
+    background: var(--c-surface-raised);
+    color: var(--c-danger);
+    font-size: var(--fs-sm);
+    overflow-wrap: anywhere;
   }
 </style>

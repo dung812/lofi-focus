@@ -9,7 +9,6 @@
   import IMoon from '~icons/lucide/moon';
   import IMax from '~icons/lucide/maximize';
   import IMin from '~icons/lucide/minimize';
-  import { scenes } from '$content';
   import { t } from '../i18n/index.svelte';
   import { panels, type PanelId } from './panels.svelte';
   import { settings } from '../data/settings.svelte';
@@ -19,11 +18,9 @@
     id: PanelId;
     icon: typeof IMixer;
     key: 'dock.mixer' | 'dock.scenes' | 'dock.focus' | 'dock.stats' | 'dock.settings';
-    /** shown only when the build has more than one scene */
-    needsScenes?: boolean;
   }[] = [
     { id: 'mixer', icon: IMixer, key: 'dock.mixer' },
-    { id: 'scenes', icon: IScenes, key: 'dock.scenes', needsScenes: true },
+    { id: 'scenes', icon: IScenes, key: 'dock.scenes' },
     { id: 'focus', icon: IFocus, key: 'dock.focus' },
     { id: 'stats', icon: IStats, key: 'dock.stats' },
     { id: 'settings', icon: ISettings, key: 'dock.settings' },
@@ -55,7 +52,7 @@
   aria-label={t('app.name')}
 >
   <div class="group">
-    {#each items.filter((i) => !i.needsScenes || scenes().length > 1) as it (it.id)}
+    {#each items as it (it.id)}
       <button
         type="button"
         class="btn"

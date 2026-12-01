@@ -17,6 +17,7 @@ viewport.start(); // ghi data-layout/orient/panel/aspect vào <html> trước kh
 pwa.start();
 audio.init(); // restores the saved mix (and the rain state it implies); sound itself starts on the first tap
 wakeLock.start();
+void import('./lib/scene/imported.svelte').then((m) => m.importedScenes.load()); // scenes imported on this device
 settings.startDayNight(); // automatic day / night (off by default)
 today.start(); // keeps "today" (daily tasks, stats) correct across midnight
 // a #mix=… share link: the preset code is only loaded when one arrived

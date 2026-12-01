@@ -1,5 +1,6 @@
-import { DEFAULT_SCENE_ID, getScene, type SceneDef, type VariantKey } from '$content';
+import { DEFAULT_SCENE_ID, getScene, scenes, type SceneDef, type VariantKey } from '$content';
 import { settings } from '../data/settings.svelte';
+import { importedScenes } from './imported.svelte';
 
 /**
  * Scene state. The chosen scene is saved in the settings; an id that does not exist in this build (for example the lofi.co
@@ -10,7 +11,11 @@ import { settings } from '../data/settings.svelte';
 class SceneState {
   raining = $state(false);
 
-  scene: SceneDef = $derived(getScene(settings.sceneId || DEFAULT_SCENE_ID));
+  /** The scenes of the app plus the ones imported on this device. */
+  all: SceneDef[] = $derived([...scenes(), ...importedScenes.list]);
+  scene: SceneDef = $derived(
+    this.all.find((s) => s.id === settings.sceneId) ?? getScene(settings.sceneId || DEFAULT_SCENE_ID),
+  );
   sceneId: string = $derived(this.scene.id);
   variantKey: VariantKey = $derived(
     this.raining ? (settings.timeOfDay === 'day' ? 'rainDay' : 'rainNight') : settings.timeOfDay,

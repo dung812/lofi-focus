@@ -497,4 +497,30 @@ export const en: Record<MessageKey, string> = {
   'coach.mixerMusic': 'Pick the music and set the volume and play mode here.',
   'credits.synth':
     'The ambient sounds (wind, fire, waves, wind chimes…) are made by the app itself with code; no recording is used. Only "City rain" is a recording provided by the owner, and "Wind chimes" is a Creative Commons recording credited above.',
+  'scenes.imported': 'Imported on this device',
+  'scenes.remove': 'Delete',
+  'scenes.removeAria': 'Delete scene {name} from this device',
+  'scenes.removeConfirm':
+    'Delete the scene "{name}" from this device? You can import it again from the files.',
+  'sceneImport.title': 'Import a scene from files',
+  'sceneImport.hint':
+    "Choose the scene files: day.webp, day.1080.mp4, day.720.mp4, night.…, rain-day.…, rain-night.… (each variant needs a picture and at least one video). The files are kept only in this device's browser: nothing is uploaded or synced, each device imports its own.",
+  'sceneImport.pick': 'Choose scene files…',
+  'sceneImport.pickAgain': 'Choose again',
+  'sceneImport.found': 'Recognised {files} files. Variants: {variants}.',
+  'sceneImport.variant.day': 'day',
+  'sceneImport.variant.night': 'night',
+  'sceneImport.variant.rainDay': 'rainy day',
+  'sceneImport.variant.rainNight': 'rainy night',
+  'sceneImport.name': 'Scene name',
+  'sceneImport.defaultName': 'My scene',
+  'sceneImport.import': 'Import scene',
+  'sceneImport.done': 'Scene imported and selected',
+  'sceneImport.err.none':
+    "No file has a scene name (day.webp, day.1080.mp4, night.webp …). Choose the files in the scene's folder.",
+  'sceneImport.err.noVariant':
+    'Each variant needs a .webp picture and at least one .mp4 video with the same name (for example day.webp and day.1080.mp4).',
+  'sceneImport.err.tooBig': 'A file is larger than 80 MB, too large to import.',
+  'sceneImport.err.total': 'The files together are more than 250 MB, too large to import.',
+  'sceneImport.err.save': 'Could not save the scene in the browser (out of space or storage is blocked).',
 };
