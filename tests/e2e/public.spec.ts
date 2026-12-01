@@ -87,6 +87,7 @@ test('bản public: âm nền do app tự tạo hoạt động đủ 16 âm, mư
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-porch/night');
   await dockButton(page, 'Cảnh').click();
   const picker = page.getByRole('dialog', { name: 'Chọn cảnh' });
+  await expect(picker.locator('li[data-scene]')).toHaveCount(2); // evaluateAll below does not wait
   const ids = await picker
     .locator('li[data-scene]')
     .evaluateAll((list) => list.map((e) => e.getAttribute('data-scene')));

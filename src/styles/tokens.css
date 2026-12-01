@@ -58,6 +58,9 @@
   --dur-base: calc(240ms * var(--motion));
   --dur-slow: calc(420ms * var(--motion));
   --dur-crossfade: calc(1200ms * var(--motion));
+  /* Veil between two different scene pictures (day / rain / night): rises, holds during the crossfade, clears. */
+  --dur-veil-in: calc(700ms * var(--motion));
+  --dur-veil-out: calc(1100ms * var(--motion));
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 

@@ -24,8 +24,8 @@ const publicScenes: SceneDef[] = [
     kind: 'video',
     nameKey: 'scene.chill',
     thumb: '/assets/ui/scene-thumbs/chill-porch.webp',
-    // `true` once scripts/upscale-scene.mjs has made the .2160.mp4 files (AI upscale for large screens)
-    variants: variants('chill-porch', false),
+    // 720p: the originals (day without the falling leaves); 1080p and 2160p: AI upscale (scripts/upscale-scene.mjs)
+    variants: variants('chill-porch', true),
     // A porch in the countryside: corgi ≈ 62 % of the width, wind bell ≈ 78 %, garden on the left. A portrait crop keeps
     // the corgi, the fan and the cat.
     focus: { landscape: '50% 50%', portrait: '64% 50%' },

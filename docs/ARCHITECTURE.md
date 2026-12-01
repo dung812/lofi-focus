@@ -318,12 +318,19 @@ uses a different local database than `d1 execute`, and the function then fails w
   but no more detail than the source); a 1080p source would be copied as is. Then add an entry to `allScenes` in the right pack and
   `scene.<x>` to `vi.ts` / `en.ts`. No UI code changes. `chill-porch` was made this way from Dung's 1280x720, 24 fps, 10 s loops
   (about 3-4 Mbit/s: 720p files 3.5-4.8 MB, 1080p files 7.3-10 MB, larger than the other scenes because nothing was squeezed).
+- **Veil between two pictures** (`core/sceneTransition.ts`, `SceneStage`): day, rain and night differ a lot (a bright sky against a
+  grey one), and a plain 1.2 s crossfade showed a muddy double exposure. When the picture changes (not on the first load, not for the
+  same picture in another quality), a gradient tinted like the incoming poster (its top third at the top, its bottom third at the
+  bottom; read from a 16 x 9 canvas copy, cached per poster) rises over the old video (`--dur-veil-in`, 0.7 s), holds while the videos
+  crossfade, then clears (`--dur-veil-out`, 1.1 s). Its peak opacity grows with the change of brightness (`veilPeak`, at most 0.5; none
+  below 0.03). Opacity only; with motion off (reduced motion, Battery saver) there is no veil.
 - **Video quality for large screens** (`core/videoQuality.ts`): phones play 720p; elsewhere the device pixels the video must cover
   (`max(width, height * 16 / 9) * devicePixelRatio`) decide: above 2200 a scene's optional `src2160` is played (a 4K monitor, a 1440p
   one at 150 %, the MatePad), otherwise 1080p. The offline pack downloads the same file. A 720p source stays soft on such screens
   whatever the encoder does (Dung's 4K monitor stretched it 3x): `scripts/upscale-scene.mjs` upscales the frames x3 with Real-ESRGAN
   (`realesr-animevideov3`, made for drawn pictures; an external GPU tool, not a dependency) and writes `.2160.mp4` (CRF 18, capped at
   16 Mbit/s so a 10 s loop stays under the 25 MiB per file of Pages), a real `.1080.mp4` scaled down from it, and a 1920 poster.
+  `chill-porch` uses them (Dung ran it on 2026-12-01 and checked the result on his 4K monitor).
   `--clean day` first removes falling leaves (a temporal median on pixels that are normally still; moving parts are never touched)
   and re-encodes that variant's 720p. A scene uses its 2160p files with `variants(folder, true)`.
 
