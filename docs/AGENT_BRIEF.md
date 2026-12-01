@@ -8,6 +8,15 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (Phase 5 prepared: the repository is deploy-ready, Dung runs the Cloudflare steps)
 
+**2026-12-01 (later): third public scene, Desk Work.** `desk-work` (pack `core`, a photoreal study with a glass wall onto a garden,
+lamp, laptop, fireplace) from Dung's `lofi-desk-work-scene.zip`. Added as a new scene next to Work, as Dung asked; the zip's own
+`AGENT_PROMPT.md` said to replace `lofi-desk`, which was not done (open question for Dung). Public = Chill Vibes, Work, Desk Work;
+local adds Chill Vibes (lofi.co). The zip's 1080p / 720p files, posters and thumbnail are used as they came (30 fps, 10 s, heavily
+compressed: 0.9-5 MB per 1080p file). `scripts/upscale-scene.mjs` gained `--model realesrgan-x4plus` (photoreal), `--suffix .1080`,
+`--denoise`, `--remake-720`, frame-rate detection and chunked upscaling; checked end to end with `--upscaler lanczos` (30 fps,
+3840x2160 out). **Waiting:** Dung runs the Real-ESRGAN pass (blocked for the agent), then `variants('desk-work', true)`. 293 unit
+tests, scene + public e2e passed. **Not verified:** the AI result, the portrait crop (`46% 50%`) on the real S24 / MatePad.
+
 **2026-12-01: the new Chill Vibes scene and wind chimes.** Dung's own porch scene (`chill-porch`, pack `core`, corgi, cat, wind bell;
 four 1280x720 videos he designed) is now the **default scene in every build**: public = Chill Vibes and Work, local = Chill Vibes, Work and
 "Chill Vibes (lofi.co)". Files made by the new `scripts/import-scene.mjs`: 720p = the original stream copied bit for bit (verified by

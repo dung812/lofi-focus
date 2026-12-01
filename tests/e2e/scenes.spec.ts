@@ -55,14 +55,15 @@ test('bộ chọn cảnh: ba cảnh ở bản local, Chill Vibes mới đang ch�
   await mixer.getByRole('button', { name: 'Đóng' }).click();
 
   const dialog = await openScenes(page);
-  await expect(dialog.getByTestId('scene-list').locator('li[data-scene]')).toHaveCount(3);
+  await expect(dialog.getByTestId('scene-list').locator('li[data-scene]')).toHaveCount(4);
   expect(
     await dialog.locator('li[data-scene]').evaluateAll((l) => l.map((e) => e.getAttribute('data-scene'))),
   ).toEqual(
-    ['chill-porch', 'lofi-desk', 'chill-vibes'], // the default is first
+    ['chill-porch', 'lofi-desk', 'desk-work', 'chill-vibes'], // the default is first
   );
   await expect(card(dialog, 'Chill Vibes')).toHaveAttribute('aria-pressed', 'true');
   await expect(card(dialog, 'Work')).toHaveAttribute('aria-pressed', 'false');
+  await expect(card(dialog, 'Desk Work')).toHaveAttribute('aria-pressed', 'false');
   await expect(card(dialog, LOFI_CO)).toHaveAttribute('aria-pressed', 'false');
   await expect(dialog.locator('li[data-scene="chill-vibes"]')).toContainText('Chỉ bản local');
   await expect(dialog.locator('li[data-scene="lofi-desk"]')).not.toContainText('Chỉ bản local');
@@ -94,10 +95,12 @@ test('bộ chọn cảnh: ba cảnh ở bản local, Chill Vibes mới đang ch�
 });
 
 test('mỗi cảnh đều có đủ ngày / đêm và mưa (kéo âm mưa lên thì cảnh chuyển sang mưa)', async ({ page }) => {
+  test.setTimeout(90_000); // 4 scenes x 4 changes of picture, each ~3 s with the veil and the crossfade
   await start(page, { mix: DRY, settings: JSON.stringify({ v: 3, timeOfDay: 'day' }) });
   for (const [scene, folder] of [
     ['Chill Vibes', 'chill-porch'],
     ['Work', 'lofi-desk'],
+    ['Desk Work', 'desk-work'],
     [LOFI_CO, 'chill-vibes'],
   ] as const) {
     const dialog = await openScenes(page);

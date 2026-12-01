@@ -87,11 +87,11 @@ test('bản public: âm nền do app tự tạo hoạt động đủ 16 âm, mư
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-porch/night');
   await dockButton(page, 'Cảnh').click();
   const picker = page.getByRole('dialog', { name: 'Chọn cảnh' });
-  await expect(picker.locator('li[data-scene]')).toHaveCount(2); // evaluateAll below does not wait
+  await expect(picker.locator('li[data-scene]')).toHaveCount(3); // evaluateAll below does not wait
   const ids = await picker
     .locator('li[data-scene]')
     .evaluateAll((list) => list.map((e) => e.getAttribute('data-scene')));
-  expect(ids).toEqual(['chill-porch', 'lofi-desk']);
+  expect(ids).toEqual(['chill-porch', 'lofi-desk', 'desk-work']);
   await expect(picker.getByText('Chỉ bản local')).toHaveCount(0);
   await expect(picker.getByText('lofi.co')).toHaveCount(0);
   await picker.getByRole('button', { name: 'Đóng' }).click();
@@ -192,7 +192,7 @@ test('bản public: Cài đặt không nhắc lofi.co, nói rõ âm nền là do
   await expect(offline.locator('li[data-kind="music"]')).toBeVisible();
   await expect(offline.locator('li[data-kind="ambience"]')).toContainText('/ 2'); // the rain and the wind chimes are files
   // the two scenes of the app, each with day, night, rain day, rain night (rain can happen again)
-  await expect(offline.locator('li[data-kind="video"]')).toContainText('/ 8');
+  await expect(offline.locator('li[data-kind="video"]')).toContainText('/ 12');
 });
 
 test('bản public: lần đầu dùng, mix gợi ý của Chill Vibes mới (mưa 20 %, chuông gió 15 %) tự bật và cảnh chuyển sang mưa', async ({

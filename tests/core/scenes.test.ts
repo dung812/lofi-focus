@@ -37,11 +37,11 @@ describe('scene manifest', () => {
     expect(allScenes[0]!.id).toBe(DEFAULT_SCENE_ID);
     expect(allScenes[0]!.pack).toBe('core');
     expect(isLocalOnlyPack('core')).toBe(false);
-    expect(scenes().map((s) => s.id)).toEqual(['chill-porch', 'lofi-desk', 'chill-vibes']);
+    expect(scenes().map((s) => s.id)).toEqual(['chill-porch', 'lofi-desk', 'desk-work', 'chill-vibes']);
   });
 
-  it('the two public scenes are original artwork; the two Chill Vibes have different names', () => {
-    for (const id of ['chill-porch', 'lofi-desk'])
+  it('the public scenes are original artwork; the two Chill Vibes have different names', () => {
+    for (const id of ['chill-porch', 'lofi-desk', 'desk-work'])
       expect(allScenes.find((s) => s.id === id)!.pack).toBe('core');
     expect(vi['scene.chill']).toBe('Chill Vibes');
     expect(vi['scene.chillVibesLofiCo']).not.toBe(vi['scene.chill']);
@@ -111,7 +111,7 @@ describe('public build', () => {
     const recordings = localAmbiences().map((a) => a.src);
     expect(local.sort()).toEqual([...sceneFiles('chill-vibes'), ...recordings].sort());
     expect(local).toHaveLength(13 + 15); // 13 scene files, 15 recordings (the sounds of the app are code, not files)
-    for (const id of ['lofi-desk', 'chill-porch']) {
+    for (const id of ['lofi-desk', 'chill-porch', 'desk-work']) {
       expect(local.some((u) => u.includes(id))).toBe(false);
       for (const url of sceneFiles(id)) expect(local).not.toContain(url);
     }

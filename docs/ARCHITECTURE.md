@@ -284,8 +284,9 @@ uses a different local database than `d1 execute`, and the function then fails w
   `public/assets/scenes/<folder>/{day,night,rain-day,rain-night}.{1080.mp4,720.mp4,webp}` plus a thumbnail in
   `public/assets/ui/scene-thumbs/`), a `focus` crop point per orientation, an accent colour and a suggested first-run mix. The list
   order is the order in the picker; the first one is the default in every build. Since 2026-12-01 that is `chill-porch`
-  ("Chill Vibes", Dung's own artwork: a country porch with a corgi, a cat and a wind bell), then `lofi-desk` ("Work"); locally the
-  lofi.co scene follows as "Chill Vibes (lofi.co)". So the public build shows two scenes (both pack `core`), the local build three.
+  ("Chill Vibes", Dung's own artwork: a country porch with a corgi, a cat and a wind bell), then `lofi-desk` ("Work") and `desk-work`
+  ("Desk Work", a photoreal study, 1080p 30 fps source); locally the lofi.co scene follows as "Chill Vibes (lofi.co)". So the public
+  build shows three scenes (all pack `core`), the local build four.
 - **Choosing a scene** (dock button "Cảnh", `lib/scene/ScenePanel.svelte`, shown only when the build has more than one scene) changes
   only the picture and its effects (`sceneState.select` saves `sceneId` in `lofi.settings`). Music, ambient sounds, presets and the
   mix are shared by all scenes; a scene's `suggestedMix` is only used for the first-run mix of the default scene. A saved id that
@@ -339,6 +340,10 @@ uses a different local database than `d1 execute`, and the function then fails w
   `chill-porch` uses them (Dung ran it on 2026-12-01 and checked the result on his 4K monitor).
   `--clean day` first removes falling leaves (a temporal median on pixels that are normally still; moving parts are never touched)
   and re-encodes that variant's 720p. A scene uses its 2160p files with `variants(folder, true)`.
+  For photographs and photoreal renders use `--model realesrgan-x4plus` (x4, every frame brought to 3840x2160); a source named
+  `day.1080.mp4` needs `--suffix .1080`; `--denoise 3` smooths compression noise over time first so the AI does not sharpen it into
+  shimmer; `--remake-720` also rebuilds the 720p from the upscaled frames. Frames go through the AI 30 at a time and the source frame
+  rate is kept. `desk-work` is meant to be made with all four (command in the 2026-12-01 report).
 
 ## Deployment (Phase 5)
 

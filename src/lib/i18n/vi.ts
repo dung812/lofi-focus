@@ -6,6 +6,7 @@ export const vi = {
 
   'scene.chill': 'Chill Vibes',
   'scene.chillVibesLofiCo': 'Chill Vibes (lofi.co)',
+  'scene.deskWork': 'Desk Work',
 
   'dock.mixer': 'Âm thanh',
   'dock.focus': 'Tập trung',

@@ -1,13 +1,21 @@
 #!/usr/bin/env node
 /**
- * upscale-scene: makes a scene sharp on large screens when its videos are only 720p, with an AI upscaler made for drawn /
- * anime pictures (Real-ESRGAN, model realesr-animevideov3, x3: 1280x720 -> 3840x2160). Optionally removes small fast objects
- * (falling leaves) from some variants first.
+ * upscale-scene: makes a scene sharp on large screens when its videos are low resolution, with the Real-ESRGAN AI upscaler.
+ * Optionally removes small fast objects (falling leaves) from some variants first.
  *
  *   node scripts/upscale-scene.mjs --src <folder> --id <scene-id> --esrgan <path to realesrgan-ncnn-vulkan.exe>
+ *        [--model realesr-animevideov3|realesrgan-x4plus] [--suffix .1080] [--denoise 3] [--remake-720]
  *        [--clean day,rain-day] [--only day,night] [--work <temp folder>] [--upscaler esrgan|lanczos] [--out <folder>]
  *
- * The folder holds the four original videos, named like for scripts/import-scene.mjs (day|sang, night|toi, ...).
+ * The folder holds the four original videos, named like for scripts/import-scene.mjs (day|sang, night|toi, ...), plus
+ * `--suffix` when the names carry one (`--suffix .1080` for day.1080.mp4, ...).
+ * Models: `realesr-animevideov3` (default; drawn / anime pictures, made for video, x3 from 720p) or `realesrgan-x4plus`
+ * (photographs and photoreal renders, x4; every output frame is brought to 3840x2160). Frames go through the AI 30 at a
+ * time and are scaled to 3840x2160 right away, so a x4 of a 1080p source never fills the disk.
+ * `--denoise <n>`: temporal denoise (ffmpeg hqdn3d, strength n, e.g. 3) before the AI, for heavily compressed sources: the
+ * AI would otherwise sharpen compression noise that changes every frame, which shows as shimmer.
+ * `--remake-720`: also rebuild the 720p file from the upscaled frames (when the original 720p is poor).
+ * The frame rate of the source is kept.
  * Real-ESRGAN: https://github.com/xinntao/Real-ESRGAN/releases (realesrgan-ncnn-vulkan-*-windows.zip, uses the GPU).
  * `--upscaler lanczos` skips the AI (plain resize): only for testing this script.
  *
@@ -15,8 +23,9 @@
  *   <variant>.2160.mp4  3840x2160 from the upscaled frames (x264 CRF 18, at most 16 Mbit/s so a 10 s loop stays under the
  *                       25 MiB per file of Cloudflare Pages)
  *   <variant>.1080.mp4  the same frames scaled down to 1920x1080 (lanczos, CRF 16): real detail, not a stretched 720p
- *   <variant>.720.mp4   left as it is (the original stream, from import-scene), except for a cleaned variant: re-encoded from
- *                       the cleaned frames at CRF 14, since the original still has the leaves
+ *   <variant>.720.mp4   left as it is (the original stream, from import-scene), except for a cleaned variant (re-encoded
+ *                       from the cleaned frames at CRF 14, since the original still has the leaves) and with --remake-720
+ *                       (scaled down from the upscaled frames, CRF 18)
  *   <variant>.webp      poster: first frame, 1920x1080
  * Temporary frames (several GB per variant) go to --work (default: the system temp folder) and are deleted per variant.
  *
@@ -25,7 +34,7 @@
  * the video loops). Parts of the picture that move all the time (trees, bells, laundry, water, a fan) are never touched.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,6 +52,11 @@ const id = arg('--id');
 const upscaler = arg('--upscaler') ?? 'esrgan';
 const esrgan = arg('--esrgan');
 const clean = new Set(list('--clean'));
+const model = arg('--model') ?? 'realesr-animevideov3';
+const suffix = arg('--suffix') ?? '';
+const denoise = Number(arg('--denoise') ?? 0);
+const remake720 = args.includes('--remake-720');
+const CHUNK = 30;
 const only = new Set(list('--only'));
 const work = resolve(arg('--work') ?? join(tmpdir(), 'lofi-upscale'));
 if (!src || !id || !/^[a-z0-9-]+$/.test(id) || (upscaler === 'esrgan' && !esrgan)) {
@@ -64,10 +78,54 @@ const NAMES = {
 };
 const files = readdirSync(src);
 const find = (variant) => {
-  const f = files.find((x) => NAMES[variant].some((n) => x.toLowerCase() === `${n}.mp4`));
+  const f = files.find((x) => NAMES[variant].some((n) => x.toLowerCase() === `${n}${suffix}.mp4`));
   if (!f) throw new Error(`no video for "${variant}" in ${src}`);
   return join(src, f);
 };
+/** Frame rate of the first video stream, read from ffmpeg's description of the file. */
+const fpsOf = (file) => {
+  let text = '';
+  try {
+    execFileSync(ffmpeg, ['-hide_banner', '-i', file], { stdio: 'pipe' });
+  } catch (e) {
+    text = String(e.stderr); // `ffmpeg -i` without an output always exits with an error after printing the streams
+  }
+  const m = /Video: .*?, (\d+(?:\.\d+)?) fps/.exec(text);
+  if (!m) throw new Error(`cannot read the frame rate of ${file}`);
+  return m[1];
+};
+
+/** Upscales every PNG of `from` into `to` at exactly 3840x2160, CHUNK frames at a time. */
+async function upscale(from, to) {
+  const names = readdirSync(from)
+    .filter((f) => f.endsWith('.png'))
+    .sort();
+  const scale = model === 'realesrgan-x4plus' ? '4' : '3';
+  const chunkIn = join(to, '..', 'chunk-in');
+  const chunkOut = join(to, '..', 'chunk-out');
+  for (let i = 0; i < names.length; i += CHUNK) {
+    rmSync(chunkIn, { recursive: true, force: true });
+    rmSync(chunkOut, { recursive: true, force: true });
+    mkdirSync(chunkIn, { recursive: true });
+    mkdirSync(chunkOut, { recursive: true });
+    for (const n of names.slice(i, i + CHUNK)) renameSync(join(from, n), join(chunkIn, n));
+    execFileSync(esrgan, ['-i', chunkIn, '-o', chunkOut, '-n', model, '-s', scale, '-f', 'png'], {
+      stdio: ['ignore', 'ignore', 'inherit'],
+      cwd: dirname(esrgan),
+    });
+    for (const n of names.slice(i, i + CHUNK)) {
+      await sharp(join(chunkOut, n))
+        .resize(3840, 2160, { kernel: 'lanczos3', fit: 'fill' })
+        .png({ compressionLevel: 1 })
+        .toFile(join(to, n));
+      renameSync(join(chunkIn, n), join(from, n)); // the small frames are still needed for --clean variants' 720p
+    }
+    console.log(`  ${Math.min(i + CHUNK, names.length)} / ${names.length} frames upscaled`);
+  }
+  rmSync(chunkIn, { recursive: true, force: true });
+  rmSync(chunkOut, { recursive: true, force: true });
+}
+
 const COLOUR = [
   '-color_primaries',
   'bt709',
@@ -207,17 +265,22 @@ for (const variant of Object.keys(NAMES)) {
   mkdirSync(small, { recursive: true });
   mkdirSync(big, { recursive: true });
 
-  ff('-i', from, '-map', '0:v:0', join(small, '%04d.png'));
+  const fps = fpsOf(from);
+  ff(
+    '-i',
+    from,
+    '-map',
+    '0:v:0',
+    ...(denoise > 0 ? ['-vf', `hqdn3d=0:0:${denoise}:${denoise}`] : []),
+    join(small, '%04d.png'),
+  );
   if (clean.has(variant))
     console.log(
       `${variant}: removed moving specks from ${(await removeTransients(small)).toFixed(3)} % of the pixels`,
     );
 
   if (upscaler === 'esrgan') {
-    execFileSync(esrgan, ['-i', small, '-o', big, '-n', 'realesr-animevideov3', '-s', '3', '-f', 'png'], {
-      stdio: 'inherit',
-      cwd: dirname(esrgan),
-    });
+    await upscale(small, big);
   } else {
     ff('-i', join(small, '%04d.png'), '-vf', 'scale=3840:2160:flags=lanczos', join(big, '%04d.png'));
   }
@@ -225,7 +288,7 @@ for (const variant of Object.keys(NAMES)) {
   if (n !== readdirSync(small).filter((f) => f.endsWith('.png')).length)
     throw new Error(`${variant}: only ${n} frames upscaled`);
 
-  const frames = ['-framerate', '24', '-i', join(big, '%04d.png')];
+  const frames = ['-framerate', fps, '-i', join(big, '%04d.png')];
   const uhd = join(outDir, `${variant}.2160.mp4`);
   const hd = join(outDir, `${variant}.1080.mp4`);
   const sd = join(outDir, `${variant}.720.mp4`);
@@ -238,13 +301,14 @@ for (const variant of Object.keys(NAMES)) {
     uhd,
   );
   ff(...frames, '-vf', 'scale=1920:1080:flags=lanczos+accurate_rnd', ...x264(16), hd);
-  if (clean.has(variant)) ff('-framerate', '24', '-i', join(small, '%04d.png'), ...x264(14), sd);
+  if (remake720) ff(...frames, '-vf', 'scale=1280:720:flags=lanczos+accurate_rnd', ...x264(18), sd);
+  else if (clean.has(variant)) ff('-framerate', fps, '-i', join(small, '%04d.png'), ...x264(14), sd);
   await sharp(join(big, '0001.png'))
     .resize(1920, 1080, { kernel: 'lanczos3' })
     .webp({ quality: 80 })
     .toFile(poster);
   console.log(
-    `${variant}: 2160=${mb(uhd)} 1080=${mb(hd)} 720=${mb(sd)}${clean.has(variant) ? ' (cleaned)' : ''} poster=${mb(poster)}`,
+    `${variant} (${fps} fps): 2160=${mb(uhd)} 1080=${mb(hd)} 720=${mb(sd)}${clean.has(variant) ? ' (cleaned)' : ''}${remake720 ? ' (remade)' : ''} poster=${mb(poster)}`,
   );
   rmSync(join(work, `${id}-${variant}`), { recursive: true, force: true });
 }

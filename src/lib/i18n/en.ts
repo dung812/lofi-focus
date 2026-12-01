@@ -7,6 +7,7 @@ export const en: Record<MessageKey, string> = {
 
   'scene.chill': 'Chill Vibes',
   'scene.chillVibesLofiCo': 'Chill Vibes (lofi.co)',
+  'scene.deskWork': 'Desk Work',
 
   'dock.mixer': 'Sounds',
   'dock.focus': 'Focus',

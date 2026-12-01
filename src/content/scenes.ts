@@ -44,6 +44,20 @@ const publicScenes: SceneDef[] = [
     accent: '#f2a65a',
     suggestedMix: { mood: 'chill', ambience: { 'city-rain': 20 } },
   },
+  {
+    id: 'desk-work',
+    pack: 'core',
+    kind: 'video',
+    nameKey: 'scene.deskWork',
+    thumb: '/assets/ui/scene-thumbs/desk-work.webp',
+    // photoreal render, 1080p source; the 2160p tier comes from scripts/upscale-scene.mjs --model realesrgan-x4plus
+    variants: variants('desk-work'),
+    // A study with a glass wall onto a garden: lamp ≈ 35 % of the width, laptop ≈ 48 %, cup ≈ 57 %, fireplace on the right.
+    // A portrait crop keeps the desk.
+    focus: { landscape: '50% 50%', portrait: '46% 50%' },
+    accent: '#e0a15a',
+    suggestedMix: { mood: 'chill', ambience: { 'city-rain': 20, fireplace: 15 } },
+  },
 ];
 
 /** Scenes of local-only packs (personal use only). They do not exist at all in the public bundle. */
