@@ -61,6 +61,43 @@ test('mở và đóng panel Cài đặt, đổi ngôn ngữ ngay lập tức', a
   await expect(dialog).toHaveCount(0);
 });
 
+test('bottom sheet mở ở mức cao nhất; hạ xuống nửa thì phần thân vẫn nằm trong màn hình', async ({
+  page,
+}) => {
+  await start(page);
+  test.skip(
+    (await page.evaluate(() => document.documentElement.dataset.panel)) !== 'sheet',
+    'sheet layouts only',
+  );
+  await page.getByRole('button', { name: 'Cài đặt' }).click();
+  const dialog = page.getByRole('dialog');
+  const vh = page.viewportSize()!.height;
+  const settledTop = async () => {
+    let last = -1;
+    await expect
+      .poll(async () => {
+        const y = (await dialog.boundingBox())!.y;
+        const settled = Math.abs(y - last) < 0.5;
+        last = y;
+        return settled;
+      })
+      .toBe(true);
+    return last;
+  };
+  // full snap = 92 % of the viewport: only a thin strip of the scene is left above it
+  expect(await settledTop()).toBeLessThan(vh * 0.1);
+
+  const handle = dialog.getByRole('slider', { name: 'Cài đặt' });
+  await expect(handle).toHaveAttribute('aria-valuenow', '2');
+  await handle.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(handle).toHaveAttribute('aria-valuenow', '1');
+  const top = await settledTop();
+  expect(top).toBeGreaterThan(vh * 0.3);
+  const body = await dialog.locator('.body').evaluate((e) => e.getBoundingClientRect().bottom);
+  expect(body).toBeLessThanOrEqual(vh + 1);
+});
+
 test('đổi ngày / đêm đổi biến thể video, không để lại hai video cùng phát', async ({ page }) => {
   await start(page);
   await page.waitForFunction(() => [...document.querySelectorAll('video')].some((v) => v.src && !v.paused));

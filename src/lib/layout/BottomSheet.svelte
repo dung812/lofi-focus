@@ -17,7 +17,9 @@
   }: { title: string; open: boolean; onclose: () => void; children: Snippet } = $props();
 
   const SNAPS = [0.38, 0.62, 0.92] as const;
-  let snap = $state(1);
+  // Opens at the full snap: on a phone the panels are long, so starting at half meant scrolling for most of them.
+  // A thin strip of the scene stays visible above it (tap it to close); drag the handle down for half / peek.
+  let snap = $state(SNAPS.length - 1);
   let sheetEl: HTMLElement | undefined = $state();
   let dragging = $state(false);
   let dragOffset = $state(0); // px, dương = kéo xuống

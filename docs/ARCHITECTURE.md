@@ -176,7 +176,8 @@ core/taskOps + todoView (pure) ←─ data.svelte.ts (in-memory lists, write-thr
   switch (a user gesture).
 - **Immersive mode.** `html[data-immersive]` is set while a focus phase runs and the user has been idle for 5 s; CSS fades the
   dock (opacity only). Input events re-arm a single timeout (no interval).
-- **Bottom sheet.** At the peek / half snaps the sheet's lower part is off-screen; the body leaves that part out of its box
+- **Bottom sheet.** It opens at the full snap (92 % of the viewport; a thin strip of the scene stays tappable to close).
+  At the peek / half snaps the sheet's lower part is off-screen; the body leaves that part out of its box
   (`margin-bottom: var(--hidden)`) so it scrolls exactly what is visible, and `#app` is `overflow: clip` so nothing can scroll
   the page itself.
 

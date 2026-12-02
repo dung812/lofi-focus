@@ -8,6 +8,10 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (Phase 5 prepared: the repository is deploy-ready, Dung runs the Cloudflare steps)
 
+**2026-12-02: bottom sheet opens at full height** (Dung, from the S24 on deskloop.pages.dev: the Focus panel opened at half
+height and needed a lot of scrolling). `BottomSheet` now opens at the full snap (92 % of the viewport, a thin strip of the
+scene stays visible and closes it on tap); the handle still drags down to half / peek. E2E in `shell.spec.ts`.
+
 **2026-12-02: scenes are named after the place, per language** (Dung chose): `chill-porch` Hiên nhà quê / Country Porch,
 `lofi-desk` Gác xép / Cozy Loft, `desk-work` Thư phòng / Garden Study; the lofi.co one stays "Chill Vibes (lofi.co)". Only the
 i18n strings changed (ids and saved choices are untouched). Older notes below still use the old names Chill Vibes / Work / Desk Work.
