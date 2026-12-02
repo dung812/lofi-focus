@@ -2,6 +2,8 @@
   import { t } from '../i18n/index.svelte';
   import { formatBytes } from '$core/offlinePlan';
   import { viewport } from '../layout/viewport.svelte';
+  import { sceneState } from '../scene/scene.svelte';
+  import { formatClock } from '$core/dates';
 
   interface Row {
     label: string;
@@ -45,6 +47,17 @@
       .catch(() => (video1080 = null));
   });
 
+  // Times the scene video had stopped and was loaded again (lib/scene/SceneStage.svelte, core/videoWatch.ts).
+  const recoveries = $derived.by(() => {
+    const last = sceneState.lastRecovery;
+    if (!last) return t('device.videoRecoveries.none');
+    return t('device.videoRecoveries.value', {
+      n: sceneState.recoveries,
+      time: formatClock(last.at),
+      reason: t(`device.videoReason.${last.reason}` as const),
+    });
+  });
+
   const sup = (v: boolean | null) => (v === null ? '?' : v ? t('device.supported') : t('device.unsupported'));
   const yn = (v: boolean) => (v ? t('device.yes') : t('device.no'));
 
@@ -79,6 +92,7 @@
       ok: 'mediaSession' in navigator,
     },
     { label: t('device.video1080'), value: sup(video1080), ok: video1080 === true },
+    { label: t('device.videoRecoveries'), value: recoveries },
   ]);
 
   async function copy() {

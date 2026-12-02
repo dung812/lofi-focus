@@ -1,4 +1,5 @@
 import { DEFAULT_SCENE_ID, getScene, scenes, type SceneDef, type VariantKey } from '$content';
+import type { WatchReason } from '$core/videoWatch';
 import { settings } from '../data/settings.svelte';
 import { importedScenes } from './imported.svelte';
 
@@ -21,8 +22,20 @@ class SceneState {
     this.raining ? (settings.timeOfDay === 'day' ? 'rainDay' : 'rainNight') : settings.timeOfDay,
   );
 
+  /**
+   * How many times the shown video had stopped and was loaded again in this page session (core/videoWatch.ts), and why the
+   * last time. Shown in Settings → Device check, to tell a real recovery from nothing happening.
+   */
+  recoveries = $state(0);
+  lastRecovery = $state<{ reason: WatchReason; at: number } | null>(null);
+
   select(id: string): void {
     settings.setSceneId(id);
+  }
+
+  noteRecovery(reason: WatchReason, at: number): void {
+    this.recoveries++;
+    this.lastRecovery = { reason, at };
   }
 }
 

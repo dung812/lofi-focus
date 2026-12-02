@@ -156,3 +156,12 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
 40. **Import on the S24 and the MatePad.** Copy the 12 files to the phone (USB, Drive, Zalo), open the app, Scenes, choose all 12 files in the
     picker. Does the picker let you select several files? Does the 1080p or 720p video play well (720p is used on the phone)?
 41. **Delete.** The bin on the card asks first; after deleting, the default scene returns and the scene does not come back after a reload.
+
+## Scene video that froze after a while (fixed 2026-12-02)
+
+42. **Long session on the PC.** Open the deployed address, leave it running for a work session as usual (other windows on top, the
+    screen turning off, the computer sleeping). Whenever you come back the scene must be moving (at most a short fade back to the
+    same picture). Then Settings, Device check, "Video cảnh tự chạy lại": "Chưa lần nào" or "N lần, gần nhất lúc hh:mm (reason)". Send
+    that line: "lỗi giải mã" confirms the cause found (Chrome's GPU process restarted under the video).
+43. **If it still freezes** (it should not): before reloading, open `chrome://media-internals` in a new tab, Players, the
+    `.mp4` with the highest number, and send the red lines of its log, plus the Device check line.

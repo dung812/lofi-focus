@@ -333,6 +333,19 @@ uses a different local database than `d1 execute`, and the function then fails w
   bottom; read from a 16 x 9 canvas copy, cached per poster) rises over the old video (`--dur-veil-in`, 0.7 s), holds while the videos
   crossfade, then clears (`--dur-veil-out`, 1.1 s). Its peak opacity grows with the change of brightness (`veilPeak`, at most 0.5; none
   below 0.03). Opacity only; with motion off (reduced motion, Battery saver) there is no veil.
+- **Video watchdog** (`core/videoWatch.ts`, `SceneStage`): the fix for "after a while the scene is frozen, sound and timer go on"
+  (Dung, 2026-12-02, desktop Chrome on deskloop.pages.dev). Cause, reproduced with the DevTools protocol on a real Chrome 158
+  (`Browser.crashGpuProcess`, script described in the 2026-12-02 report): when Chrome's GPU process restarts (sleep, display off,
+  driver reset, monitor plugged in) a `<video>` that is decoding at that moment fails with `PIPELINE_ERROR_DECODE`; the element stays
+  paused with `error.code === 3` and its last frame on screen, and `play()` cannot revive it. Hiding the tab for 6 minutes, going
+  offline while hidden, or a GPU restart after the hidden video had been suspended (~15 s) did **not** freeze it. The watchdog looks
+  at the shown layer on its `error` event, when the tab becomes visible, and on a 5 s `setTimeout` heartbeat only while the tab is
+  visible (never while hidden or in Battery saver, never while a `show()` is in flight). An error, or no progress for 4 s (30 s while
+  the file is still downloading), loads the file again into the other layer and crossfades over the frozen frame
+  (`show(src, poster, true)`); an unexpected pause first gets one `play()`. Reloads that do not help are spaced 0 / 2 / 5 / 15 / 30 / 60 s. A
+  pending `play()` no longer blocks a scene change (raced against the 20 s load timeout). Each reload is counted in
+  `sceneState.recoveries` and shown in Settings, Device check ("Video cảnh tự chạy lại", with the reason of the last one).
+  Device check is now a lazy chunk (1.4 KB gzip), which keeps the initial JS under 80 KB.
 - **Video quality for large screens** (`core/videoQuality.ts`): phones play 720p; elsewhere the device pixels the video must cover
   (`max(width, height * 16 / 9) * devicePixelRatio`) decide: above 2200 a scene's optional `src2160` is played (a 4K monitor, a 1440p
   one at 150 %, the MatePad), otherwise 1080p. The offline pack downloads the same file. A 720p source stays soft on such screens

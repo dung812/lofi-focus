@@ -5,7 +5,6 @@
   import IDownload from '~icons/lucide/download';
   import Segmented from './Segmented.svelte';
   import Toggle from './Toggle.svelte';
-  import DeviceCheck from './DeviceCheck.svelte';
   import MusicCredits from './MusicCredits.svelte';
   import ITimer from '~icons/lucide/timer';
   import IMusic from '~icons/lucide/music';
@@ -29,7 +28,9 @@
   <button type="button" class="back" onclick={() => (view = 'main')}>
     <Icon icon={IBack} size={20} />{t('device.title')}
   </button>
-  <DeviceCheck />
+  {#await import('./DeviceCheck.svelte') then { default: DeviceCheck }}
+    <DeviceCheck />
+  {/await}
 {:else if view === 'pomodoro'}
   <button type="button" class="back" onclick={() => (view = 'main')}>
     <Icon icon={IBack} size={20} />{t('settings.pomodoro')}

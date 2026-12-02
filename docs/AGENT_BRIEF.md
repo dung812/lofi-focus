@@ -8,6 +8,16 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (Phase 5 prepared: the repository is deploy-ready, Dung runs the Cloudflare steps)
 
+**2026-12-02: the scene video no longer stays frozen** (Dung, desktop Chrome on deskloop.pages.dev: "after a while the video stands
+still, pomodoro and sound go on", often when coming back to the app). Cause reproduced on a real Chrome 158 over the DevTools protocol:
+a GPU process restart leaves the decoding `<video>` with a permanent decode error (`error.code` 3) and its last frame; nothing in the app
+ever reloaded it. Long hidden periods (6 min), offline, and a GPU restart while the hidden video was suspended did not freeze it. Fix:
+watchdog `core/videoWatch.ts` (pure, 11 unit tests) + `SceneStage` (error event, tab visible again, 5 s heartbeat while visible:
+reload into the other layer and crossfade, backoff), checked again on the real Chrome: three GPU restarts (visible, twice in a row,
+3 s after hiding) all recovered. Counter in Settings, Device check ("Video cảnh tự chạy lại"). E2E `scene-watchdog.spec.ts`. Device
+check became a lazy chunk: initial JS 79.8 KB gzip public (80.0 before this change; the local build is 80.1, it was 80.3).
+**Not verified:** Dung's own machine over a real work session (`docs/MANUAL_TESTS.md` 42-43).
+
 **2026-12-02: bottom sheet opens at full height** (Dung, from the S24 on deskloop.pages.dev: the Focus panel opened at half
 height and needed a lot of scrolling). `BottomSheet` now opens at the full snap (92 % of the viewport, a thin strip of the
 scene stays visible and closes it on tap); the handle still drags down to half / peek. E2E in `shell.spec.ts`.

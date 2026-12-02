@@ -7,6 +7,13 @@
   import type { VideoVariant } from '$content';
   import { videoQuality, videoSrc } from '$core/videoQuality';
   import { cssRgb, toneOf, veilPeak, type Tone } from '$core/sceneTransition';
+  import {
+    HEARTBEAT_MS,
+    checkPlayback,
+    rebaseWatch,
+    type PlaybackSample,
+    type WatchState,
+  } from '$core/videoWatch';
 
   /**
    * Hai lớp <video> chồng nhau, chuyển cảnh bằng crossfade opacity (~1.2 s).
@@ -99,52 +106,65 @@
     });
   }
 
-  async function show(src: string, poster: string) {
-    // Every request invalidates older in-flight ones, including a request for what is already shown
-    // (rain on → off → on again quickly must not end up on a stale target).
-    const token = ++switchToken;
-    if (src === shownSrc) {
-      settle();
-      clearVeil();
-      return;
-    }
-    const next = 1 - active;
-    const incoming = videos[next];
-    if (!incoming) return;
-    // A different picture (not the first one, not the same picture in another quality): veil it while it changes.
-    let veilUp = Promise.resolve();
-    const veilIn = cssMs('--dur-veil-in');
-    if (shownSrc && poster !== shownPoster && veilIn > 0) {
-      const [from, to] = await Promise.all([toneOfPoster(shownPoster), toneOfPoster(poster)]);
-      if (token !== switchToken) return;
-      const peak = veilPeak(from, to);
-      if (peak > 0 && to) {
-        veil = { opacity: peak, rising: true, top: cssRgb(to.top), bottom: cssRgb(to.bottom) };
-        veilUp = wait(veilIn);
-      }
-    }
+  /** show() calls still running: the watchdog leaves the stage alone meanwhile. */
+  let inFlight = 0;
+
+  /**
+   * Puts `src` on screen: loads it into the hidden layer, plays it, crossfades. `reload`: the same file again, because the shown
+   * video has stopped (see the watchdog below); the fresh layer fades in over the frozen frame.
+   */
+  async function show(src: string, poster: string, reload = false) {
+    inFlight++;
     try {
-      await Promise.all([load(incoming, src), veilUp]);
-      if (token !== switchToken) return; // a newer request took over
-      await incoming.play().catch(() => undefined);
-      if (token !== switchToken) return;
-      shownSrc = src;
-      shownPoster = poster;
-      active = next;
-      setTimeout(
-        () => {
-          if (token !== switchToken) return;
-          settle();
-          clearVeil();
-        },
-        cssMs('--dur-crossfade') + 80,
-      );
-    } catch {
-      // Load error (offline, missing file): keep the current scene, the poster stays underneath.
-      if (token === switchToken) {
+      // Every request invalidates older in-flight ones, including a request for what is already shown
+      // (rain on → off → on again quickly must not end up on a stale target).
+      const token = ++switchToken;
+      if (src === shownSrc && !reload) {
         settle();
         clearVeil();
+        return;
       }
+      const next = 1 - active;
+      const incoming = videos[next];
+      if (!incoming) return;
+      // A different picture (not the first one, not the same picture in another quality): veil it while it changes.
+      let veilUp = Promise.resolve();
+      const veilIn = cssMs('--dur-veil-in');
+      if (shownSrc && poster !== shownPoster && veilIn > 0) {
+        const [from, to] = await Promise.all([toneOfPoster(shownPoster), toneOfPoster(poster)]);
+        if (token !== switchToken) return;
+        const peak = veilPeak(from, to);
+        if (peak > 0 && to) {
+          veil = { opacity: peak, rising: true, top: cssRgb(to.top), bottom: cssRgb(to.bottom) };
+          veilUp = wait(veilIn);
+        }
+      }
+      try {
+        await Promise.all([load(incoming, src), veilUp]);
+        if (token !== switchToken) return; // a newer request took over
+        // play() can stay pending (no data ever comes): do not let that block the stage, the watchdog takes it from there.
+        await Promise.race([incoming.play().catch(() => undefined), wait(LOAD_TIMEOUT_MS)]);
+        if (token !== switchToken) return;
+        shownSrc = src;
+        shownPoster = poster;
+        active = next;
+        setTimeout(
+          () => {
+            if (token !== switchToken) return;
+            settle();
+            clearVeil();
+          },
+          cssMs('--dur-crossfade') + 80,
+        );
+      } catch {
+        // Load error (offline, missing file): keep the current scene, the poster stays underneath.
+        if (token === switchToken) {
+          settle();
+          clearVeil();
+        }
+      }
+    } finally {
+      inFlight--;
     }
   }
 
@@ -156,6 +176,54 @@
     untrack(() => void show(src, poster));
   });
 
+  /*
+   * Watchdog (core/videoWatch.ts). When Chrome's GPU process restarts (sleep, display off, driver reset), a video decoding at
+   * that moment stops for good with a decode error and its last frame stays on screen while sound and timer go on. So the shown
+   * video is looked at on its `error` event, when the tab comes back and every few seconds while the tab is visible; a stopped
+   * one is played again or loaded again.
+   */
+  let watch: WatchState | null = null;
+  let watchedLayer = -1;
+  let heartbeat: ReturnType<typeof setTimeout> | undefined;
+
+  const sample = (v: HTMLVideoElement): PlaybackSample => ({
+    at: performance.now(),
+    time: v.currentTime,
+    paused: v.paused,
+    errorCode: v.error?.code ?? null,
+    loading: v.networkState === HTMLMediaElement.NETWORK_LOADING,
+  });
+
+  function checkVideo() {
+    const v = videos[active];
+    const wanted = current;
+    if (!v || !wanted || !shownSrc || inFlight > 0 || document.hidden || settings.batterySaver) return;
+    const s = sample(v);
+    if (watchedLayer !== active) {
+      watch = rebaseWatch(watch, s);
+      watchedLayer = active;
+    }
+    const r = checkPlayback(watch, s);
+    watch = r.state;
+    if (r.action === 'play') void v.play().catch(() => undefined);
+    else if (r.action === 'reload' && r.reason) {
+      sceneState.noteRecovery(r.reason, Date.now());
+      void show(srcFor(wanted), wanted.poster, true);
+    }
+  }
+
+  function beat() {
+    clearTimeout(heartbeat);
+    heartbeat = setTimeout(() => {
+      checkVideo();
+      beat();
+    }, HEARTBEAT_MS);
+  }
+
+  const onVideoError = (layer: number) => {
+    if (layer === active) checkVideo(); // a hidden tab is looked at when it comes back
+  };
+
   // Tiết kiệm pin: dừng hẳn video, chỉ còn poster.
   $effect(() => {
     if (!settings.batterySaver) return;
@@ -166,16 +234,30 @@
     for (const v of videos) v?.pause();
   });
 
-  // Tab ẩn thì dừng giải mã; quay lại thì chạy tiếp.
+  // Hidden tab: stop decoding (and the heartbeat). Back: play again, or reload at once a video that failed meanwhile.
   $effect(() => {
+    if (settings.batterySaver) return;
     const onVis = () => {
       const v = videos[active];
-      if (!v || settings.batterySaver) return;
-      if (document.hidden) v.pause();
+      if (!v) return;
+      if (document.hidden) {
+        clearTimeout(heartbeat);
+        v.pause();
+        return;
+      }
+      // The time it spent paused while hidden is not a stall: count from now.
+      watch = rebaseWatch(watch, sample(v));
+      watchedLayer = active;
+      if (v.error) checkVideo();
       else void v.play().catch(() => undefined);
+      beat();
     };
     document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    if (!document.hidden) beat();
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      clearTimeout(heartbeat);
+    };
   });
 </script>
 
@@ -188,6 +270,7 @@
       class="layer video"
       class:on={active === i && !settings.batterySaver}
       bind:this={videos[i]}
+      onerror={() => onVideoError(i)}
       muted
       loop
       playsinline
