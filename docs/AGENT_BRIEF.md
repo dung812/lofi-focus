@@ -8,6 +8,10 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (Phase 5 prepared: the repository is deploy-ready, Dung runs the Cloudflare steps)
 
+**2026-12-02: scenes are named after the place, per language** (Dung chose): `chill-porch` Hiên nhà quê / Country Porch,
+`lofi-desk` Gác xép / Cozy Loft, `desk-work` Thư phòng / Garden Study; the lofi.co one stays "Chill Vibes (lofi.co)". Only the
+i18n strings changed (ids and saved choices are untouched). Older notes below still use the old names Chill Vibes / Work / Desk Work.
+
 **2026-12-02: new Work artwork, media cache v2.** `lofi-desk` ("Work") got Dung's new videos (`work-scene-lofi-desk.zip`, Veo:
 Christmas loft bedroom, boy at a laptop, cat on the balcony in day / night; 720p 24 fps 10 s masters at CRF 10, 1080p = temporary
 lanczos). Checked before integrating: 240 frames each, no unexpected jump (the 3 in `rain-day` are lightning), contact sheets

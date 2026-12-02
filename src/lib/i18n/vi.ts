@@ -4,9 +4,9 @@ export const vi = {
   'app.tapToStart': 'Chạm để bắt đầu',
   'app.tapToStartHint': 'Bật âm thanh và vào không gian tập trung',
 
-  'scene.chill': 'Chill Vibes',
+  'scene.chill': 'Hiên nhà quê',
   'scene.chillVibesLofiCo': 'Chill Vibes (lofi.co)',
-  'scene.deskWork': 'Desk Work',
+  'scene.deskWork': 'Thư phòng',
 
   'dock.mixer': 'Âm thanh',
   'dock.focus': 'Tập trung',
@@ -487,7 +487,7 @@ export const vi = {
 
   'dock.scenes': 'Cảnh',
   'panel.scenes.title': 'Chọn cảnh',
-  'scene.work': 'Work',
+  'scene.work': 'Gác xép',
   'scenes.hint': 'Chỉ đổi hình ảnh và hiệu ứng. Nhạc và âm thanh nền vẫn giữ nguyên.',
   'scenes.select': 'Chọn cảnh {name}',
   'scenes.localOnly': 'Chỉ bản local',

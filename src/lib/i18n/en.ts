@@ -5,9 +5,9 @@ export const en: Record<MessageKey, string> = {
   'app.tapToStart': 'Tap to start',
   'app.tapToStartHint': 'Turn on sound and enter your focus space',
 
-  'scene.chill': 'Chill Vibes',
+  'scene.chill': 'Country Porch',
   'scene.chillVibesLofiCo': 'Chill Vibes (lofi.co)',
-  'scene.deskWork': 'Desk Work',
+  'scene.deskWork': 'Garden Study',
 
   'dock.mixer': 'Sounds',
   'dock.focus': 'Focus',
@@ -490,7 +490,7 @@ export const en: Record<MessageKey, string> = {
 
   'dock.scenes': 'Scenes',
   'panel.scenes.title': 'Choose a scene',
-  'scene.work': 'Work',
+  'scene.work': 'Cozy Loft',
   'scenes.hint': 'Only the picture and its effects change. Music and ambient sounds stay as they are.',
   'scenes.select': 'Choose scene {name}',
   'scenes.localOnly': 'Local build only',

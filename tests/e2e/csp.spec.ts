@@ -66,7 +66,7 @@ test.describe('Content-Security-Policy của bản deploy', () => {
 
     // scenes, day / night
     await dockButton(page, 'Cảnh').click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Chọn cảnh Work' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Chọn cảnh Gác xép' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Đóng' }).click();
     await dockButton(page, 'Đổi ngày / đêm').click();
 

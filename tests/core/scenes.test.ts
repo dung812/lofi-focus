@@ -15,6 +15,7 @@ import {
 } from '../../src/content';
 import { localOnlyAssets } from '../../src/content/publicBuild';
 import { vi } from '../../src/lib/i18n/vi';
+import { en } from '../../src/lib/i18n/en';
 import { DEFAULT_SETTINGS, parseSettings } from '../../src/core/settingsStorage';
 
 const onDisk = (url: string) => existsSync(new URL(`../../public${url}`, import.meta.url));
@@ -43,7 +44,17 @@ describe('scene manifest', () => {
   it('the public scenes are original artwork; the two Chill Vibes have different names', () => {
     for (const id of ['chill-porch', 'lofi-desk', 'desk-work'])
       expect(allScenes.find((s) => s.id === id)!.pack).toBe('core');
-    expect(vi['scene.chill']).toBe('Chill Vibes');
+    // named after the place, in the chosen language (Dung, 2026-12-02)
+    expect([vi['scene.chill'], vi['scene.work'], vi['scene.deskWork']]).toEqual([
+      'Hiên nhà quê',
+      'Gác xép',
+      'Thư phòng',
+    ]);
+    expect([en['scene.chill'], en['scene.work'], en['scene.deskWork']]).toEqual([
+      'Country Porch',
+      'Cozy Loft',
+      'Garden Study',
+    ]);
     expect(vi['scene.chillVibesLofiCo']).not.toBe(vi['scene.chill']);
   });
 

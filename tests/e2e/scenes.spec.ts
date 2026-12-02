@@ -20,7 +20,7 @@ async function openScenes(page: Page) {
   return dialog;
 }
 
-// exact: "Chill Vibes" must not also match "Chill Vibes (lofi.co)"
+// exact: a name must not also match a longer one
 const card = (dialog: ReturnType<Page['getByRole']>, name: string) =>
   dialog.getByRole('button', { name: `Chọn cảnh ${name}`, exact: true });
 const LOFI_CO = 'Chill Vibes (lofi.co)';
@@ -61,9 +61,9 @@ test('bộ chọn cảnh: ba cảnh ở bản local, Chill Vibes mới đang ch�
   ).toEqual(
     ['chill-porch', 'lofi-desk', 'desk-work', 'chill-vibes'], // the default is first
   );
-  await expect(card(dialog, 'Chill Vibes')).toHaveAttribute('aria-pressed', 'true');
-  await expect(card(dialog, 'Work')).toHaveAttribute('aria-pressed', 'false');
-  await expect(card(dialog, 'Desk Work')).toHaveAttribute('aria-pressed', 'false');
+  await expect(card(dialog, 'Hiên nhà quê')).toHaveAttribute('aria-pressed', 'true');
+  await expect(card(dialog, 'Gác xép')).toHaveAttribute('aria-pressed', 'false');
+  await expect(card(dialog, 'Thư phòng')).toHaveAttribute('aria-pressed', 'false');
   await expect(card(dialog, LOFI_CO)).toHaveAttribute('aria-pressed', 'false');
   await expect(dialog.locator('li[data-scene="chill-vibes"]')).toContainText('Chỉ bản local');
   await expect(dialog.locator('li[data-scene="lofi-desk"]')).not.toContainText('Chỉ bản local');
@@ -71,7 +71,7 @@ test('bộ chọn cảnh: ba cảnh ở bản local, Chill Vibes mới đang ch�
 
   await card(dialog, LOFI_CO).click();
   await expect(card(dialog, LOFI_CO)).toHaveAttribute('aria-pressed', 'true');
-  await expect(card(dialog, 'Chill Vibes')).toHaveAttribute('aria-pressed', 'false');
+  await expect(card(dialog, 'Hiên nhà quê')).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-vibes/night');
 
   // the sound did not move
@@ -87,7 +87,7 @@ test('bộ chọn cảnh: ba cảnh ở bản local, Chill Vibes mới đang ch�
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-vibes/night');
   const again = await openScenes(page);
   await expect(card(again, LOFI_CO)).toHaveAttribute('aria-pressed', 'true');
-  await card(again, 'Work').click();
+  await card(again, 'Gác xép').click();
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/lofi-desk/night');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lofi.settings')!).sceneId)).toBe(
     'lofi-desk',
@@ -98,9 +98,9 @@ test('mỗi cảnh đều có đủ ngày / đêm và mưa (kéo âm mưa lên t
   test.setTimeout(90_000); // 4 scenes x 4 changes of picture, each ~3 s with the veil and the crossfade
   await start(page, { mix: DRY, settings: JSON.stringify({ v: 3, timeOfDay: 'day' }) });
   for (const [scene, folder] of [
-    ['Chill Vibes', 'chill-porch'],
-    ['Work', 'lofi-desk'],
-    ['Desk Work', 'desk-work'],
+    ['Hiên nhà quê', 'chill-porch'],
+    ['Gác xép', 'lofi-desk'],
+    ['Thư phòng', 'desk-work'],
     [LOFI_CO, 'chill-vibes'],
   ] as const) {
     const dialog = await openScenes(page);
@@ -131,7 +131,7 @@ test('cảnh đã lưu không còn tồn tại (ví dụ bản public không có
   await start(page, { mix: DRY, settings: JSON.stringify({ v: 3, sceneId: 'khong-co-canh-nay' }) });
   await expect.poll(() => shownVideo(page)).toContain('/chill-porch/');
   const dialog = await openScenes(page);
-  await expect(card(dialog, 'Chill Vibes')).toHaveAttribute('aria-pressed', 'true');
+  await expect(card(dialog, 'Hiên nhà quê')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('đổi sang tiếng Anh thì nhãn đổi theo', async ({ page }) => {
@@ -141,8 +141,10 @@ test('đổi sang tiếng Anh thì nhãn đổi theo', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await page.getByRole('navigation').getByRole('button', { name: 'Scenes', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose a scene' });
-  await expect(dialog.getByRole('button', { name: 'Choose scene Work' })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Choose scene Chill Vibes', exact: true })).toBeVisible();
+  // scene names follow the language too
+  for (const name of ['Country Porch', 'Cozy Loft', 'Garden Study', 'Chill Vibes (lofi.co)'])
+    await expect(dialog.getByRole('button', { name: `Choose scene ${name}`, exact: true })).toBeVisible();
+  await expect(dialog.getByText('Hiên nhà quê')).toHaveCount(0);
   await expect(dialog.getByText('Local build only')).toBeVisible();
   await expect(dialog.getByText('Only the picture and its effects change.')).toBeVisible();
 });
