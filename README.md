@@ -42,7 +42,9 @@ Muốn tạo lại từ file gốc: `pnpm assets --src <thư mục assets gốc>
 ## deploy
 
 Mỗi lần sửa code xong:
-pnpm verify,
-pnpm build:public,
-rồi chạy lại lệnh ở bước 8 và pnpm smoke https://lofi-focus-b2w.pages.dev.
+pnpm verify
+pnpm build:public
+npx wrangler@4 pages deploy dist --project-name deskloop --branch main --commit-dirty=true
+pnpm smoke https://deskloop.pages.dev
+
 App đã cài sẽ hiện "Có phiên bản mới", bấm vào để cập nhật.
