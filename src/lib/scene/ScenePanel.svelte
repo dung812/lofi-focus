@@ -3,6 +3,7 @@
   import ICheck from '~icons/lucide/check';
   import IUpload from '~icons/lucide/upload';
   import ITrash from '~icons/lucide/trash-2';
+  import ILoader from '~icons/lucide/loader-circle';
   import { isLocalOnlyPack, type SceneDef } from '$content';
   import { planSceneImport, VARIANT_STEMS } from '$core/sceneImport';
   import { t } from '../i18n/index.svelte';
@@ -53,12 +54,14 @@
 <ul class="list" data-testid="scene-list">
   {#each sceneState.all as s (s.id)}
     {@const on = sceneState.sceneId === s.id}
+    {@const busy = on && sceneState.loading}
     <li data-scene={s.id}>
       <button
         type="button"
         class="card"
         class:on
         aria-pressed={on}
+        aria-busy={busy}
         aria-label={t('scenes.select', { name: nameOf(s) })}
         onclick={() => sceneState.select(s.id)}
       >
@@ -70,7 +73,11 @@
           {:else if isLocalOnlyPack(s.pack)}
             <span class="tag">{t('scenes.localOnly')}</span>
           {/if}
-          {#if on}<span class="check"><Icon icon={ICheck} size={18} /></span>{/if}
+          {#if busy}
+            <span class="check spin" data-testid="scene-card-loading"><Icon icon={ILoader} size={18} /></span>
+          {:else if on}
+            <span class="check"><Icon icon={ICheck} size={18} /></span>
+          {/if}
         </span>
       </button>
       {#if s.imported}
@@ -219,6 +226,14 @@
     display: grid;
     place-items: center;
     color: var(--c-accent);
+  }
+  .spin :global(svg) {
+    animation: scene-spin var(--dur-spin) linear infinite;
+  }
+  @keyframes scene-spin {
+    to {
+      transform: rotate(1turn);
+    }
   }
   .trash {
     position: absolute;

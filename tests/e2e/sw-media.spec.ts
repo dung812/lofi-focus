@@ -1,7 +1,7 @@
 import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { canonicalPath } from '../../src/core/offlinePlan';
+import { canonicalPath, MEDIA_PLAYING_MESSAGE } from '../../src/core/offlinePlan';
 import { tracksOfMood } from '../../src/content';
 
 /** Service worker media caching (public/sw-media.js): the “partial 206” trap. Same on every viewport, so run once. */
@@ -39,7 +39,15 @@ test('service worker: Range → 206 đúng, cache được lấp đầy, tua nh�
   const cold = await get('bytes=0-99');
   expect(cold.status).toBe(206);
   expect(cold.length).toBe(100);
-  // …and the full file lands in the cache in the background.
+  // …but the copy for the cache waits until the page says the file plays (so it does not slow the first frame down)…
+  await page.waitForTimeout(1500);
+  expect(await cached(path)).toBe(false);
+  await page.evaluate(
+    ([type, url]) =>
+      navigator.serviceWorker.controller!.postMessage({ type, url: new URL(url!, location.href).href }),
+    [MEDIA_PLAYING_MESSAGE, path] as const,
+  );
+  // …then the full file lands in the cache in the background.
   await expect.poll(() => cached(path), { timeout: 15_000 }).toBe(true);
 
   // Warm cache: every range shape is sliced correctly.
@@ -78,7 +86,8 @@ test('service worker: Range → 206 đúng, cache được lấp đầy, tua nh�
     }, src);
     expect(seeked.t, `round ${round}`).toBeGreaterThan(19);
     expect(seeked.duration).toBeGreaterThan(100);
-    if (round === 1) await expect.poll(() => cached(src), { timeout: 15_000 }).toBe(true);
+    // nothing reports this element as playing (it only seeks): the copy starts after the fallback delay (10 s)
+    if (round === 1) await expect.poll(() => cached(src), { timeout: 20_000 }).toBe(true);
   }
   expect(errors).toEqual([]);
 });

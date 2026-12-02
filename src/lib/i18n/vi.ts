@@ -498,6 +498,7 @@ export const vi = {
   'scene.work': 'Gác xép',
   'scenes.hint': 'Chỉ đổi hình ảnh và hiệu ứng. Nhạc và âm thanh nền vẫn giữ nguyên.',
   'scenes.select': 'Chọn cảnh {name}',
+  'scenes.loading': 'Đang tải cảnh…',
   'scenes.localOnly': 'Chỉ bản local',
   'coach.mixerMusic': 'Chọn nhạc, chỉnh âm lượng và chế độ nghe ở đây.',
   'credits.synth':

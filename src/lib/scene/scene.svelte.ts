@@ -12,6 +12,13 @@ import { importedScenes } from './imported.svelte';
 class SceneState {
   raining = $state(false);
 
+  /**
+   * True while the stage is still loading the picture that was asked for (a scene or a rain / day-night change) and it has
+   * taken longer than a moment: the UI shows that it is working. Set by SceneStage; a first visit on a slow connection can
+   * take seconds, later visits play from the cache.
+   */
+  loading = $state(false);
+
   /** The scenes of the app plus the ones imported on this device. */
   all: SceneDef[] = $derived([...scenes(), ...importedScenes.list]);
   scene: SceneDef = $derived(

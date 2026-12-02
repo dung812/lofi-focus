@@ -181,3 +181,56 @@ test('thanh điều hướng đủ 6 nút mà không tràn; bảng chọn cảnh
   });
   expect(overflow).toBe(0);
 });
+
+test('đổi cảnh khi video tải chậm (lần đầu, mạng yếu): thẻ cảnh và màn hình báo "Đang tải cảnh…" ngay, xong thì tự ẩn', async ({
+  page,
+}) => {
+  // hold the new scene's video until the test lets it through
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  await page.route('**/assets/scenes/lofi-desk/**/*.mp4', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const errors = await start(page, { mix: DRY });
+  await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-porch/');
+  await expect(page.getByTestId('scene-loading')).toHaveCount(0);
+
+  const dialog = await openScenes(page);
+  await card(dialog, 'Gác xép').click();
+  // the tap is answered at once: the card is chosen and busy, and the stage says it is loading
+  await expect(card(dialog, 'Gác xép')).toHaveAttribute('aria-pressed', 'true');
+  await expect(card(dialog, 'Gác xép')).toHaveAttribute('aria-busy', 'true');
+  await expect(dialog.getByTestId('scene-card-loading')).toBeVisible();
+  await expect(page.getByTestId('scene-loading')).toHaveText('Đang tải cảnh…');
+  await expect(page.getByTestId('scene-loading')).toHaveAttribute('role', 'status');
+  // still visible with the panel closed
+  await dialog.getByRole('button', { name: 'Đóng' }).click();
+  await expect(page.getByTestId('scene-loading')).toBeVisible();
+  expect(await shownVideo(page)).toContain('/assets/scenes/chill-porch/'); // the old scene plays on meanwhile
+
+  release();
+  await expect.poll(() => shownVideo(page), { timeout: 10_000 }).toContain('/assets/scenes/lofi-desk/');
+  await expect(page.getByTestId('scene-loading')).toHaveCount(0);
+  const again = await openScenes(page);
+  await expect(card(again, 'Gác xép')).toHaveAttribute('aria-busy', 'false');
+  await expect(again.getByTestId('scene-card-loading')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('đổi cảnh nhanh (tệp đã có): không hiện "Đang tải cảnh…" chớp nhoáng', async ({ page }) => {
+  await start(page, { mix: DRY });
+  await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-porch/');
+  await page.evaluate(() => {
+    const w = window as unknown as { __hintSeen: boolean };
+    w.__hintSeen = false;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="scene-loading"]')) w.__hintSeen = true;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const dialog = await openScenes(page);
+  // the local preview server answers at once: the switch is done before the hint delay
+  await card(dialog, 'Gác xép').click();
+  await expect.poll(() => shownVideo(page), { timeout: 10_000 }).toContain('/assets/scenes/lofi-desk/');
+  expect(await page.evaluate(() => (window as unknown as { __hintSeen: boolean }).__hintSeen)).toBe(false);
+});

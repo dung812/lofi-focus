@@ -13,21 +13,41 @@
 // the same URL (2026-12-02: new Work and Chill Vibes videos), or devices keep playing the old one from the cache.
 const MEDIA_CACHE = 'lofi-media-v2';
 const MEDIA_PATH = /^\/assets\/(scenes|music|ambience)\/.+\.(mp4|mp3)$/;
-// Same text as MEDIA_RELEASE_MESSAGE in src/core/offlinePlan.ts (a unit test checks it).
+// Same texts as MEDIA_RELEASE_MESSAGE / MEDIA_PLAYING_MESSAGE in src/core/offlinePlan.ts (a unit test checks them).
 const RELEASE_MESSAGE = 'LOFI_RELEASE_MEDIA';
-/** Background downloads in progress: file key → AbortController. */
+const PLAYING_MESSAGE = 'LOFI_MEDIA_PLAYING';
+// A cold file is copied into the cache only once the page says it plays, or after this long (a file nothing reports).
+const FILL_FALLBACK_MS = 10000;
+/** Background downloads waiting or in progress: file key → AbortController. */
 const filling = new Map();
+/** Background downloads waiting for their file to play: file key → start now. */
+const waiting = new Map();
 let released = false;
 
 // "Tải lại" on the update toast: Chrome activates the waiting worker only once this one has no unfinished event, and a
 // background fill (kept alive by waitUntil) of a large video or track can take minutes. So the page asks this worker to let go
 // first: every fill is aborted (its waitUntil settles at once) and no new one starts. Files not yet cached are simply fetched
 // again later by the new worker.
+//
+// A media element's first request for a cold file is streamed from the network; downloading the same file again for the cache
+// at that moment halves the bandwidth the first frame is waiting for (a slow first change of scene). So the copy waits until
+// the page reports that the file plays (`{ type: PLAYING_MESSAGE, url }`), or FILL_FALLBACK_MS.
 self.addEventListener('message', (event) => {
-  if (!event.data || event.data.type !== RELEASE_MESSAGE) return;
-  released = true;
-  for (const controller of filling.values()) controller.abort();
-  filling.clear();
+  const data = event.data;
+  if (!data) return;
+  if (data.type === RELEASE_MESSAGE) {
+    released = true;
+    for (const controller of filling.values()) controller.abort();
+    filling.clear();
+  } else if (data.type === PLAYING_MESSAGE && typeof data.url === 'string') {
+    try {
+      const url = new URL(data.url, self.location.origin);
+      const start = waiting.get(url.origin + url.pathname);
+      if (start) start();
+    } catch {
+      // not a URL: ignore
+    }
+  }
 });
 
 // Older media caches hold files that may have been replaced: drop them once this worker takes over.
@@ -69,12 +89,37 @@ async function handle(event, request, key) {
 function fillInBackground(event, cache, key) {
   if (released || filling.has(key)) return;
   const controller = new AbortController();
-  const job = fetch(key, { signal: controller.signal })
+  const job = whenPlaying(key, controller.signal)
+    .then(() => fetch(key, { signal: controller.signal }))
     .then((res) => (res.status === 200 ? cache.put(key, res) : undefined))
     .catch(() => undefined)
     .finally(() => filling.get(key) === controller && filling.delete(key));
   filling.set(key, controller);
   event.waitUntil(job);
+}
+
+/** Resolves when the page reports that `key` plays or after FILL_FALLBACK_MS; rejects when the fill is aborted. */
+function whenPlaying(key, signal) {
+  return new Promise((resolve, reject) => {
+    const done = () => {
+      clearTimeout(timer);
+      if (waiting.get(key) === start) waiting.delete(key);
+    };
+    const start = () => {
+      done();
+      resolve();
+    };
+    const timer = setTimeout(start, FILL_FALLBACK_MS);
+    waiting.set(key, start);
+    signal.addEventListener(
+      'abort',
+      () => {
+        done();
+        reject(new Error('aborted'));
+      },
+      { once: true },
+    );
+  });
 }
 
 /** Builds a 206 response for `Range: bytes=a-b`, `bytes=a-` or `bytes=-n` from a full cached response. */

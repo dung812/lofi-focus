@@ -12,6 +12,7 @@ import { settings } from './lib/data/settings.svelte';
 import { focus } from './lib/focus/focus.svelte';
 import { sharedLinkPresent } from './lib/presets/link';
 import { syncEnabled, syncLinkPresent } from './lib/sync/flag';
+import { i18n } from './lib/i18n/index.svelte';
 
 viewport.start(); // ghi data-layout/orient/panel/aspect vào <html> trước khi vẽ UI
 pwa.start();
@@ -27,4 +28,6 @@ if (syncEnabled) void import('./lib/sync/sync.svelte').then((m) => m.sync.start(
 if (syncLinkPresent) void import('./lib/sync/sync.svelte').then((m) => m.sync.initFromHash());
 focus.init(); // restores a running / saved timer and loads tasks and sessions
 
-mount(App, { target: document.getElementById('app')! });
+// English is a separate chunk: when it is the saved language, wait for it so the first paint is already in English
+// (a plain promise, not a top-level await: that would split the main bundle into many small chunks)
+void i18n.ready.then(() => mount(App, { target: document.getElementById('app')! }));

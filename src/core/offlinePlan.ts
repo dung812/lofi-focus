@@ -12,6 +12,13 @@ import { videoSrc, type VideoFiles, type VideoQuality } from './videoQuality.ts'
  */
 export const MEDIA_RELEASE_MESSAGE = 'LOFI_RELEASE_MEDIA';
 
+/**
+ * The message the page sends when a video or a track starts playing (`{ type, url }`). public/sw-media.js waits for it (or a
+ * fallback delay) before it downloads that file in the background for the cache, so on a first visit the background copy does
+ * not compete with the stream the media element is still waiting for.
+ */
+export const MEDIA_PLAYING_MESSAGE = 'LOFI_MEDIA_PLAYING';
+
 export const MEDIA_CACHE = 'lofi-media-v2';
 
 export type OfflineKind = 'music' | 'ambience' | 'video';

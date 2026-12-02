@@ -62,7 +62,10 @@ tests/                     core/*.test.ts, content/i18n/viewport tests, e2e/*.sp
   outgoing one is paused afterwards. Poster `<img>` sits underneath (instant first paint / battery saver fallback).
 - **i18n.** Typed keys from `vi.ts`; `t(key, params)` replaces `{name}`; unknown key returns the key. `src/core` never
   imports i18n: it returns keys or receives a `Translate`. `tests/i18n-core.test.ts` scans core for keys and for
-  hardcoded accented strings.
+  hardcoded accented strings. Only `vi.ts` is in the main bundle; `en.ts` is a lazy chunk (about 7 KB gzip), loaded when the
+  person picks English, or before the first paint when English was saved (`main.ts` mounts after `i18n.ready`; a plain
+  promise, because a top-level await splits the main bundle into many chunks). `i18n.lang` changes only once the dictionary
+  is there, so text never mixes languages (`tests/i18nLazy.test.ts`).
 - **PWA caching.** Precache app shell, fonts, posters, icons (about 755 KiB). Video / music / ambience are **not**
   precached (47 MB); `public/sw-media.js` caches them on first use in `lofi-media-v2` (bumped with `MEDIA_CACHE` in `core/offlinePlan.ts`
   whenever a file is replaced under the same URL; older `lofi-media-*` caches are deleted on activate). It replaces Workbox
@@ -144,9 +147,14 @@ before Workbox's router and stops propagation for `/assets/(scenes|music|ambienc
 | ----------------------- | ----- | ------------------------------------------------------------------------------------------ |
 | any                     | hit   | cached full file, sliced for `Range` (206, correct `Content-Range`; 416 when out of range) |
 | whole file (`fetch()`)  | miss  | fetched, stored, returned (ambience path)                                                  |
-| `Range` (media element) | miss  | streamed from the network at once; a full download fills the cache in the background       |
+| `Range` (media element) | miss  | streamed from the network at once; a full copy fills the cache once the file plays         |
 
-The first play of a file therefore downloads it twice (stream + background fill); later plays and seeks are local.
+The first play of a file therefore downloads it twice (stream + background copy); later plays and seeks are local. The copy
+waits until the page reports that the file plays (`MEDIA_PLAYING_MESSAGE` from the video layers and the music element, see
+`lib/pwa/mediaHint.ts`) or 10 s (`FILL_FALLBACK_MS`): started at once, it took half the bandwidth the first frame was waiting
+for. Measured 2026-12-02 on a shared 4 Mbps link (first visit, first change of scene): before, the new scene never showed
+(the 20 s load limit gave up); after, 4.7-4.9 s (2 Mbps: about 10 s). The 20 s limit now counts time without any data
+(`progress` restarts it), so a slow but steady load is not abandoned.
 `clientsClaim: true` makes the first visit's service worker take control immediately. Covered by
 `tests/e2e/sw-media.spec.ts` (206 slices, 416, whole file, a real `<audio>` load and seek, cold and warm).
 
@@ -303,6 +311,12 @@ uses a different local database than `d1 execute`, and the function then fails w
   only the picture and its effects (`sceneState.select` saves `sceneId` in `lofi.settings`). Music, ambient sounds, presets and the
   mix are shared by all scenes; a scene's `suggestedMix` is only used for the first-run mix of the default scene. A saved id that
   does not exist in this build falls back to the default scene. `SceneStage` already crossfades when the video source changes.
+- **Loading feedback.** The tap is answered at once (the card is chosen), but the old video plays on until the new one has its
+  first frame: on a first visit over a weak connection that can take seconds. If the video is not ready after 400 ms
+  (`LOADING_HINT_DELAY_MS`, the veil's own fixed time does not count) `SceneStage` sets `sceneState.loading`: the chosen card
+  shows a spinner (`aria-busy`) and `SceneLoading.svelte` shows a "Đang tải cảnh…" pill (`role="status"`, also with the panel
+  closed and for rain / day-night changes). Cached switches finish before the delay and show nothing. No percentage: the first
+  frame needs only the start of a file (all videos are faststart), so the downloaded share says nothing about when it appears.
 - **Packs decide what ships.** `allPacks` (`content/packs.ts`) lists every pack; a pack with `localOnly: true` exists only in local
   builds. `vite build --mode public` (`pnpm build:public`) defines `__PUBLIC_BUILD__`, so `packs` / `scenes()` / `tracks()` /
   `ambiences()` no longer contain those packs, and `vite.config.ts` (`publicBuildGuard`) deletes every file they own from `dist/`

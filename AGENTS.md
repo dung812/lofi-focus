@@ -51,7 +51,7 @@ Node ≥ 20, pnpm 10. TypeScript is pinned to 6.x (svelte-check does not support
    percent → gain goes through `core/volume.ts`; every gain change uses `setTargetAtTime`. Nothing in `lib/audio` may throw
    into the UI, use `requestAnimationFrame`, or run an interval. Media files are cached by `public/sw-media.js`, not Workbox.
 8. **Dependencies**: prefer none. Anything added must justify its gzip cost. Budget: initial JS < 80 KB gzip
-   (currently ~33 KB), Lighthouse performance ≥ 90, LCP < 2.5 s, 60 fps animation.
+   (currently ~75 KB; English is a lazy chunk), Lighthouse performance ≥ 90, LCP < 2.5 s, 60 fps animation.
 
 ## Animation / performance rules
 

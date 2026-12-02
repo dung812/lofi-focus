@@ -501,6 +501,7 @@ export const en: Record<MessageKey, string> = {
   'scene.work': 'Cozy Loft',
   'scenes.hint': 'Only the picture and its effects change. Music and ambient sounds stay as they are.',
   'scenes.select': 'Choose scene {name}',
+  'scenes.loading': 'Loading the scene…',
   'scenes.localOnly': 'Local build only',
   'coach.mixerMusic': 'Pick the music and set the volume and play mode here.',
   'credits.synth':

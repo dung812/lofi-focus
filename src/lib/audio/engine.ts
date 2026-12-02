@@ -13,6 +13,7 @@ import { parseSynthSrc } from '$core/synthIds';
 import { MAX_DECODED_BUFFERS, planEviction } from '$core/bufferCache';
 import { dbToGain } from '$core/clock';
 import { volumeToGain } from '$core/volume';
+import { notifyMediaPlaying } from '../pwa/mediaHint';
 
 /** Time constant (s) for volume changes: ≈ 95 % of the way in 3×. Short enough to feel instant, long enough to not click. */
 const VOLUME_TC = 0.05;
@@ -82,6 +83,8 @@ export class AudioEngine {
     this.listen(this.music, 'play', () => !this.swapping && this.events.musicPlaying(true));
     this.listen(this.music, 'pause', () => !this.swapping && this.events.musicPlaying(false));
     this.listen(this.music, 'error', () => !this.swapping && this.events.musicFailed());
+    // the service worker caches a track once it plays (not while its first bytes are still awaited)
+    this.listen(this.music, 'playing', () => notifyMediaPlaying(this.music.currentSrc));
     // Resume a suspended / interrupted context on the next gesture and when coming back to the tab.
     for (const type of ['pointerdown', 'keydown', 'touchend'] as const)
       this.listen(window, type, () => this.resumeContext(), { passive: true });

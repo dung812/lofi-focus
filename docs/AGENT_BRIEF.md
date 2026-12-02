@@ -8,6 +8,15 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (Phase 5 prepared: the repository is deploy-ready, Dung runs the Cloudflare steps)
 
+**2026-12-02: a slow scene change now says so** (Dung: on weak machines, the first change of scene looks ignored for a while).
+Measured with 4x CPU and 5 Mbps throttling: the main thread stays responsive (frames ≤ 18 ms), the wait is the new video's first
+frame. Now, after 400 ms without it, the chosen card shows a spinner and a "Đang tải cảnh…" pill appears; nothing shows for cached
+switches. See `docs/ARCHITECTURE.md` ("Loading feedback"). Then (Dung: "làm cả 2"):
+**the first change of scene is really faster**: the service worker's background copy of a cold file waits until the page reports
+that it plays (or 10 s) instead of competing with the stream (shared 4 Mbps link: from "never" to about 4.8 s), and a video load
+gives up only after 20 s without data, not 20 s in total. **Budget back under 80 KB**: English is a lazy chunk, initial JS
+80.5 → 75.0 KB gzip. Details in `docs/ARCHITECTURE.md` (i18n, media caching).
+
 **2026-12-02: "Tải lại" on the update toast now works** (Dung: pressing it did nothing on deskloop.pages.dev). Reproduced in real
 Chrome: after the press the new service worker stayed `installed` for 14 s (nothing playing) or more than 15 s (music and sounds
 playing), because `public/sw-media.js` keeps the old worker busy with background media downloads (`waitUntil`). Now the page asks

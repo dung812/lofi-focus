@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { MEDIA_CACHE, MEDIA_RELEASE_MESSAGE } from '../../src/core/offlinePlan';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MEDIA_CACHE, MEDIA_PLAYING_MESSAGE, MEDIA_RELEASE_MESSAGE } from '../../src/core/offlinePlan';
 
 describe('media cache name', () => {
   const sw = readFileSync(new URL('../../public/sw-media.js', import.meta.url), 'utf8');
@@ -15,8 +15,9 @@ describe('media cache name', () => {
     expect(sw).toContain("n.startsWith('lofi-media-') && n !== MEDIA_CACHE");
   });
 
-  it('the page and the worker use the same release message', () => {
+  it('the page and the worker use the same release and playing messages', () => {
     expect(sw).toContain(`const RELEASE_MESSAGE = '${MEDIA_RELEASE_MESSAGE}';`);
+    expect(sw).toContain(`const PLAYING_MESSAGE = '${MEDIA_PLAYING_MESSAGE}';`);
   });
 });
 
@@ -60,28 +61,70 @@ function loadWorker() {
 const settled = (p: Promise<unknown>) =>
   Promise.race([p.then(() => true), new Promise((r) => setTimeout(() => r(false), 20))]);
 
-describe('sw-media: letting a waiting update take over', () => {
-  it('a cold range request starts a background fill that keeps the worker busy', async () => {
+const VIDEO = '/assets/scenes/chill-porch/night.1080.mp4';
+const TRACK = '/assets/music/chill/soothing-sky.mp3';
+const playing = (path: string) => ({ type: MEDIA_PLAYING_MESSAGE, url: `https://app.test${path}` });
+
+describe('sw-media: the background copy waits until the file plays', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('a cold range request keeps the worker on it, but downloads nothing more while the first bytes are awaited', async () => {
     const w = loadWorker();
-    await w.fetchEvent('/assets/scenes/chill-porch/night.1080.mp4');
-    expect(w.fills).toHaveLength(1);
+    await w.fetchEvent(VIDEO);
     expect(w.extended).toHaveLength(1);
-    expect(await settled(w.extended[0]!)).toBe(false); // still downloading
+    expect(w.fills).toHaveLength(0);
+    expect(await settled(w.extended[0]!)).toBe(false);
   });
 
-  it('the release message aborts every fill, so the worker is idle at once, and no new fill starts', async () => {
+  it('starts the copy when the page reports that this very file plays (absolute URL, other files untouched)', async () => {
     const w = loadWorker();
-    await w.fetchEvent('/assets/scenes/chill-porch/night.1080.mp4');
-    await w.fetchEvent('/assets/music/chill/soothing-sky.mp3');
-    expect(w.fills).toHaveLength(2);
+    await w.fetchEvent(VIDEO);
+    await w.fetchEvent(TRACK);
+    w.message(playing('/assets/scenes/lofi-desk/night.1080.mp4')); // not waiting: ignored
+    w.message({ type: MEDIA_PLAYING_MESSAGE, url: 42 }); // malformed: ignored
+    await new Promise((r) => setTimeout(r, 0));
+    expect(w.fills).toHaveLength(0);
+    w.message(playing(VIDEO));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(w.fills).toHaveLength(1);
+    w.message(playing(VIDEO)); // reported again (a loop): no second copy
+    await new Promise((r) => setTimeout(r, 0));
+    expect(w.fills).toHaveLength(1);
+  });
+
+  it('a file nothing reports is copied after the fallback delay', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const w = loadWorker();
+    const pending = w.fetchEvent(TRACK);
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(w.fills).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(w.fills).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1_100);
+    expect(w.fills).toHaveLength(1);
+  });
+});
+
+describe('sw-media: letting a waiting update take over', () => {
+  it('the release message ends the wait and every copy in progress at once, and no new one starts', async () => {
+    const w = loadWorker();
+    await w.fetchEvent(VIDEO); // still waiting to play
+    await w.fetchEvent(TRACK);
+    w.message(playing(TRACK)); // downloading
+    await new Promise((r) => setTimeout(r, 0));
+    expect(w.fills).toHaveLength(1);
     w.message({ type: 'something-else' });
-    expect(w.fills.some((s) => s.aborted)).toBe(false);
+    expect(w.fills[0]!.aborted).toBe(false);
 
     w.message({ type: MEDIA_RELEASE_MESSAGE });
-    expect(w.fills.every((s) => s.aborted)).toBe(true);
+    expect(w.fills[0]!.aborted).toBe(true);
     for (const p of w.extended) expect(await settled(p)).toBe(true);
 
     await w.fetchEvent('/assets/ambience/wind.mp3');
-    expect(w.fills).toHaveLength(2);
+    w.message(playing('/assets/ambience/wind.mp3'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(w.fills).toHaveLength(1);
+    expect(w.extended).toHaveLength(2); // the new request was not even held
   });
 });

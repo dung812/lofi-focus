@@ -4,6 +4,7 @@
   import { settings } from '../data/settings.svelte';
   import { viewport } from '../layout/viewport.svelte';
   import { cssMs } from '../ui/css';
+  import { notifyMediaPlaying } from '../pwa/mediaHint';
   import type { VideoVariant } from '$content';
   import { videoQuality, videoSrc } from '$core/videoQuality';
   import { cssRgb, toneOf, veilPeak, type Tone } from '$core/sceneTransition';
@@ -37,7 +38,10 @@
   let shownSrc = '';
   let shownPoster = '';
   let switchToken = 0;
+  /** A load gives up after this long without any data arriving (offline, missing file); a slow but steady one goes on. */
   const LOAD_TIMEOUT_MS = 20_000;
+  /** A switch that is done sooner (cached files) shows no loading hint, so nothing flickers. */
+  const LOADING_HINT_DELAY_MS = 400;
 
   /**
    * The veil between two different pictures (core/sceneTransition.ts): tinted like the incoming picture, it rises over the
@@ -79,21 +83,32 @@
   }
   const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-  /** Resolves when the first frame is decoded; rejects on a load error or timeout (offline, missing file). */
+  /**
+   * Resolves when the first frame is decoded; rejects on a load error, or when no data has arrived for LOAD_TIMEOUT_MS
+   * (offline, missing file). Every `progress` event restarts that clock: on a weak connection a first visit can need more
+   * than 20 s, and giving up then would leave the chosen scene unchanged with no word.
+   */
   function load(video: HTMLVideoElement, src: string): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const done = (err?: Error) => {
         clearTimeout(timer);
         video.removeEventListener('loadeddata', ok);
         video.removeEventListener('error', bad);
+        video.removeEventListener('progress', alive);
         if (err) reject(err);
         else resolve();
       };
       const ok = () => done();
       const bad = () => done(new Error('video load failed'));
-      const timer = setTimeout(() => done(new Error('video load timed out')), LOAD_TIMEOUT_MS);
+      const stalled = () => done(new Error('video load timed out'));
+      let timer = setTimeout(stalled, LOAD_TIMEOUT_MS);
+      const alive = () => {
+        clearTimeout(timer);
+        timer = setTimeout(stalled, LOAD_TIMEOUT_MS);
+      };
       video.addEventListener('loadeddata', ok, { once: true });
       video.addEventListener('error', bad, { once: true });
+      video.addEventListener('progress', alive);
       video.src = src;
       video.load();
     });
@@ -115,15 +130,23 @@
    */
   async function show(src: string, poster: string, reload = false) {
     inFlight++;
+    // Every request invalidates older in-flight ones, including a request for what is already shown
+    // (rain on → off → on again quickly must not end up on a stale target).
+    const token = ++switchToken;
+    let hint: ReturnType<typeof setTimeout> | undefined;
+    let videoReady = false;
     try {
-      // Every request invalidates older in-flight ones, including a request for what is already shown
-      // (rain on → off → on again quickly must not end up on a stale target).
-      const token = ++switchToken;
       if (src === shownSrc && !reload) {
         settle();
         clearVeil();
         return;
       }
+      // A change the person asked for (not the first picture, not a silent reload by the watchdog): say so if the video takes
+      // long to arrive. Only the loading counts, not the veil, which always takes its fixed time.
+      if (shownSrc && !reload)
+        hint = setTimeout(() => {
+          if (token === switchToken && !videoReady) sceneState.loading = true;
+        }, LOADING_HINT_DELAY_MS);
       const next = 1 - active;
       const incoming = videos[next];
       if (!incoming) return;
@@ -140,7 +163,12 @@
         }
       }
       try {
-        await Promise.all([load(incoming, src), veilUp]);
+        const loaded = load(incoming, src).then(() => {
+          videoReady = true;
+          clearTimeout(hint);
+          if (token === switchToken) sceneState.loading = false;
+        });
+        await Promise.all([loaded, veilUp]);
         if (token !== switchToken) return; // a newer request took over
         // play() can stay pending (no data ever comes): do not let that block the stage, the watchdog takes it from there.
         await Promise.race([incoming.play().catch(() => undefined), wait(LOAD_TIMEOUT_MS)]);
@@ -165,6 +193,9 @@
       }
     } finally {
       inFlight--;
+      clearTimeout(hint);
+      // the newest request decides; an older one that was overtaken leaves the hint to it
+      if (token === switchToken) sceneState.loading = false;
     }
   }
 
@@ -228,6 +259,7 @@
   $effect(() => {
     if (!settings.batterySaver) return;
     switchToken++;
+    sceneState.loading = false;
     shownSrc = '';
     shownPoster = '';
     untrack(clearVeil);
@@ -271,6 +303,7 @@
       class:on={active === i && !settings.batterySaver}
       bind:this={videos[i]}
       onerror={() => onVideoError(i)}
+      onplaying={(e) => notifyMediaPlaying(e.currentTarget.currentSrc)}
       muted
       loop
       playsinline

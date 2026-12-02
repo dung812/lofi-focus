@@ -4,6 +4,7 @@
   import PanelHost from './lib/layout/PanelHost.svelte';
   import StartOverlay from './lib/ui/StartOverlay.svelte';
   import UpdateToast from './lib/ui/UpdateToast.svelte';
+  import SceneLoading from './lib/scene/SceneLoading.svelte';
   import FocusChip from './lib/focus/FocusChip.svelte';
   import TimerWidget from './lib/focus/TimerWidget.svelte';
   import FlipClock from './lib/focus/FlipClock.svelte';
@@ -25,6 +26,7 @@
   <TimerWidget />
   <PanelHost />
   <UndoToast />
+  <SceneLoading />
   {#if coach.active}
     <!-- first-run hints: loaded only until they have been seen -->
     {#await import('./lib/ui/CoachMarks.svelte') then { default: CoachMarks }}
