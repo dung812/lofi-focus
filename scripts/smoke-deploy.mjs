@@ -3,7 +3,7 @@
  * Smoke test of a deployed Lofi Focus: `node scripts/smoke-deploy.mjs https://your-project.pages.dev`
  *
  * It checks the pages and files, the response headers against public/_headers, a media file with a Range request, that no
- * local-only (lofi.co scene) file is served, and the whole /api/sync round trip with a throw-away code (create, push, pull,
+ * local-only scene file is served, and the whole /api/sync round trip with a throw-away code (create, push, pull,
  * erase; the code is erased at the end even when a check fails). Prints PASS / FAIL per check, exits 1 if any failed.
  *
  *   --no-api         skip the sync checks (for example against `vite preview`, which has no /api/sync)
@@ -147,9 +147,9 @@ await check(
   },
 );
 
-if (flag('--local-build')) skip('no local-only (lofi.co) file is served', '--local-build');
+if (flag('--local-build')) skip('no local-only file is served', '--local-build');
 else
-  await check('no local-only (lofi.co) file is served', async () => {
+  await check('no local-only file is served', async () => {
     const files = localOnlyAssets();
     must(files.length > 0, 'the manifest lists no local-only files (is the check still meaningful?)');
     const served = [];

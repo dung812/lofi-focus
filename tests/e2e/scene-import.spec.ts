@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { dockButton, reloadApp, setSlider, shownVideo, start } from './helpers';
 
 /**
- * "Nhập cảnh từ tệp": a scene is imported from files on the device and kept in the browser's storage. The lofi.co scene folder
+ * "Nhập cảnh từ tệp": a scene is imported from files on the device and kept in the browser's storage. The classic Chill Vibes folder
  * of this repository is used as the sample (these files are never on the deployed server).
  */
 test.use({ serviceWorkers: 'block' });
@@ -44,7 +44,7 @@ async function importScene(page: Page, name: string, files = sampleFiles()): Pro
   return dialog;
 }
 
-test('nhập cảnh lofi.co từ thư mục: nhận ra đủ 12 tệp, cảnh xuất hiện, được chọn ngay và phát từ bộ nhớ của trình duyệt', async ({
+test('nhập cảnh từ thư mục: nhận ra đủ 12 tệp, cảnh xuất hiện, được chọn ngay và phát từ bộ nhớ của trình duyệt', async ({
   page,
 }) => {
   const posts: string[] = [];
@@ -55,10 +55,10 @@ test('nhập cảnh lofi.co từ thư mục: nhận ra đủ 12 tệp, cảnh xu
   await dialog.getByTestId('scene-import-input').setInputFiles(sampleFiles());
   await expect(dialog.getByTestId('scene-import-found')).toContainText('Nhận ra 12 tệp');
   await expect(dialog.getByTestId('scene-import-found')).toContainText('ngày, đêm, mưa ngày, mưa đêm');
-  await dialog.getByLabel('Tên cảnh').fill('Chill Vibes (lofi.co)');
+  await dialog.getByLabel('Tên cảnh').fill('Chill Vibes (nhập)');
   await dialog.getByRole('button', { name: 'Nhập cảnh' }).click();
 
-  const card = imported(dialog).filter({ hasText: 'Chill Vibes (lofi.co)' });
+  const card = imported(dialog).filter({ hasText: 'Chill Vibes (nhập)' });
   await expect(card).toBeVisible();
   await expect(card).toContainText('Nhập từ máy này');
   await expect(card.getByRole('button', { name: /^Chọn cảnh/ })).toHaveAttribute('aria-pressed', 'true');

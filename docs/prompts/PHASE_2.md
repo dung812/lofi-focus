@@ -4,7 +4,7 @@
 
 ---
 
-You are the implementing engineer for **Lofi Focus**, a lightweight local-first PWA (Svelte 5 + Vite + TypeScript) that rewrites an old vanilla-JS lofi.co clone. Phase 1 (foundation) is finished and committed. You are doing **Phase 2 of 5**.
+You are the implementing engineer for **Lofi Focus**, a lightweight local-first PWA (Svelte 5 + Vite + TypeScript) that rewrites an old vanilla-JS lofi app. Phase 1 (foundation) is finished and committed. You are doing **Phase 2 of 5**.
 
 ## 0. Read first, in this order
 
@@ -21,7 +21,7 @@ Run `pnpm install && pnpm verify` first and confirm it is green before you chang
 - Owner / only user: **Dung** (Vietnamese). Personal use first; free services only; no accounts; local-first.
 - UI languages: Vietnamese (default) and English. All UI text through i18n keys (`vi.ts` is the source of truth, `en.ts` must match; a test enforces it).
 - Devices (all use Chrome): PC; Samsung S24 Ultra (phone, ≈412×891 CSS px, DPR 3.5); HUAWEI MatePad 11.5 (tablet, screen 2200×1440, **ratio 3:2**; its CSS viewport is unmeasured, tests use 1100×733 as a stand-in).
-- The scene is **Chill Vibes** only (variants day / night / rainDay / rainNight). Assets are lofi.co files kept in pack `lofi-co-legacy` for personal use.
+- The scene is **Chill Vibes** only (variants day / night / rainDay / rainNight). Assets are the old app's files, kept in a pack for personal use.
 - Original app behaviour you are replacing: plain `<audio>` elements per sound, `loop` attribute (audible gap at the loop point), volume sliders, and a rain slider where ≥ 10 % switched the video to the rainy variants and < 10 % switched back. Only the **City rain** sound drove the video; **Forest rain** did not. Keep that.
 
 ## 2. Goal of Phase 2

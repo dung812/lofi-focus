@@ -65,9 +65,9 @@ const publicScenes: SceneDef[] = [
 const localScenes: SceneDef[] = [
   {
     id: 'chill-vibes',
-    pack: 'lofi-co-scenes',
+    pack: 'local-scenes',
     kind: 'video',
-    nameKey: 'scene.chillVibesLofiCo',
+    nameKey: 'scene.chillVibesClassic',
     thumb: '/assets/ui/scene-thumbs/chill-vibes.webp',
     variants: /* @__PURE__ */ variants('chill-vibes'),
     // Nhân vật nằm khoảng 58% chiều ngang, 45% chiều dọc của khung 16:9.

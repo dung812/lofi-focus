@@ -7,7 +7,7 @@ Instructions for any coding agent working in this repository. Read this file fir
 
 A lightweight, local-first, responsive **PWA** (Svelte 5 + Vite + TypeScript): a lofi scene (video, day/night/rain),
 music moods, a 15-sound ambient mixer, plus a pomodoro timer, a todo list and session statistics. It rewrites an old
-vanilla-JS lofi.co clone. Owner and only user for now: **Dung** (Vietnamese speaker).
+vanilla-JS lofi app. Owner and only user for now: **Dung** (Vietnamese speaker).
 
 ## Language rules (important)
 
@@ -39,7 +39,7 @@ Node ≥ 20, pnpm 10. TypeScript is pinned to 6.x (svelte-check does not support
 2. **Svelte 5 runes only** (`$state`, `$derived`, `$effect`, `$props`). Shared state lives in `*.svelte.ts` class
    instances under `src/lib/**` (see `i18n`, `data/settings`, `layout/viewport`). No stores from `svelte/store`.
 3. **Content is data.** Scenes, tracks, ambiences and packs live in `src/content/*` manifests. Adding/removing an asset
-   must not require touching UI code. Assets from lofi.co are in pack `lofi-co-legacy`; turning the pack off must
+   must not require touching UI code. Ambient sounds are in pack `ambience-sounds`; turning a pack off must
    remove its items from the UI (`onlyEnabled`).
 4. **Layout comes from the viewport store** (`phone | tablet | desktop`, `portrait | landscape`, `sheet | floating`),
    written to `<html data-layout data-orient data-panel data-aspect>`. Style with those attributes and tokens, never

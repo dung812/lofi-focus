@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * optimize-assets: đưa asset gốc của lofi.co (thư mục `assests/` của source cũ) vào public/assets
+ * optimize-assets: đưa asset gốc (thư mục `assests/` của source cũ) vào public/assets
  * với tên chuẩn. Chạy lại bao nhiêu lần cũng được (bỏ qua file đã có, dùng --force để làm lại).
  *
- *   node scripts/optimize-assets.mjs --src ../lofi-main/assests [--force]
+ *   node scripts/optimize-assets.mjs --src <source cũ>/assests [--force]
  *
  * Cần: ffmpeg + ffprobe trong PATH. sharp đã có trong devDependencies.
  * Đầu ra (commit vào git để Cloudflare Pages không cần ffmpeg lúc build):

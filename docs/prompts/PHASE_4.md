@@ -23,7 +23,7 @@ Run `pnpm install && pnpm verify` first and confirm it is green (Node ≥ 20; `P
 - Owner / only user: **Dung** (Vietnamese). Personal use; **free services only**; no accounts, no login; local-first: the app must be fully usable without sync or network.
 - UI languages: Vietnamese (default) and English; every UI string through i18n (`vi.ts` is the source of truth, `en.ts` same keys; a test enforces it). `src/core` has no UI strings, no DOM, no hidden `Date.now()`.
 - Devices (Chrome): PC; Samsung S24 Ultra (≈ 412×891 CSS px); HUAWEI MatePad 11.5 (ratio 3:2, viewport unmeasured; e2e uses 1100×733).
-- Assets from lofi.co (pack `lofi-co-legacy`, personal use only) plus Creative Commons tracks (pack `cc-music`) and Dung's own (`personal`).
+- Assets of the old app (personal use only) plus Creative Commons tracks (pack `cc-music`) and Dung's own (`personal`).
 
 ## 2. Goal of Phase 4
 

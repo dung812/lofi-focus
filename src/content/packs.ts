@@ -21,11 +21,10 @@ const publicPacks: Pack[] = [
     license: 'Hình ảnh gốc, do chủ app tạo cho app này (AI hỗ trợ). Dùng được cả bản local lẫn bản public.',
   },
   {
-    id: 'own-sounds',
+    id: 'ambience-sounds',
     enabled: true,
-    name: 'Âm nền do chủ app cung cấp',
-    license:
-      'Bản ghi tiếng mưa do chủ app cung cấp (cắt từ video "Gentle Rain"); chủ app chịu trách nhiệm về giấy phép của bản ghi này.',
+    name: 'Âm nền',
+    license: 'Âm hiệu ứng cho mọi âm nền, trừ Chuông gió (ghi công riêng ở trên).',
   },
   {
     id: 'cc-sounds',
@@ -52,18 +51,11 @@ const publicPacks: Pack[] = [
 /** Local-only packs: they do not exist at all in the public bundle (neither their entries nor their names). */
 const localPacks: Pack[] = [
   {
-    id: 'lofi-co-legacy',
+    id: 'local-scenes',
     enabled: true,
     localOnly: true,
-    name: 'lofi.co: âm nền (chỉ bản local)',
-    license: 'Thuộc lofi.co. Chỉ dùng cá nhân trên máy này, không có trong bản public.',
-  },
-  {
-    id: 'lofi-co-scenes',
-    enabled: true,
-    localOnly: true,
-    name: 'lofi.co: cảnh (chỉ bản local)',
-    license: 'Thuộc lofi.co. Chỉ dùng cá nhân trên máy này, không có trong bản public.',
+    name: 'Cảnh chỉ có ở bản local',
+    license: 'Chỉ dùng cá nhân trên máy này, không có trong bản public.',
   },
 ];
 

@@ -6,14 +6,12 @@ import {
   allScenes,
   allTracks,
   groups,
-  localAmbiences,
+  AMBIENCE_PACK,
   moods,
   own,
   packs,
   tracksOfMood,
-  withLofiCoRecordings,
 } from '../src/content';
-import { parseSynthSrc } from '../src/core/ambienceSynth';
 import { vi } from '../src/lib/i18n/vi';
 
 const pub = (p: string) => join(__dirname, '../public', p);
@@ -34,34 +32,23 @@ describe('content manifests', () => {
         if (!existsSync(pub(p))) missing.push(p);
     }
     for (const t of allTracks) if (!existsSync(pub(t.src))) missing.push(t.src);
-    // both sets of ambient sounds: the recordings are files, the sounds made by code are not
-    for (const a of [...allAmbiences, ...localAmbiences()])
-      if (a.src.startsWith('/') && !existsSync(pub(a.src))) missing.push(a.src);
+    for (const a of allAmbiences) if (!existsSync(pub(a.src))) missing.push(a.src);
     expect(missing).toEqual([]);
   });
 
-  it('the two sets of ambient sounds have the same ids, groups, names and icons (a saved mix works with either)', () => {
-    const key = (a: { id: string; group: string; nameKey: string; icon: string; drivesRain?: boolean }) =>
-      [a.id, a.group, a.nameKey, a.icon, !!a.drivesRain].join('|');
-    // lofi.co had no wind chimes: that one is the app's own sound in both sets
-    expect(allAmbiences.filter((a) => a.id !== 'wind-chimes').map(key)).toEqual(localAmbiences().map(key));
-    const mixed = withLofiCoRecordings();
-    expect(mixed.map(key)).toEqual(allAmbiences.map(key));
-    for (const a of mixed)
-      if (a.id === 'wind-chimes') expect(a.src).toBe('/assets/ambience/wind-chimes-juskiddink.mp3');
-      else expect(a.pack, a.id).toBe('lofi-co-legacy');
-  });
-
-  it('the ambient sounds of the app are made by code, except the city rain (a recording the owner provided)', () => {
+  it('the ambient sounds are recordings in their pack, except the wind chimes (a credited Creative Commons recording)', () => {
     for (const a of allAmbiences) {
-      if (a.id === 'city-rain') expect(a.src).toBe('/assets/ambience/gentle-rain.mp3');
-      else if (a.id === 'wind-chimes') {
-        // a Creative Commons recording: it must carry its credit
+      if (a.id === 'wind-chimes') {
         expect(a.src).toBe('/assets/ambience/wind-chimes-juskiddink.mp3');
         expect(a.pack).toBe('cc-sounds');
         expect(a.credit).toMatchObject({ artist: 'juskiddink', license: { name: 'CC BY 4.0' } });
-      } else expect(parseSynthSrc(a.src), a.id).toBe(a.id);
+      } else {
+        expect(a.src, a.id).toBe(`/assets/ambience/${a.id}.mp3`);
+        expect(a.pack, a.id).toBe(AMBIENCE_PACK);
+      }
     }
+    expect(allAmbiences.filter((a) => a.pack === AMBIENCE_PACK)).toHaveLength(15);
+    expect(allAmbiences.find((a) => a.id === 'city-rain')?.drivesRain).toBe(true);
   });
 
   it('id duy nhất, mỗi mood có nhạc, mỗi nhóm âm nền có phần tử', () => {
@@ -78,7 +65,7 @@ describe('content manifests', () => {
     for (const x of [...allScenes, ...allTracks, ...allAmbiences]) expect(packIds.has(x.pack)).toBe(true);
   });
 
-  it('bài ngoài lofi.co phải có tên gốc, tác giả, giấy phép và nguồn (không đặt tên kiểu "Jazz 4")', () => {
+  it('bài Creative Commons phải có tên gốc, tác giả, giấy phép và nguồn (không đặt tên kiểu "Jazz 4")', () => {
     const cc = allTracks.filter((x) => x.pack === 'cc-music');
     for (const x of cc) {
       expect(x.title, x.id).toBeTruthy();
@@ -89,11 +76,6 @@ describe('content manifests', () => {
       expect(x.sourceUrl).toMatch(/^https:\/\/freemusicarchive\.org\//);
       expect(x.index).toBeUndefined();
       expect(Math.abs(x.gainDb ?? 0)).toBeLessThanOrEqual(6);
-    }
-    // the lofi.co tracks keep their numbered names
-    for (const x of allTracks.filter((y) => y.pack === 'lofi-co-legacy')) {
-      expect(x.title).toBeUndefined();
-      expect(x.index).toBeGreaterThan(0);
     }
   });
 

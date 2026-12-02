@@ -12,8 +12,8 @@ Stack: Svelte 5 + Vite + TypeScript. Mục tiêu thiết bị: PC (Chrome), Sams
 pnpm install
 pnpm dev                # mở http://localhost:5173 ; trong mạng LAN dùng địa chỉ "Network" để thử trên điện thoại/tablet
 pnpm build && pnpm preview   # bản production (PWA/service worker chỉ hoạt động ở bản này)
-pnpm build:public       # bản để deploy: bỏ các pack chỉ-dùng-local (cảnh và bản ghi lofi.co) khỏi dist/
-pnpm dev:public         # chạy dev đúng nội dung của bản public (âm nền do app tự tạo, không có cảnh lofi.co)
+pnpm build:public       # bản để deploy: bỏ các pack chỉ-dùng-local (cảnh Chill Vibes cổ điển) khỏi dist/
+pnpm dev:public         # chạy dev đúng nội dung của bản public (không có cảnh chỉ-local)
 pnpm verify             # kiểm tra kiểu, lint, định dạng, unit test, build
 pnpm exec playwright install chromium && pnpm test:e2e   # test giao diện 4 kích thước màn hình
 ```
@@ -35,7 +35,6 @@ Trên điện thoại/tablet: mở **Cài đặt → Kiểm tra thiết bị** �
 
 ## Asset
 
-Video, nhạc và âm nền lấy từ lofi.co (pack `lofi-co-legacy`), chỉ dùng cá nhân. Đã tối ưu và commit trong `public/assets`.
 Phiên bản app và ngày dựng hiện ở cuối màn Cài đặt; nguồn asset liệt kê trong Cài đặt → Nhạc và giấy phép.
 Muốn tạo lại từ file gốc: `pnpm assets --src <thư mục assets gốc>` (cần ffmpeg).
 

@@ -23,7 +23,7 @@ async function openScenes(page: Page) {
 // exact: a name must not also match a longer one
 const card = (dialog: ReturnType<Page['getByRole']>, name: string) =>
   dialog.getByRole('button', { name: `Chọn cảnh ${name}`, exact: true });
-const LOFI_CO = 'Chill Vibes (lofi.co)';
+const CLASSIC = 'Chill Vibes (cổ điển)';
 
 test('cảnh mặc định là Chill Vibes mới (chill-porch): video thật sự phát được, ban đêm là mặc định', async ({
   page,
@@ -36,7 +36,7 @@ test('cảnh mặc định là Chill Vibes mới (chill-porch): video thật s�
   expect(errors).toEqual([]);
 });
 
-test('bộ chọn cảnh: ba cảnh ở bản local, Chill Vibes mới đang chọn, chọn cảnh lofi.co thì chỉ đổi hình, nhạc và âm thanh giữ nguyên', async ({
+test('bộ chọn cảnh: ba cảnh ở bản local, Chill Vibes mới đang chọn, chọn cảnh cổ điển thì chỉ đổi hình, nhạc và âm thanh giữ nguyên', async ({
   page,
 }) => {
   await start(page, {
@@ -64,13 +64,13 @@ test('bộ chọn cảnh: ba cảnh ở bản local, Chill Vibes mới đang ch�
   await expect(card(dialog, 'Hiên nhà quê')).toHaveAttribute('aria-pressed', 'true');
   await expect(card(dialog, 'Gác xép')).toHaveAttribute('aria-pressed', 'false');
   await expect(card(dialog, 'Thư phòng')).toHaveAttribute('aria-pressed', 'false');
-  await expect(card(dialog, LOFI_CO)).toHaveAttribute('aria-pressed', 'false');
+  await expect(card(dialog, CLASSIC)).toHaveAttribute('aria-pressed', 'false');
   await expect(dialog.locator('li[data-scene="chill-vibes"]')).toContainText('Chỉ bản local');
   await expect(dialog.locator('li[data-scene="lofi-desk"]')).not.toContainText('Chỉ bản local');
   await expect(dialog.locator('li[data-scene="chill-porch"]')).not.toContainText('Chỉ bản local');
 
-  await card(dialog, LOFI_CO).click();
-  await expect(card(dialog, LOFI_CO)).toHaveAttribute('aria-pressed', 'true');
+  await card(dialog, CLASSIC).click();
+  await expect(card(dialog, CLASSIC)).toHaveAttribute('aria-pressed', 'true');
   await expect(card(dialog, 'Hiên nhà quê')).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-vibes/night');
 
@@ -86,7 +86,7 @@ test('bộ chọn cảnh: ba cảnh ở bản local, Chill Vibes mới đang ch�
   await reloadApp(page);
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/chill-vibes/night');
   const again = await openScenes(page);
-  await expect(card(again, LOFI_CO)).toHaveAttribute('aria-pressed', 'true');
+  await expect(card(again, CLASSIC)).toHaveAttribute('aria-pressed', 'true');
   await card(again, 'Gác xép').click();
   await expect.poll(() => shownVideo(page)).toContain('/assets/scenes/lofi-desk/night');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lofi.settings')!).sceneId)).toBe(
@@ -101,7 +101,7 @@ test('mỗi cảnh đều có đủ ngày / đêm và mưa (kéo âm mưa lên t
     ['Hiên nhà quê', 'chill-porch'],
     ['Gác xép', 'lofi-desk'],
     ['Thư phòng', 'desk-work'],
-    [LOFI_CO, 'chill-vibes'],
+    [CLASSIC, 'chill-vibes'],
   ] as const) {
     const dialog = await openScenes(page);
     await card(dialog, scene).click();
@@ -125,7 +125,7 @@ test('mỗi cảnh đều có đủ ngày / đêm và mưa (kéo âm mưa lên t
   }
 });
 
-test('cảnh đã lưu không còn tồn tại (ví dụ bản public không có cảnh lofi.co) thì quay về cảnh mặc định', async ({
+test('cảnh đã lưu không còn tồn tại (ví dụ bản public không có cảnh chỉ-local) thì quay về cảnh mặc định', async ({
   page,
 }) => {
   await start(page, { mix: DRY, settings: JSON.stringify({ v: 3, sceneId: 'khong-co-canh-nay' }) });
@@ -142,7 +142,7 @@ test('đổi sang tiếng Anh thì nhãn đổi theo', async ({ page }) => {
   await page.getByRole('navigation').getByRole('button', { name: 'Scenes', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose a scene' });
   // scene names follow the language too
-  for (const name of ['Country Porch', 'Cozy Loft', 'Garden Study', 'Chill Vibes (lofi.co)'])
+  for (const name of ['Country Porch', 'Cozy Loft', 'Garden Study', 'Chill Vibes (classic)'])
     await expect(dialog.getByRole('button', { name: `Choose scene ${name}`, exact: true })).toBeVisible();
   await expect(dialog.getByText('Hiên nhà quê')).toHaveCount(0);
   await expect(dialog.getByText('Local build only')).toBeVisible();

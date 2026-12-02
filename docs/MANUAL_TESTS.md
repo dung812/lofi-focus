@@ -114,11 +114,11 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
 29. **Work scene.** A fresh start shows the new "Work" scene (the programmer, the cat, the city window). Day, night and rain look right
     and loop without a visible jump; on the S24 (portrait) the crop keeps the monitor, mug and cat; on the MatePad in both orientations.
     Is anything cut off that should not be (the `focus` points are set from the notes that came with the pack)?
-30. **Scene picker.** Dock, "Cảnh": four scenes locally (Hiên nhà quê, Gác xép, Thư phòng, Chill Vibes (lofi.co)), Hiên nhà quê selected; in English the first three read Country Porch, Cozy Loft, Garden Study. Choose
-    Chill Vibes (lofi.co): the picture crossfades, the music and the sliders do not move, and the choice is still there after a reload.
+30. **Scene picker.** Dock, "Cảnh": four scenes locally (Hiên nhà quê, Gác xép, Thư phòng, Chill Vibes (cổ điển)), Hiên nhà quê selected; in English the first three read Country Porch, Cozy Loft, Garden Study. Choose
+    Chill Vibes (cổ điển): the picture crossfades, the music and the sliders do not move, and the choice is still there after a reload.
     Choose Chill Vibes again.
 31. **Public build.** `pnpm build:public && pnpm preview`: "Cảnh" shows three scenes (Hiên nhà quê, Gác xép, Thư phòng), `dist/assets/scenes`
-    has only `chill-porch`, `lofi-desk` and `desk-work`, and Settings, Music and licences does not list the lofi.co scene pack.
+    has only `chill-porch`, `lofi-desk` and `desk-work`, and Settings, Music and licences does not list the local-only scene pack.
     31b. **New Chill Vibes (porch) and wind chimes.** A fresh start shows the porch scene, rain at night, with City rain 20 % and Wind chimes
     15 %. Day, night, rain day, rain night loop without a visible jump; on the S24 (portrait) the crop keeps the corgi; on the MatePad
     the 1080p files play smoothly. Wind chimes (mixer, Ấm cúng): pleasant, not too sharp, no click every 30 s.
@@ -132,26 +132,24 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
     app opens full screen with the right icon and name; reopening it works with no network after the offline pack is downloaded
     (items 16-19, now on the real address).
 34. **Sync across two real devices** (items 20-24) on the deployed address, once on Wi-Fi and once on mobile data.
-35. **No lofi.co content.** On the deployed address there is no "Cảnh" button, only the Work scene, and Settings, Music and licences does
-    not mention lofi.co but says the ambient sounds are made by the app.
+35. **No local-only content.** On the deployed address the Scenes panel has no "Chill Vibes (cổ điển)", and Settings, Music and
+    licences lists the packs without the local-only scene pack.
 36. **Update.** Change something small, deploy again (DEPLOY.md section 5): the installed app shows "Có phiên bản mới" and updates
     when pressed, without losing tasks, presets or the sync code.
 
-## The app's own ambient sounds (made by code)
+## Ambient sounds (recordings, 2026-12-02)
 
-37. **Listen to the 14 made by code** (the city rain is a recording) (`pnpm dev`, mixer, each slider to about 30 %, one at a time, with headphones and on the S24 speaker): which
-    sound natural, which are annoying or fake? Rain (city, forest), wind, fan, waves, ocean, river and the fires are expected to be
-    good; people talking, traffic and birds the weakest. Write down the bad ones: each can be improved or replaced by a real recording
-    you may share. Also: no click or jump where a loop restarts (wait 30 s on each), and two or three sounds together stay pleasant.
-38. **Nothing else changed**: turning a sound up starts it within a moment (the first time takes a fraction of a second to prepare),
-    city rain still turns the scene rainy, "Tắt hết âm nền" and presets work, the icons are clear and look right (they are Lucide
-    icons now, not lofi.co's), the sounds are still there after a reload. To compare with the old recordings: `.env.local` with
-    `VITE_LOFI_CO_SOUNDS=true`, restart `pnpm dev`.
+37. **Listen to the 16 sounds** (`pnpm dev`, mixer, each slider to about 30 %, one at a time, with headphones and on the S24
+    speaker): 15 recordings of pack `ambience-sounds`, the wind chimes the CC recording. No click where a loop restarts, two or three
+    sounds together stay pleasant.
+38. **Nothing else changed**: turning a sound up starts it within a moment (the first time it downloads the file), city rain
+    still turns the scene rainy, "Tắt hết âm nền" and presets work, a mix saved before the change still has the same sounds on,
+    the sounds are still there after a reload and offline once downloaded (Settings → "Dùng ngoại tuyến" lists 16 sound files).
 
-## Importing a scene (the lofi.co Chill Vibes on the deployed site)
+## Importing a scene (the classic Chill Vibes on the deployed site)
 
 39. **Import on the PC.** Open the deployed address, Scenes, "Chọn tệp cảnh…", select the 12 files of `public/assets/scenes/chill-vibes/`
-    (Ctrl+A in the folder), name it "Chill Vibes (lofi.co)", "Nhập cảnh": it appears with "Nhập từ máy này" and is chosen at once. Day / night
+    (Ctrl+A in the folder), name it "Chill Vibes (nhập)", "Nhập cảnh": it appears with "Nhập từ máy này" and is chosen at once. Day / night
     and rain change as usual; reload the page and it is still there and still chosen.
 40. **Import on the S24 and the MatePad.** Copy the 12 files to the phone (USB, Drive, Zalo), open the app, Scenes, choose all 12 files in the
     picker. Does the picker let you select several files? Does the 1080p or 720p video play well (720p is used on the phone)?

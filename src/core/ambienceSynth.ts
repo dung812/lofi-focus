@@ -3,8 +3,7 @@
  * every sound is the same on every device and in every test. The audio engine turns the numbers into a looping AudioBuffer
  * (see lib/audio/engine.ts, sources written `synth:<id>`).
  *
- * Why: the 15 recordings that came with the lofi.co set are only licensed for personal use. These replace them in builds that
- * are deployed. They are synthetic (filtered noise, resonators, random events), so they sound like stylised ambience, not like a
+ * Not used by any manifest entry today (the app plays recordings), kept as an alternative source for any ambience. They are synthetic (filtered noise, resonators, random events), so they sound like stylised ambience, not like a
  * recording; a sound that is not good enough can be replaced by a real recording under a licence that allows it, one at a time,
  * by giving that ambience a file `src` instead of a `synth:` one.
  *

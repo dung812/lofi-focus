@@ -187,7 +187,8 @@ test.describe('Đóng gói', () => {
     const packs = dialog.getByTestId('credits-packs');
     await expect(packs.locator('li[data-pack]')).toHaveCount(allPacks.length); // this is the local build: every pack is listed
     await expect(packs.locator('li[data-pack="core"]')).toContainText('Hình ảnh gốc');
-    await expect(packs.locator('li[data-pack="lofi-co-legacy"]')).toContainText('Chỉ dùng cá nhân');
+    await expect(packs.locator('li[data-pack="ambience-sounds"]')).toContainText('Âm hiệu ứng');
+    await expect(packs.locator('li[data-pack="local-scenes"]')).toContainText('Chỉ dùng cá nhân');
     await expect(packs.locator('li[data-pack="cc-music"]')).toContainText('Đang bật');
   });
 

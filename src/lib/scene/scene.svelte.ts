@@ -4,8 +4,8 @@ import { settings } from '../data/settings.svelte';
 import { importedScenes } from './imported.svelte';
 
 /**
- * Scene state. The chosen scene is saved in the settings; an id that does not exist in this build (for example the lofi.co
- * scene in the public build) falls back to the default scene. A scene changes only the picture and its effects: the music
+ * Scene state. The chosen scene is saved in the settings; an id that does not exist in this build (for example a
+ * local-only scene in the public build) falls back to the default scene. A scene changes only the picture and its effects: the music
  * and ambient sounds are shared by every scene. `raining` is driven by the audio facade (rain-driving ambiences, with
  * hysteresis), see lib/audio.
  */

@@ -4,8 +4,8 @@ Goal: a complete app on the **Chill Vibes** scene — scene + music + ambient mi
 sync — packaged and deployed to a free host. Café and Desk scenes are **not** a phase: they are later improvements once the
 app is stable.
 
-Constraints: free services only; personal use first; local-first; no accounts; VI default + EN; lofi.co assets kept for now
-(pack `lofi-co-legacy`, can be disabled later).
+Constraints: free services only; personal use first; local-first; no accounts; VI default + EN; assets declared per pack
+(a pack can be disabled later).
 
 Devices: PC (Chrome), Samsung S24 Ultra (phone, ~412×891 CSS px), HUAWEI MatePad 11.5 (tablet, ratio 3:2, Chrome installed).
 

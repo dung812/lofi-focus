@@ -20,9 +20,9 @@ const ext = (id: string, mood: Mood, meta: Partial<TrackDef>): TrackDef => ({
 });
 
 /**
- * Jazz tracks added after the lofi.co set, picked by all-time downloads on Free Music Archive among the jazz-tagged
+ * Jazz tracks added after the first set, picked by all-time downloads on Free Music Archive among the jazz-tagged
  * tracks whose licence allows reuse (the two most downloaded, "when" and "Shackles", are NC and were skipped).
- * Downloads at the time of picking: 80,356 / 74,013 / 54,218. gainDb levels them to the lofi.co jazz tracks (≈ -16.4 dB RMS).
+ * Downloads at the time of picking: 80,356 / 74,013 / 54,218. gainDb levels them to the first jazz tracks (≈ -16.4 dB RMS).
  */
 export const allCcTracks: TrackDef[] = [
   // ext('quantum-jazz-if-i-cant-dance', 'jazz', {

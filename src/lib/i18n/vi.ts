@@ -5,7 +5,7 @@ export const vi = {
   'app.tapToStartHint': 'Bật âm thanh và vào không gian tập trung',
 
   'scene.chill': 'Hiên nhà quê',
-  'scene.chillVibesLofiCo': 'Chill Vibes (lofi.co)',
+  'scene.chillVibesClassic': 'Chill Vibes (cổ điển)',
   'scene.deskWork': 'Thư phòng',
 
   'dock.mixer': 'Âm thanh',
@@ -57,7 +57,6 @@ export const vi = {
 
   'credits.title': 'Nhạc và giấy phép',
   'credits.hint': 'Các bài dưới đây dùng theo giấy phép Creative Commons. Bấm vào tên bài để mở trang gốc.',
-  'credits.legacy': 'Các âm nền lấy từ lofi.co, chỉ dùng cá nhân (chỉ có ở bản local).',
   'credits.license': 'Giấy phép',
 
   'focus.tab.timer': 'Đồng hồ',

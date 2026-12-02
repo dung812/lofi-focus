@@ -22,7 +22,7 @@ Run `pnpm install && pnpm verify` first and confirm it is green (Node ≥ 20; `P
 - Owner / only user: **Dung** (Vietnamese). Personal use; **free tiers only** (Cloudflare Pages, D1, GitHub). No accounts in the app, no login.
 - Devices (Chrome): PC; Samsung S24 Ultra (≈ 412×891 CSS px); HUAWEI MatePad 11.5 (ratio 3:2).
 - The app is already fully usable without a server. The **only** server feature is sync (`POST /api/sync`, a Pages Function with a D1 database). Static files are `dist/` (about 66 MB of media: largest file 10.4 MB, under the Pages limit of 25 MiB per file and 20 000 files). **Decision (Dung, 2026-11-29): media stays in the project, no R2.**
-- Assets from lofi.co are for personal use. A public deployment is reachable by anyone who knows the address. **Done (2026-11-30):** the lofi.co _scene_ is in pack `lofi-co-scenes` (`localOnly`), and the deployed build must be made with `pnpm build:public`, which keeps it out of `dist/`; the default scene `lofi-desk` ("Work") is original artwork. **Decided (Dung, 2026-11-30):** the lofi.co recordings (pack `lofi-co-legacy`) are local-only as well, and the app's 15 ambient sounds are now its own, made by code, so the public build has no lofi.co content and keeps every feature. Dung is auditioning the synthetic sounds before any deployment.
+- Some assets are for personal use. A public deployment is reachable by anyone who knows the address. **Done (2026-11-30):** the classic _scene_ is in pack `local-scenes` (`localOnly`), and the deployed build must be made with `pnpm build:public`, which keeps it out of `dist/`; the default scene `lofi-desk` ("Work") is original artwork. **Decided (Dung, 2026-12-02):** the ambient sounds (pack `ambience-sounds`) ship in the public build too; it keeps every feature.
 
 ## 2. Goal of Phase 5
 
@@ -82,7 +82,7 @@ New features, new scenes or music, accounts / login, paid Cloudflare plans, R2 (
 
 ## 8. Things you must NOT guess — ask Dung (in Vietnamese)
 
-- **Whether Dung's own tracks (pack `personal`) may be shared publicly** (decided: lofi.co content stays local-only; his own tracks are his call, see DEPLOY.md section 0). Do not publish before he has confirmed he may share them.
+- **Whether Dung's own tracks (pack `personal`) may be shared publicly** (decided: the classic scene stays local-only; his own tracks are his call, see DEPLOY.md section 0). Do not publish before he has confirmed he may share them.
 - His GitHub and Cloudflare account choices, the production domain, whether the repository is public or private.
 - Real-device behaviour (S24 / MatePad): installing the PWA, offline after the pack, sync on mobile data, share links from a messenger app.
 

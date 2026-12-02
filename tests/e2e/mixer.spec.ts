@@ -337,7 +337,7 @@ test('danh sách bài: sổ ra, chọn trực tiếp, bài mới giữ nguyên t
   const trigger = dialog.getByRole('button', { name: /^Chọn bài hát/ });
   const list = dialog.getByRole('list', { name: 'Chọn bài hát' });
 
-  // Chill: only the three numbered lofi.co tracks
+  // Chill: the tracks of the manifest, in order
   await expect(list).toHaveCount(0);
   await trigger.click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');

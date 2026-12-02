@@ -10,24 +10,14 @@ mật khẩu hay token của bạn; việc đăng nhập tự bạn làm trong t
 
 ## 0. Before you publish
 
-**Decided (Dung, 2026-11-30): nothing from lofi.co goes into the public build, and the features stay.**
-`pnpm build:public` leaves out the lofi.co scene and the 15 lofi.co recordings (packs `lofi-co-scenes` and `lofi-co-legacy`, both
-`localOnly`), and fails if any trace is left. The 15 **ambient sounds the app has everywhere** (local and deployed) are now its own:
-made by code (`src/core/ambienceSynth.ts`: filtered noise, resonators, random events; no recording and no file, rendered in the
-browser the first time a sound is turned up, a fraction of a second). Their icons are Lucide icons. So the deployed app has the
-new Chill Vibes (porch, the default) and Work scenes (your own artwork), the Creative Commons and your own tracks, the 16 ambient
-sounds (wind chimes included: a CC BY recording by juskiddink, credited in the app) with rain changing the scene,
-pomodoro, tasks, statistics, presets, sync and the offline pack: the same features as your local build.
-
-**The city rain is a recording**, not code (Dung found the synthetic rain not as good): `public/assets/ambience/gentle-rain.mp3`, a
-30 s loop cut from the video "Gentle Rain" (re-encoded, 192 kbps). **Its licence is not confirmed**: Dung chose to ship it in the
-deployed build; the credits page names it as "provided by the owner, who is responsible for the licence" (pack `own-sounds`). If
-the source turns out not to allow sharing, remove that one entry's override in `src/content/ambiences.ts` and the app falls back to the
-synthetic rain, or replace the file with a CC0 recording. The other 14 sounds are synthetic (Dung listened: fine). If one is not
-good enough, it can be replaced by a real recording under a licence that allows sharing (CC0 is simplest), one sound at a time;
-the app plays a file when an ambience has a file `src` instead of `synth:<id>`. The lofi.co recordings stay in the repository for
-your own use: put `VITE_LOFI_CO_SOUNDS=true` in a `.env.local` file (not committed) and `pnpm dev` plays them instead (the deployed
-build never does). `pnpm dev:public` shows exactly what the public build has.
+**Decided (Dung, 2026-11-30, changed 2026-12-02):** the classic Chill Vibes scene stays out of the public build (pack
+`local-scenes`, `localOnly`; `pnpm build:public` fails if any of its files is left). **The ambient sounds are recordings**, the
+same in the deployed build (pack `ambience-sounds`, listed in Settings → "Nhạc và giấy phép") plus the wind chimes (a CC BY
+recording by juskiddink, credited in the app). To take one out: in `src/content/ambiences.ts` give the entries `src: synthSrc(id)` (the sounds made by code
+are still in the engine) or other recordings, or mark the pack `localOnly` in `src/content/packs.ts`. So the deployed app has the
+Chill Vibes (porch, the default) and Work scenes (your own artwork), the Creative Commons and your own tracks, the 16 ambient
+sounds with rain changing the scene, pomodoro, tasks, statistics, presets, sync and the offline pack. `pnpm dev:public` shows
+exactly what the public build has.
 
 Things only you can check:
 
@@ -35,8 +25,8 @@ Things only you can check:
    "Butterfly Piano Cover" (a cover of a BTS song), "Hazelwood At Ease", "A Garden in a Dream", "Ready to Spring", the Nom Tunes
    tracks, "Chasing Dreams", "Peaceful Night", "Soothing Sky". The app cannot know whether you may share them. If you are not sure
    about one, delete its line (or make the pack local-only by moving it into `localPacks` in `src/content/packs.ts`) before
-   deploying: tracks of a local-only pack are left out of the public build like the lofi.co files.
-2. **Your GitHub repository.** `public/assets/` is committed, so the lofi.co files are in the repository and its history. Make the
+   deploying: tracks of a local-only pack are left out of the public build like the classic scene.
+2. **Your GitHub repository.** `public/assets/` is committed, so every media file is in the repository and its history. Make the
    repository **private** (GitHub → Settings → Danger zone → Change visibility), or do not push it at all (Method A needs no GitHub).
 3. **Where your data lives.** Browser storage belongs to one address. Data created on `localhost` (dev or preview) is **not** on the
    deployed address: export a backup (Settings → Data and backup) before, import it after. Later, sync keeps the devices equal.
@@ -57,7 +47,7 @@ Things only you can check:
 | Settings of it all | project name, build output, D1 binding `DB`                         | `wrangler.toml`                                |
 
 Always deploy the **public** build (`pnpm build:public`), never `pnpm build`: only the public build leaves local-only packs (the
-lofi.co scene and sounds) out of `dist/`, and it fails if any trace is left. Static files are about 72 MB (largest file 10.4 MB, under the Pages
+classic scene) out of `dist/`, and it fails if any trace is left. Static files are about 72 MB (largest file 10.4 MB, under the Pages
 limit of 25 MiB per file and 20 000 files). Media stays in the project, no R2 (decided 2026-11-29).
 
 ## 2. Prerequisites
@@ -136,7 +126,7 @@ What the checks are, and what a FAIL means:
 | the page, the first-paint picture       | wrong address, or `dist/` not uploaded: repeat 3.5                                                                     |
 | headers of … match `public/_headers`    | `dist/_headers` missing (was it a `pnpm build:public`?) or Pages was not redeployed after editing the file             |
 | a media file answers a Range request    | FAIL: status other than 200/206. WARN (200): fine, see above                                                           |
-| no local-only (lofi.co) file served     | you deployed `pnpm build` instead of `pnpm build:public`: build the public one and deploy again                        |
+| no local-only file is served            | you deployed `pnpm build` instead of `pnpm build:public`: build the public one and deploy again                        |
 | `/api/sync` is a function, not the page | the Function was not deployed (the `functions/` folder must be at the project root) or the project is not the one used |
 | sync: unknown code … `no such table`    | step 3.4 was not run with `--remote`, or the `database_id` in `wrangler.toml` is not the real one                      |
 | sync: create … status 500               | the D1 binding is not named `DB` (it is in `wrangler.toml`), or the project was deployed before the id was pasted      |

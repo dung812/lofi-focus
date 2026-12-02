@@ -4,7 +4,7 @@ export type PackId = string;
 
 export interface Pack {
   id: PackId;
-  /** Tắt pack thì mọi mục thuộc pack tự biến mất khỏi UI (dùng khi thay asset lofi.co). */
+  /** Tắt pack thì mọi mục thuộc pack tự biến mất khỏi UI (dùng khi thay một bộ asset). */
   enabled: boolean;
   /** Only in local builds: left out of the public build entirely (not listed, files not deployed). */
   localOnly?: boolean;

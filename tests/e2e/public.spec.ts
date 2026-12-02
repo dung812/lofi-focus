@@ -1,16 +1,16 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { allAmbiences } from '../../src/content';
 import { vi } from '../../src/lib/i18n/vi';
 import { dockButton, openMixer, setSlider, shownVideo, start } from './helpers';
 
 /**
  * The PUBLIC build (`vite build --mode public`: what gets deployed), served on its own port by playwright.config.ts and run
- * only by the `public` project. It has no lofi.co content: no lofi.co scene (the two scenes are the app's own: the new
- * Chill Vibes and Work), and the 16 ambient sounds are the ones the app makes by code (no files) plus the owner's rain. Everything else must work exactly as in the local build, and nothing may ask for a file that is
- * not there.
+ * only by the `public` project. It has no local-only scene (the classic Chill Vibes); the 16 ambient sounds are the same
+ * recordings as in the local build. Everything else must work exactly as in the local build, and nothing may ask for a file
+ * that is not there.
  */
 test.use({ serviceWorkers: 'block' });
 
@@ -21,50 +21,10 @@ const MOOD_FOLDER: Record<string, string> = {
   Piano: 'piano',
   'Buồn ngủ': 'sleepy',
 };
-const LOCAL_ONLY_URL =
-  /\/assets\/ambience\/(?!gentle-rain\.mp3|wind-chimes-juskiddink\.mp3)|\/ambience-icons\/|\/scenes\/chill-vibes\/|\/scene-thumbs\/chill-vibes/;
-// the two sets of sounds share ids, groups and names, so the names come from the manifest
+const LOCAL_ONLY_URL = /\/ambience-icons\/|\/scenes\/chill-vibes\/|\/scene-thumbs\/chill-vibes/;
 const AMBIENT_NAMES = allAmbiences.map((a) => vi[a.nameKey as keyof typeof vi] as string);
 
-/** Records every AudioBuffer the app creates, so a test can look at the samples of the sounds made by code. */
-async function recordBuffers(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { __buffers: AudioBuffer[] };
-    w.__buffers = [];
-    const native = AudioContext.prototype.createBuffer;
-    AudioContext.prototype.createBuffer = function (this: AudioContext, ...args: Parameters<typeof native>) {
-      const buffer = native.apply(this, args);
-      w.__buffers.push(buffer);
-      return buffer;
-    };
-  });
-}
-
-const bufferStats = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { __buffers: AudioBuffer[] }).__buffers.map((b) => {
-      const x = b.getChannelData(0);
-      let sum = 0;
-      let peak = 0;
-      let bad = 0;
-      for (let i = 0; i < x.length; i++) {
-        const v = x[i]!;
-        if (!Number.isFinite(v)) bad++;
-        sum += v * v;
-        peak = Math.max(peak, Math.abs(v));
-      }
-      return {
-        channels: b.numberOfChannels,
-        length: b.length,
-        rate: b.sampleRate,
-        rms: Math.sqrt(sum / x.length),
-        peak,
-        bad,
-      };
-    }),
-  );
-
-test('bản public: âm nền do app tự tạo hoạt động đủ 16 âm, mưa vẫn chuyển cảnh, không có cảnh lofi.co, không tải tệp nào của lofi.co', async ({
+test('bản public: đủ 16 âm nền, mưa vẫn chuyển cảnh, không có cảnh chỉ-local, không tải tệp chỉ-local nào', async ({
   page,
 }) => {
   expect(AMBIENT_NAMES).toHaveLength(16);
@@ -72,7 +32,6 @@ test('bản public: âm nền do app tự tạo hoạt động đủ 16 âm, mư
   const warnings: string[] = [];
   page.on('request', (r) => requested.push(new URL(r.url()).pathname));
   page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
-  await recordBuffers(page);
   const errors = await start(page, {
     mix: JSON.stringify({
       v: 1,
@@ -96,7 +55,7 @@ test('bản public: âm nền do app tự tạo hoạt động đủ 16 âm, mư
     .evaluateAll((list) => list.map((e) => e.getAttribute('data-scene')));
   expect(ids).toEqual(['chill-porch', 'lofi-desk', 'desk-work']);
   await expect(picker.getByText('Chỉ bản local')).toHaveCount(0);
-  await expect(picker.getByText('lofi.co')).toHaveCount(0);
+  await expect(picker.getByText('cổ điển')).toHaveCount(0);
   await picker.getByRole('button', { name: 'Đóng' }).click();
 
   // the mixer: master + music + all 16 sounds, in four groups, each with an icon
@@ -107,26 +66,19 @@ test('bản public: âm nền do app tự tạo hoạt động đủ 16 âm, mư
   await expect(dialog.locator('.row[data-ambience] .ico svg')).toHaveCount(16);
   await expect(dialog.getByRole('button', { name: 'Tắt hết âm nền' })).toBeDisabled(); // nothing is playing yet
 
-  // turning up the city rain plays the owner's rain recording (a file) and the scene turns rainy
+  // turning up the city rain plays its recording and the scene turns rainy
   await setSlider(dialog.getByRole('slider', { name: 'Mưa thành phố', exact: true }), 40);
   await expect
     .poll(() => shownVideo(page), { timeout: 10_000 })
     .toContain('/assets/scenes/chill-porch/rain-night');
-  await expect.poll(() => requested, { timeout: 10_000 }).toContain('/assets/ambience/gentle-rain.mp3');
-  expect(await bufferStats(page)).toHaveLength(0); // nothing was made by code for the rain
+  await expect.poll(() => requested, { timeout: 10_000 }).toContain('/assets/ambience/city-rain.mp3');
   await setSlider(dialog.getByRole('slider', { name: 'Mưa thành phố', exact: true }), 0);
   await expect.poll(() => shownVideo(page), { timeout: 10_000 }).not.toContain('rain');
 
-  // every one of the 16 sounds can be turned on: 14 are made by code (the rain above and the wind chimes are files)
+  // every one of the 16 sounds can be turned on, and each loads its own file
   for (const name of AMBIENT_NAMES) await setSlider(dialog.getByRole('slider', { name, exact: true }), 12);
-  await expect
-    .poll(async () => (await bufferStats(page)).length, { timeout: 30_000 })
-    .toBeGreaterThanOrEqual(14);
-  for (const [i, b] of (await bufferStats(page)).entries()) {
-    expect(b.bad, `buffer ${i}`).toBe(0);
-    expect(b.rms, `buffer ${i}`).toBeGreaterThan(0.03);
-    expect(b.length, `buffer ${i}`).toBe(24_000 * 30);
-  }
+  for (const a of allAmbiences)
+    await expect.poll(() => requested, { timeout: 30_000, message: a.id }).toContain(a.src);
   await expect(dialog.getByRole('button', { name: 'Tắt hết âm nền' })).toBeEnabled();
   await dialog.getByRole('button', { name: 'Tắt hết âm nền' }).click();
   for (const name of AMBIENT_NAMES)
@@ -154,13 +106,11 @@ test('bản public: âm nền do app tự tạo hoạt động đủ 16 âm, mư
   });
   expect(overflow).toBe(0);
 
-  // nothing asked for a lofi.co file, and the files are really not on the server
+  // nothing asked for a local-only file, and those files are really not on the server; the sounds are
   expect(requested.filter((p) => LOCAL_ONLY_URL.test(p))).toEqual([]);
-  for (const path of [
-    '/assets/ambience/wind.mp3',
-    '/assets/scenes/chill-vibes/day.webp',
-    '/assets/ui/ambience-icons/wind.svg',
-  ]) {
+  const wind = await page.request.get('/assets/ambience/wind.mp3');
+  expect(wind.headers()['content-type'] ?? '').toContain('audio/');
+  for (const path of ['/assets/scenes/chill-vibes/day.webp', '/assets/ui/ambience-icons/wind.svg']) {
     const res = await page.request.get(path);
     expect(res.headers()['content-type'] ?? '', path).toContain('text/html'); // the app page (SPA fallback), not the file
   }
@@ -168,7 +118,7 @@ test('bản public: âm nền do app tự tạo hoạt động đủ 16 âm, mư
   expect(errors.filter((e) => !/favicon/.test(e))).toEqual([]);
 });
 
-test('bản public: Cài đặt không nhắc lofi.co, nói rõ âm nền là do app tự tạo; gói ngoại tuyến chỉ có nhạc và video (không tệp âm nền)', async ({
+test('bản public: Cài đặt liệt kê pack âm nền, không có pack cảnh chỉ-local; gói ngoại tuyến có đủ 16 tệp âm nền', async ({
   page,
 }) => {
   await start(page);
@@ -178,13 +128,10 @@ test('bản public: Cài đặt không nhắc lofi.co, nói rõ âm nền là do
   await dialog.getByRole('button', { name: 'Nhạc và giấy phép' }).click();
   await expect(dialog.getByTestId('credits-packs').locator('li[data-pack]')).toHaveCount(5);
   await expect(dialog.locator('li[data-credit-ambience="wind-chimes"]')).toContainText('juskiddink');
-  for (const id of ['core', 'own-sounds', 'cc-sounds', 'personal', 'cc-music'])
+  for (const id of ['core', 'ambience-sounds', 'cc-sounds', 'personal', 'cc-music'])
     await expect(dialog.locator(`li[data-pack="${id}"]`)).toHaveCount(1);
-  await expect(dialog.locator('li[data-pack="lofi-co-legacy"], li[data-pack="lofi-co-scenes"]')).toHaveCount(
-    0,
-  );
-  await expect(dialog.getByText('do app tự tạo bằng code')).toBeVisible();
-  expect((await dialog.innerText()).toLowerCase()).not.toContain('lofi.co');
+  await expect(dialog.locator('li[data-pack="local-scenes"]')).toHaveCount(0);
+  await expect(dialog.getByText('do app tự tạo bằng code')).toHaveCount(0);
 
   await dialog.getByRole('button', { name: 'Đóng' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -193,7 +140,7 @@ test('bản public: Cài đặt không nhắc lofi.co, nói rõ âm nền là do
   const offline = page.getByRole('dialog');
   await expect(offline.locator('li[data-kind]')).toHaveCount(3);
   await expect(offline.locator('li[data-kind="music"]')).toBeVisible();
-  await expect(offline.locator('li[data-kind="ambience"]')).toContainText('/ 2'); // the rain and the wind chimes are files
+  await expect(offline.locator('li[data-kind="ambience"]')).toContainText('/ 16'); // every sound is a file
   // the two scenes of the app, each with day, night, rain day, rain night (rain can happen again)
   await expect(offline.locator('li[data-kind="video"]')).toContainText('/ 12');
 });
@@ -216,7 +163,7 @@ test('bản public: hộp gợi ý lần đầu nhắc âm nền và mưa như b
   await expect(card.getByTestId('coach-text')).toContainText('âm thanh nền');
 });
 
-test('bản public: mix đã lưu từ bản local giữ nguyên âm nền (cùng id), cảnh lofi.co đã lưu quay về cảnh mặc định', async ({
+test('bản public: mix đã lưu từ bản local giữ nguyên âm nền (cùng id), cảnh chỉ-local đã lưu quay về cảnh mặc định', async ({
   page,
 }) => {
   const errors = await start(page, {
@@ -237,7 +184,7 @@ test('bản public: mix đã lưu từ bản local giữ nguyên âm nền (cùn
   expect(errors.filter((e) => !/favicon/.test(e))).toEqual([]);
 });
 
-test('bản public: nhập cảnh lofi.co từ tệp trên máy vẫn dùng được, dù các tệp đó không có trên máy chủ', async ({
+test('bản public: nhập cảnh từ tệp trên máy vẫn dùng được, dù các tệp đó không có trên máy chủ', async ({
   page,
 }) => {
   const sample = fileURLToPath(new URL('../../public/assets/scenes/chill-vibes', import.meta.url));
@@ -259,7 +206,7 @@ test('bản public: nhập cảnh lofi.co từ tệp trên máy vẫn dùng đư
   const dialog = page.getByRole('dialog', { name: 'Chọn cảnh' });
   await dialog.getByTestId('scene-import-input').setInputFiles(files);
   await expect(dialog.getByTestId('scene-import-found')).toContainText('Nhận ra 12 tệp');
-  await dialog.getByLabel('Tên cảnh').fill('Chill Vibes (lofi.co)');
+  await dialog.getByLabel('Tên cảnh').fill('Chill Vibes (nhập)');
   await dialog.getByRole('button', { name: 'Nhập cảnh' }).click();
   await expect(dialog.locator('li[data-scene^="imported-"]')).toContainText('Nhập từ máy này');
   await expect.poll(() => shownVideo(page), { timeout: 10_000 }).toMatch(/^blob:/);

@@ -23,7 +23,7 @@ height and needed a lot of scrolling). `BottomSheet` now opens at the full snap 
 scene stays visible and closes it on tap); the handle still drags down to half / peek. E2E in `shell.spec.ts`.
 
 **2026-12-02: scenes are named after the place, per language** (Dung chose): `chill-porch` Hiên nhà quê / Country Porch,
-`lofi-desk` Gác xép / Cozy Loft, `desk-work` Thư phòng / Garden Study; the lofi.co one stays "Chill Vibes (lofi.co)". Only the
+`lofi-desk` Gác xép / Cozy Loft, `desk-work` Thư phòng / Garden Study; the local-only one is "Chill Vibes (cổ điển)" / "Chill Vibes (classic)". Only the
 i18n strings changed (ids and saved choices are untouched). Older notes below still use the old names Chill Vibes / Work / Desk Work.
 
 **2026-12-02: new Work artwork, media cache v2.** `lofi-desk` ("Work") got Dung's new videos (`work-scene-lofi-desk.zip`, Veo:
@@ -38,7 +38,7 @@ keeps them equal) and `sw-media.js` deletes older `lofi-media-*` caches on activ
 **2026-12-01 (later): third public scene, Desk Work.** `desk-work` (pack `core`, a photoreal study with a glass wall onto a garden,
 lamp, laptop, fireplace) from Dung's `lofi-desk-work-scene.zip`. Added as a new scene next to Work, as Dung asked; the zip's own
 `AGENT_PROMPT.md` said to replace `lofi-desk`, which was not done (open question for Dung). Public = Chill Vibes, Work, Desk Work;
-local adds Chill Vibes (lofi.co). The zip's 1080p / 720p files, posters and thumbnail are used as they came (30 fps, 10 s, heavily
+local adds the classic Chill Vibes. The zip's 1080p / 720p files, posters and thumbnail are used as they came (30 fps, 10 s, heavily
 compressed: 0.9-5 MB per 1080p file). `scripts/upscale-scene.mjs` gained `--model realesrgan-x4plus` (photoreal), `--suffix .1080`,
 `--denoise`, `--remake-720`, frame-rate detection and chunked upscaling; checked end to end with `--upscaler lanczos` (30 fps,
 3840x2160 out). **Waiting:** Dung runs the Real-ESRGAN pass (blocked for the agent), then `variants('desk-work', true)`. 293 unit
@@ -46,7 +46,7 @@ tests, scene + public e2e passed. **Not verified:** the AI result, the portrait 
 
 **2026-12-01: the new Chill Vibes scene and wind chimes.** Dung's own porch scene (`chill-porch`, pack `core`, corgi, cat, wind bell;
 four 1280x720 videos he designed) is now the **default scene in every build**: public = Chill Vibes and Work, local = Chill Vibes, Work and
-"Chill Vibes (lofi.co)". Files made by the new `scripts/import-scene.mjs`: 720p = the original stream copied bit for bit (verified by
+the classic Chill Vibes. Files made by the new `scripts/import-scene.mjs`: 720p = the original stream copied bit for bit (verified by
 packet hash), 1080p = lanczos upscale at CRF 16 (the source has no 1080p), poster = first frame. New ambient sound **Chuông gió /
 Wind chimes** (`wind-chimes`, made by code, group cozy); first-run mix of the default scene = City rain 20 + Wind chimes 15. 284 unit,
 458 e2e passed. **Not verified:** nobody has listened to the wind chimes in the app yet (Dung to audition); the 1080p files (7-10 MB
@@ -62,15 +62,15 @@ juskiddink, Freesound 86277, 80 s loop, credited on the licences page; see ARCHI
 Dung chose to deploy on Cloudflare (2026-11-30). **Done in the repository:** `public/_headers` (security headers, strict CSP,
 cache rules, noindex), `docs/DEPLOY.md` (click-by-click, Method A = Wrangler from his computer, no GitHub needed; Method B = Git),
 `scripts/smoke-deploy.mjs` (`pnpm smoke <url>`), the public build now also fails if any text file of `dist/` names a local-only
-file or pack, `index.html` no longer hard-codes the lofi.co scene's picture (it preloaded `chill-vibes/night.webp`, which does not
+file or pack, `index.html` no longer hard-codes the classic scene's picture (it preloaded `chill-vibes/night.webp`, which does not
 exist in the public build), local-only definitions are not in the public bundle, CSP e2e (`tests/e2e/csp.spec.ts`), header unit
 tests. The Function and the smoke script were run for real on `wrangler pages dev` with a local D1 (18 passed, 1 warning).
 **Not done (needs Dung, nothing can be assumed):** the Cloudflare account / login, the D1 database id in `wrangler.toml`, the
-actual deployment, and checking that he may share his own tracks (pack `personal`, DEPLOY.md section 0). **Decided 2026-11-30: no lofi.co content in the public build** (the scene and the 15 recordings are local-only; the app's own synthetic ambient sounds replace them, no feature is lost). After deploying: run
+actual deployment, and checking that he may share his own tracks (pack `personal`, DEPLOY.md section 0). **Decided 2026-11-30: local-only packs stay out of the public build** (today only the classic Chill Vibes scene; no feature is lost). After deploying: run
 `pnpm smoke`, then the device checks 32-36 in `docs/MANUAL_TESTS.md` and the MatePad viewport (Device check) for the scene crops.
 
 Scene import (2026-12-01, Dung's request): Scenes panel, "Nhập cảnh từ tệp" imports a scene from the device's own files into IndexedDB
-(schema v3, store `scenes`), so the lofi.co Chill Vibes can be used on the deployed site and on any device without the files ever being on the
+(schema v3, store `scenes`), so the classic Chill Vibes can be used on the deployed site and on any device without the files ever being on the
 server. See `docs/ARCHITECTURE.md`, "Importing a scene from files on the device".
 
 ## Previous state (end of Phase 4)
@@ -79,15 +79,15 @@ Phase 4 is **done** (4A presets / share links / offline pack, 4B sync, 4C polish
 (deploy on Cloudflare Pages + D1, mostly Dung's own steps in the dashboards, `docs/DEPLOY.md` to be written there).
 
 Scenes (added after 4C, requested by Dung 2026-11-30): the original **Work** scene (`lofi-desk`, own AI artwork, pack `core`) is the
-default in every build; the lofi.co **Chill Vibes** scene moved to pack `lofi-co-scenes`, marked `localOnly`, so `pnpm build:public`
+default in every build; the classic **Chill Vibes** scene moved to pack `local-scenes`, marked `localOnly`, so `pnpm build:public`
 leaves it (and its files) out of `dist/` and fails if any is left. New dock button "Cảnh" opens a picker (only when more than one
 scene exists); a scene changes only picture and effects, the sound is shared. The new Chill Vibes (dog on the porch, still being
 designed) is to be added later as another scene. Details in `docs/ARCHITECTURE.md`, "Scenes, packs and the public build".
-The lofi.co ambient sounds were then replaced (2026-11-30, Dung's decision): the app's 15 ambient sounds are now made by code
-(`core/ambienceSynth.ts`), the mixer icons are Lucide icons, and the lofi.co recordings (`lofi-co-legacy`) are local-only and only
-played with `VITE_LOFI_CO_SOUNDS=true`. The deployed app keeps every feature (ambient sounds, rain scene). Dung listened (2026-11-30): all fine except the rain, which
-he replaced with his own file `public/assets/ambience/gentle-rain.mp3` (pack `own-sounds`, **licence of the source video unconfirmed**,
-his responsibility, stated on the credits page).
+The mixer icons are Lucide icons. **Ambient sounds (2026-12-02, Dung's decision):** every ambient sound is a recording in pack
+`ambience-sounds` (files `public/assets/ambience/<id>.mp3`), the same in every build, the deployed one included; the wind chimes
+keep their CC BY recording (pack `cc-sounds`). The synthetic sounds of 2026-11-30 (`core/ambienceSynth.ts`, `synth:<id>`) are still
+supported by the engine but no manifest entry uses them; the build-time sound switch, the pack `own-sounds` and `gentle-rain.mp3`
+were removed. Pack ids were renamed on 2026-12-02 (`ambience-sounds`, `local-scenes`).
 Also fixed while doing this (found by the test run, not caused by the scenes): Dung's own commit `6cd86df` (new chill music in a folder
 per mood, file names with spaces) had made several e2e tests stale and exposed two real bugs: (1) the offline pack never counted a file
 whose name has a space as cached (the Cache Storage keys are URL-encoded, the plan was not: `canonicalPath` in `core/offlinePlan.ts`),
@@ -265,9 +265,9 @@ viewport-independent and runs on `desktop` only). Run with a real Chrome (`PW_CH
 - 3 jazz tracks added in a new pack `cc-music` (Free Music Archive, picked by all-time downloads among jazz-tagged tracks whose
   licence allows reuse): _If I Can't Dance It's Not My Revolution_ (Quantum Jazz, CC BY-SA 3.0, 8:04), _Backed Vibes Clean_ and
   _AcidJazz_ (Kevin MacLeod, CC BY 3.0). They keep their source titles (`TrackDef.title / artist / license / sourceUrl`); the
-  lofi.co tracks keep "Jazz 1…3". The two most downloaded jazz tracks ("when", CC BY-NC-ND; "Shackles", CC BY-NC-SA) were skipped
+  first jazz tracks kept "Jazz 1…3". The two most downloaded jazz tracks ("when", CC BY-NC-ND; "Shackles", CC BY-NC-SA) were skipped
   because NC would block a public deploy. Jazz now has 6 tracks (+25 MB in `public/assets/music`).
-- `TrackDef.gainDb` loudness trim (measured RMS: lofi.co jazz ≈ -16.4 dB; Quantum Jazz -23.2 → +4 dB, AcidJazz -19.1 → +2 dB,
+- `TrackDef.gainDb` loudness trim (measured RMS: first jazz set ≈ -16.4 dB; Quantum Jazz -23.2 → +4 dB, AcidJazz -19.1 → +2 dB,
   Backed Vibes -14.8 → -1.5 dB), applied by a `trimGain` node in the engine.
 - Mixer: the track name is a button that drops down a track list (title, author · licence, duration, current track marked);
   Escape / outside tap / picking closes it. Settings → "Nhạc và giấy phép" lists credits with links (CC BY attribution).
@@ -332,7 +332,7 @@ NOT done / unverified (do not assume):
   least once; the explicit offline pack is Phase 4.
 - The environment used for this phase had Node 18 as the system Node; Node 22 (portable) was used. The repo needs Node ≥ 20.
 - `.git` was not present in the working folder, so no commits were made (see the report).
-- Icons are still a placeholder (`public/favicon.svg`); `assets-src/` (raw lofi.co files) is not in git.
+- Icons are still a placeholder (`public/favicon.svg`); `assets-src/` (raw source files) is not in git.
 
 ## Phase 3B task (done — kept for reference): stats, history, backup
 

@@ -6,7 +6,7 @@ export const en: Record<MessageKey, string> = {
   'app.tapToStartHint': 'Turn on sound and enter your focus space',
 
   'scene.chill': 'Country Porch',
-  'scene.chillVibesLofiCo': 'Chill Vibes (lofi.co)',
+  'scene.chillVibesClassic': 'Chill Vibes (classic)',
   'scene.deskWork': 'Garden Study',
 
   'dock.mixer': 'Sounds',
@@ -59,7 +59,6 @@ export const en: Record<MessageKey, string> = {
   'credits.title': 'Music credits',
   'credits.hint':
     'The tracks below are used under Creative Commons licences. Tap a title to open its source page.',
-  'credits.legacy': 'The ambient sounds come from lofi.co, personal use only (local build only).',
   'credits.license': 'Licence',
 
   'focus.tab.timer': 'Timer',

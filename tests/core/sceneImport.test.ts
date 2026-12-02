@@ -97,7 +97,7 @@ describe('planSceneImport', () => {
 
 describe('names and ids', () => {
   it('names are cleaned and limited; an empty one stays empty', () => {
-    expect(cleanSceneName('  Chill   Vibes  (lofi.co) ')).toBe('Chill Vibes (lofi.co)');
+    expect(cleanSceneName('  Chill   Vibes  (classic) ')).toBe('Chill Vibes (classic)');
     expect(cleanSceneName('x'.repeat(100))).toHaveLength(LIMITS.nameChars);
     expect(cleanSceneName('   ')).toBe('');
   });

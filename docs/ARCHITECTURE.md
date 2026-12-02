@@ -76,7 +76,7 @@ tests/                     core/*.test.ts, content/i18n/viewport tests, e2e/*.sp
 
 ## Assets
 
-`pnpm assets --src <dir-with-lofi.co-assets>` produces everything under `public/assets` (not required at build time — the
+`pnpm assets --src <dir-with-source-assets>` produces everything under `public/assets` (not required at build time — the
 output is committed so Cloudflare Pages needs no ffmpeg). 1080p videos are remuxed (no re-encode, audio stripped);
 720p are encoded x264 CRF 26. Largest file ≈ 6 MB (well under Pages' 25 MiB/file limit).
 
@@ -287,7 +287,7 @@ uses a different local database than `d1 execute`, and the function then fails w
   `public/assets/ui/scene-thumbs/`), a `focus` crop point per orientation, an accent colour and a suggested first-run mix. The list
   order is the order in the picker; the first one is the default in every build. Since 2026-12-01 that is `chill-porch`
   ("Chill Vibes", Dung's own artwork: a country porch with a corgi, a cat and a wind bell), then `lofi-desk` ("Work", since 2026-12-02 a Christmas loft bedroom, Veo, 720p) and `desk-work`
-  ("Desk Work", a photoreal study, 1080p 30 fps source); locally the lofi.co scene follows as "Chill Vibes (lofi.co)". So the public
+  ("Desk Work", a photoreal study, 1080p 30 fps source); locally the classic scene follows as "Chill Vibes (cổ điển)". So the public
   build shows three scenes (all pack `core`), the local build four.
 - **Choosing a scene** (dock button "Cảnh", `lib/scene/ScenePanel.svelte`, shown only when the build has more than one scene) changes
   only the picture and its effects (`sceneState.select` saves `sceneId` in `lofi.settings`). Music, ambient sounds, presets and the
@@ -298,21 +298,16 @@ uses a different local database than `d1 execute`, and the function then fails w
   `ambiences()` no longer contain those packs, and `vite.config.ts` (`publicBuildGuard`) deletes every file they own from `dist/`
   (`content/publicBuild.ts#localOnlyAssets` lists them from the manifests) before the service worker's precache list is made, then
   fails the build if a file or a `sw.js` entry is left. `pnpm build` (local, and what e2e runs) keeps everything.
-  `pnpm verify` runs both builds. Today the only local-only pack is `lofi-co-scenes` (the lofi.co "Chill Vibes" scene).
-- **The public build has no lofi.co content:** the scene (`lofi-co-scenes`) and the 15 lofi.co recordings (`lofi-co-legacy`) are
-  local-only. The 16 ambient sounds of the app (the 16th, **wind chimes** `wind-chimes`, group cozy, added 2026-12-01 for the porch
-  scene: six pentatonic tubes D5-D6 with the inharmonic modes of a free-free tube, struck more often in gusts, the same strikes in both
-  ears with each tube panned; lofi.co had no such recording, so with `VITE_LOFI_CO_SOUNDS=true` it stays the app's own sound,
-  `withLofiCoRecordings()`) (same ids, groups, names and Lucide icons in every build, so a saved mix, a preset or a
-  share link works anywhere) are made by code: `core/ambienceSynth.ts` (pure DSP, seeded, 24 kHz, 30 s loops, mono or stereo; seamless
-  because noise is filtered circularly, modulations have whole cycles per loop and random events wrap around the end),
-  `core/synthIds.ts` (the ids and the `synth:<id>` source form, tiny, in the main bundle), and the engine renders a sound into an
-  `AudioBuffer` the first time it is turned up (`engine.ts`, the DSP is its own 3.5 KB gzip chunk). Nothing is downloaded and the offline
-  pack skips them. The lofi.co recordings are still defined (`localAmbiences()` in `content/ambiences.ts`) and are used only when
-  `VITE_LOFI_CO_SOUNDS=true` (a `.env.local` on Dung's machine, never in the public build). **Exception: the city rain** is a file, `public/assets/ambience/gentle-rain.mp3` (pack `own-sounds`: a 30 s loop Dung cut from the video "Gentle Rain", crossfaded end to start, +3 dB with a peak limiter, 192 kbps; made with ffmpeg-static outside the project), set in `originalAmbiences()`; the synthetic rain is still in the code as a fallback; they are also what the e2e device
-  projects run against (they test file loading, 404s and the service-worker cache), while the `public` project (port 4174) tests
-  the deployed build with the sounds made by code. `pnpm dev:public` runs the dev server with the public content. To use a real
-  recording for one sound, give that manifest entry a file `src`.
+  `pnpm verify` runs both builds. Today the only local-only pack is `local-scenes` (the classic "Chill Vibes" scene).
+- **Ambient sounds (2026-12-02, Dung's decision):** 15 of the 16 sounds are recordings in pack `ambience-sounds`, the
+  same in every build, the public one included (files `public/assets/ambience/<id>.mp3`, see `scripts/optimize-assets.mjs`).
+  The 16th, **wind chimes** (`wind-chimes`, group cozy), is
+  a CC BY 4.0 recording by juskiddink (pack `cc-sounds`, credited in Settings). Ids, groups, names and Lucide icons never change,
+  so a saved mix, a preset or a share link keeps working. The engine still supports sounds made by code (`core/ambienceSynth.ts`,
+  source `synth:<id>`, rendered into an `AudioBuffer` the first time a sound is turned up, its own lazy chunk), but no manifest
+  entry uses them now: to go back to a synthetic sound for one id, give that entry `src: synthSrc(id)` in
+  `content/ambiences.ts`. The only local-only content is the classic scene (`local-scenes`). The e2e device projects run the
+  local build; the `public` project (port 4174) runs the deployed build. `pnpm dev:public` runs the dev server with the public content.
 - **Adding a scene**: put the four videos in a folder named `day|sang`, `night|toi`, `rain-day|sang-mua`, `rain-night|toi-mua`
   (`.mp4`) and run `node scripts/import-scene.mjs --src <folder> --id <scene-id>` (needs ffmpeg on the PATH or in `FFMPEG`). It writes
   `public/assets/scenes/<id>/` and the picker thumbnail. It never re-encodes what it does not have to: the `.720.mp4` of a 720p
@@ -386,7 +381,7 @@ Step by step instructions for Dung: `docs/DEPLOY.md`. How the repository support
 
 ## Importing a scene from files on the device
 
-For scenes that must never be on the server (the lofi.co "Chill Vibes", personal use only) the app can import them on each device.
+For scenes that must never be on the server (the classic "Chill Vibes", personal use only) the app can import them on each device.
 
 - **Scenes panel, "Nhập cảnh từ tệp"** (`lib/scene/ScenePanel.svelte`): the person chooses the scene's files (a multi-file picker, so it works on
   phones too, where folder pickers do not), names the scene and confirms. `core/sceneImport.ts` (pure, tested) decides which files count: the
@@ -399,5 +394,5 @@ For scenes that must never be on the server (the lofi.co "Chill Vibes", personal
 - **Why it is safe to ship**: the deployed server never has the files (they are chosen from the device's own disk). The strict CSP already allows
   `blob:` for images and media (tested in `tests/e2e/csp.spec.ts`). The Scenes dock button is always shown now, because import is possible even
   when the build has a single scene.
-- **To use the lofi.co scene on a device**: choose the 12 files of `public/assets/scenes/chill-vibes/` (they stay in the repository for local
+- **To use the classic scene on a device**: choose the 12 files of `public/assets/scenes/chill-vibes/` (they stay in the repository for local
   use; on a phone, copy that folder to the phone first). A scene imported this way has a centred crop (`50% 50%`).

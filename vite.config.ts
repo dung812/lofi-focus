@@ -15,7 +15,7 @@ const pkg = JSON.parse(readFileSync(r('./package.json'), 'utf8')) as { version: 
 
 /**
  * `vite build --mode public`: the build that gets deployed. Files of local-only packs (see src/content/packs.ts, for
- * example the lofi.co scene) are deleted from `dist/` right after Vite copies `public/`, before the service worker's
+ * example the local-only Chill Vibes scene) are deleted from `dist/` right after Vite copies `public/`, before the service worker's
  * precache list is made, and the build fails if one is still there or still mentioned in `sw.js`.
  */
 /** Every page, script, style, manifest and JSON file under `dir` (the media are binary and skipped). */

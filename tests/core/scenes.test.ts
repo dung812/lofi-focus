@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SCENE_ID,
-  localAmbiences,
+  allAmbiences,
   allPacks,
   allScenes,
   allTracks,
@@ -33,7 +33,7 @@ const sceneFiles = (id: string) => {
 };
 
 describe('scene manifest', () => {
-  it('the first scene is the default (the new Chill Vibes), original artwork, and not tied to lofi.co', () => {
+  it('the first scene is the default (the new Chill Vibes), original artwork, in a public pack', () => {
     expect(DEFAULT_SCENE_ID).toBe('chill-porch');
     expect(allScenes[0]!.id).toBe(DEFAULT_SCENE_ID);
     expect(allScenes[0]!.pack).toBe('core');
@@ -55,13 +55,13 @@ describe('scene manifest', () => {
       'Cozy Loft',
       'Garden Study',
     ]);
-    expect(vi['scene.chillVibesLofiCo']).not.toBe(vi['scene.chill']);
+    expect(vi['scene.chillVibesClassic']).not.toBe(vi['scene.chill']);
   });
 
-  it('the lofi.co scene stays, in a local-only pack', () => {
-    const lofi = allScenes.find((s) => s.id === 'chill-vibes')!;
-    expect(lofi.pack).toBe('lofi-co-scenes');
-    expect(isLocalOnlyPack(lofi.pack)).toBe(true);
+  it('the classic Chill Vibes scene stays, in a local-only pack', () => {
+    const classic = allScenes.find((s) => s.id === 'chill-vibes')!;
+    expect(classic.pack).toBe('local-scenes');
+    expect(isLocalOnlyPack(classic.pack)).toBe(true);
   });
 
   it('every scene has all four variants, a name in both languages and files that exist', () => {
@@ -92,20 +92,16 @@ describe('scene manifest', () => {
 describe('public build', () => {
   it('drops the local-only packs and keeps the rest', () => {
     const publicIds = visiblePacks(allPacks, true).map((p) => p.id);
-    expect(publicIds).not.toContain('lofi-co-scenes');
-    expect(publicIds).not.toContain('lofi-co-legacy');
-    expect(publicIds.sort()).toEqual(['cc-music', 'cc-sounds', 'core', 'own-sounds', 'personal']);
-    expect(visiblePacks(allPacks, false).map((p) => p.id)).toEqual(
-      expect.arrayContaining(['lofi-co-scenes', 'lofi-co-legacy']),
-    );
-    expect(publicIds.length).toBe(allPacks.length - 2);
+    expect(publicIds).not.toContain('local-scenes');
+    expect(publicIds.sort()).toEqual(['ambience-sounds', 'cc-music', 'cc-sounds', 'core', 'personal']);
+    expect(visiblePacks(allPacks, false).map((p) => p.id)).toContain('local-scenes');
+    expect(publicIds.length).toBe(allPacks.length - 1);
   });
 
-  it('everything from lofi.co is local-only: its scene and all of its ambient sounds', () => {
-    expect(localAmbiences().length).toBe(15);
-    for (const a of localAmbiences()) expect(isLocalOnlyPack(a.pack), a.id).toBe(true);
-    for (const t of allTracks) expect(isLocalOnlyPack(t.pack), t.id).toBe(false); // no lofi.co track is left
-    expect(isLocalOnlyPack('lofi-co-scenes')).toBe(true);
+  it('the classic scene is local-only; every ambient sound is public (Dung, 2026-12-02)', () => {
+    for (const a of allAmbiences) expect(isLocalOnlyPack(a.pack), a.id).toBe(false);
+    for (const t of allTracks) expect(isLocalOnlyPack(t.pack), t.id).toBe(false);
+    expect(isLocalOnlyPack('local-scenes')).toBe(true);
   });
 
   it('the public build still has music for every mood, and a default scene that is not local-only', () => {
@@ -117,11 +113,11 @@ describe('public build', () => {
     expect(isLocalOnlyPack(allScenes.find((x) => x.id === DEFAULT_SCENE_ID)!.pack)).toBe(false);
   });
 
-  it('lists exactly the lofi.co files as local-only (the scene and the 15 recordings), never the original scenes', () => {
+  it('lists exactly the classic scene files as local-only, never the original scenes nor the ambient sounds', () => {
     const local = localOnlyAssets();
-    const recordings = localAmbiences().map((a) => a.src);
-    expect(local.sort()).toEqual([...sceneFiles('chill-vibes'), ...recordings].sort());
-    expect(local).toHaveLength(13 + 15); // 13 scene files, 15 recordings (the sounds of the app are code, not files)
+    expect(local.sort()).toEqual(sceneFiles('chill-vibes').sort());
+    expect(local).toHaveLength(13);
+    for (const a of allAmbiences) expect(local).not.toContain(a.src);
     for (const id of ['lofi-desk', 'chill-porch', 'desk-work']) {
       expect(local.some((u) => u.includes(id))).toBe(false);
       for (const url of sceneFiles(id)) expect(local).not.toContain(url);
