@@ -1,8 +1,8 @@
 /**
  * Kanban board for seasonal tasks (pure helpers, unit-tested in tests/board.test.ts).
  * Columns map 1:1 to the existing `status` (backlog | todo | doing | done): moving a card is just
- * a status change, so no migration and no extra ordering column. Inside a column cards follow the
- * list sort mode; "Đã xong" shows the most recently finished first.
+ * a status change. Inside a column cards follow the list sort mode ('manual' = the dragged order, `order`);
+ * "Đã xong" shows the most recently finished first unless the sort is manual.
  */
 import { sortTasks, statusKey, type SortMode, type Task, type TaskStatus } from './taskLogic';
 
@@ -20,7 +20,7 @@ export function boardColumns(tasks: Task[], sort: SortMode): BoardColumn[] {
   return BOARD_STATUSES.map((status) => {
     const inCol = seasonal.filter((t) => t.status === status);
     const ordered =
-      status === 'done'
+      status === 'done' && sort !== 'manual'
         ? [...inCol].sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0) || b.updatedAt - a.updatedAt)
         : sortTasks(inCol, sort);
     return { status, titleKey: statusKey(status), tasks: ordered };
@@ -46,7 +46,7 @@ export interface BoardGeometry {
 }
 
 export const PHONE_PEEK = 28;
-export const MIN_COL_W = 236;
+export const MIN_COL_W = 216;
 
 /**
  * Phone (< 600 dp): one column per page, the next one peeking at the right edge.

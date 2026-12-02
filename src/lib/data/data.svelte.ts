@@ -14,6 +14,7 @@ import {
 import type { SessionDraft } from '$core/timerMachine';
 import {
   archiveTask,
+  bulkChange,
   checkKey,
   checksOn,
   deleteTag,
@@ -21,14 +22,23 @@ import {
   newTag,
   newTask,
   patchTask,
+  recolorTag,
+  renameTag,
   restoreTask,
+  revertTo,
+  setCheck,
+  setOrder,
   softDeleteTask,
   toItemRecs,
   toggleCheck,
   unarchiveTask,
+  type BulkAction,
   type CheckRec,
   type TaskInput,
 } from '$core/taskOps';
+import { toDraft } from '$core/checklistLogic';
+import { foldVi } from '$core/text';
+import type { TaskStatus } from '$core/taskLogic';
 import { activeTasks, archivedTasks, reuseTask } from '$core/todoView';
 import type { ItemRec, TagRec, TaskRec } from '$core/transferLogic';
 import { openDb, type Db } from './db';
@@ -215,6 +225,83 @@ class DataStore {
     return next.length;
   }
 
+  /** Several task records at once (memory first, then one write). */
+  private putTasks(recs: TaskRec[]): void {
+    if (recs.length === 0) return;
+    this.tasks = upsertMany(this.tasks, recs, byId);
+    void this.writeMany((d) => d.tasks, recs);
+  }
+
+  /** Puts back earlier versions of tasks (an undo), stamped now so the undo also wins in a sync. */
+  revertTasks(prev: readonly TaskRec[]): void {
+    this.putTasks(revertTo(prev, Date.now()));
+  }
+
+  /**
+   * A drag on the board or in a list: optional new column (`status`) and the new manual position keys from
+   * `core/taskOrder.reorderKeys`. Returns the undo.
+   */
+  moveTask(id: string, status: TaskStatus | null, keys: Record<string, number>): () => void {
+    const now = Date.now();
+    const touched = new Set([...Object.keys(keys), ...(status ? [id] : [])]);
+    const prev = this.tasks.filter((t) => touched.has(t.id));
+    const next = prev.map((t) => {
+      let r = t;
+      if (t.id === id && status && t.status !== status) r = patchTask(r, { status }, now);
+      const k = keys[t.id];
+      if (k != null) r = setOrder(r, k, now);
+      return r;
+    });
+    this.putTasks(next);
+    return () => this.revertTasks(prev);
+  }
+
+  /** An action on the selected tasks; returns how many changed and the undo. */
+  bulk(ids: readonly string[], action: BulkAction): { count: number; undo: () => void } {
+    const next = bulkChange(this.tasks, ids, action, Date.now());
+    const changed = new Set(next.map((t) => t.id));
+    const prev = this.tasks.filter((t) => changed.has(t.id));
+    this.putTasks(next);
+    return { count: next.length, undo: () => this.revertTasks(prev) };
+  }
+
+  /** "Mark done" for the selected tasks: seasonal → Đã xong, daily → ticked today. Returns the count and the undo. */
+  markDoneMany(ids: readonly string[]): { count: number; undo: () => void } {
+    const st = this.bulk(ids, { type: 'status', status: 'done' });
+    const now = Date.now();
+    const daily = this.tasks.filter(
+      (t) => ids.includes(t.id) && t.kind === 'daily' && t.deletedAt == null && !this.todayChecks[t.id],
+    );
+    const prevChecks = daily.map((t) => this.checks.find((c) => c.key === checkKey(t.id, today.key)));
+    const recs = daily.map((t) => setCheck(t.id, today.key, true, now));
+    this.checks = upsertMany(this.checks, recs, (r) => r.key);
+    void this.writeMany((d) => d.checks, recs);
+    return {
+      count: st.count + recs.length,
+      undo: () => {
+        st.undo();
+        const t2 = Date.now();
+        const back = daily.map((t, i) =>
+          prevChecks[i] ? { ...prevChecks[i]!, updatedAt: t2 } : setCheck(t.id, today.key, false, t2),
+        );
+        this.checks = upsertMany(this.checks, back, (r) => r.key);
+        void this.writeMany((d) => d.checks, back);
+      },
+    };
+  }
+
+  /** The task and its checklist as they are now (the details pane keeps this to undo its auto-saved edits). */
+  snapshot(id: string): { task: TaskRec; items: ItemRec[] } | null {
+    const task = this.tasks.find((t) => t.id === id);
+    return task ? { task, items: this.itemsOf(id) } : null;
+  }
+
+  /** Puts a task and its checklist back as they were in `snap`. */
+  restoreSnapshot(snap: { task: TaskRec; items: ItemRec[] }): void {
+    this.revertTasks([snap.task]);
+    this.saveChecklist(snap.task.id, toDraft(snap.items));
+  }
+
   /** Daily task: tick / untick for today. Seasonal task: done ⇄ todo. */
   toggleDone(id: string): void {
     const t = this.tasks.find((x) => x.id === id);
@@ -244,14 +331,50 @@ class DataStore {
     return tag;
   }
 
-  removeTag(id: string): void {
+  /** The live tag with this name (accents and case ignored). */
+  tagByName(name: string): TagRec | null {
+    const key = foldVi(name.trim());
+    return this.liveTags.find((t) => foldVi(t.name) === key) ?? null;
+  }
+
+  /** Ids of the tags with these names, creating the missing ones (quick-add `#tag`). */
+  ensureTags(names: readonly string[]): string[] {
+    const ids: string[] = [];
+    for (const n of names) {
+      const tag = this.tagByName(n) ?? this.addTag(n);
+      if (tag && !ids.includes(tag.id)) ids.push(tag.id);
+    }
+    return ids;
+  }
+
+  private putTag(rec: TagRec): void {
+    this.tags = upsert(this.tags, rec, byId);
+    void this.write((d) => d.tags, rec);
+  }
+
+  updateTag(id: string, patch: { name?: string; color?: string }): void {
     const tag = this.tags.find((t) => t.id === id);
     if (!tag) return;
+    const now = Date.now();
+    let next = tag;
+    if (patch.name !== undefined) next = renameTag(next, patch.name, now);
+    if (patch.color !== undefined) next = recolorTag(next, patch.color, now);
+    if (next !== tag) this.putTag(next);
+  }
+
+  /** Deletes a tag (and takes it off every task); returns the undo. */
+  removeTag(id: string): (() => void) | null {
+    const tag = this.tags.find((t) => t.id === id);
+    if (!tag) return null;
+    const prevTasks = this.tasks.filter((t) => t.deletedAt == null && t.tagIds.includes(id));
     const res = deleteTag(tag, this.tasks, Date.now());
-    this.tags = upsert(this.tags, res.tag, byId);
-    this.tasks = upsertMany(this.tasks, res.tasks, byId);
-    void this.write((d) => d.tags, res.tag);
-    void this.writeMany((d) => d.tasks, res.tasks);
+    this.putTag(res.tag);
+    this.putTasks(res.tasks);
+    return () => {
+      const now = Date.now();
+      this.putTag({ ...tag, deletedAt: null, updatedAt: now });
+      this.revertTasks(prevTasks);
+    };
   }
 
   /* ---------------- checklist ---------------- */

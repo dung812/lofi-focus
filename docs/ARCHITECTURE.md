@@ -25,6 +25,7 @@ src/
     boardLogic, focusLogic, transferLogic, text, ids, i18nPort
     Phase 3B: statsExtra (overview, heatmap, streaks, hours), backup (format, parse, merge plan, apply, CSV)
     Phase 3: pomodoroSettings, settingsStorage (v3), timerMachine, sessionLogic, taskOps, todoView
+    Task board: taskOrder (manual order keys), quickAdd (syntax parser), taskGroups (group by), workspace (layout, shortcuts)
     Phase 2: volume (percent <-> gain), rainLogic (hysteresis), trackQueue (next/prev/shuffle),
              bufferCache (LRU eviction plan), mixStorage (lofi.mix load/validate/serialize)
   content/                 manifests: scenes, tracks, ambiences, packs (+ types)
@@ -35,7 +36,10 @@ src/
     data/                  settings.svelte.ts (localStorage, versioned), storage.ts (localStorage that never throws)
     pwa/                   pwa.svelte.ts (SW registration, update + install prompts), wakeLock.svelte.ts
     focus/                 focus.svelte.ts (timer state), timer.worker.ts + waker.ts, cues.ts, FocusPanel / TimerView / TaskPicker / FocusChip / FlipClock / PhaseOverlay
-    todo/                  todo.svelte.ts (view state + Undo toast), TodoPanel, TaskRow, TaskForm, UndoToast
+    todo/                  todo.svelte.ts (Undo toast, startFocus), quickCreate.ts, TodoPanel (today only), TaskRow, UndoToast
+    workspace/             task board (lazy): state.svelte.ts, Workspace shell, ListView / WsRow, BoardView / BoardCard,
+                           TaskDetail (autosave), TagManager, GuideView + guide.ts, QuickAddBar, BulkBar, MoveMenu,
+                           dnd.svelte.ts (pointer drag and drop), ordering.ts, actions.ts, wt.svelte.ts + messages/{vi,en}.ts
     audio/                 engine.ts (Web Audio glue), audio.svelte.ts (reactive facade), rain.ts, mediaSession.ts, MixerPanel.svelte
     ui/                    Icon, Toggle, Segmented, Slider, SettingsPanel, DeviceCheck, StartOverlay, UpdateToast, ComingSoon, css.ts
     history/               StatsPanel (tabs), OverviewView, DetailsView, HistoryView, BarChart (lazy-loaded)
@@ -198,6 +202,49 @@ core/taskOps + todoView (pure) ←─ data.svelte.ts (in-memory lists, write-thr
   At the peek / half snaps the sheet's lower part is off-screen; the body leaves that part out of its box
   (`margin-bottom: var(--hidden)`) so it scrolls exactly what is visible, and `#app` is `overflow: clip` so nothing can scroll
   the page itself.
+
+## Task board ("Bảng việc")
+
+```text
+Focus panel · To-do tab (today only) ──open──▶ workspace (state.svelte.ts) ──lazy──▶ Workspace.svelte
+                                                  │ page / view, query, tagId, sort, group, selection, detail
+                                                  │ saved as lofi.workspace {v:1, sort, group, page}
+ListView / BoardView ── Dnd (pointer events) ──▶ ordering.applyDrop ──▶ data.moveTask (one record, Undo)
+TaskDetail ── autosave (choices at once, text after 500 ms / blur) ──▶ data.putTasks; Undo = restoreSnapshot
+```
+
+- **Layout.** `core/workspace.ts` `workspaceMode(w, h)`: wide (≥ 1200 px: rail + list + detail column), medium (landscape
+  ≥ 800 px: compact rail, detail slides over with a scrim), narrow (full screen, tabs, detail as its own page). The window is an
+  opaque surface over a dark scrim (no blur over the video); only transform / opacity animate.
+- **History.** Opening the board pushes a history entry, opening the detail on medium / narrow pushes another; `popstate`
+  closes the detail first, then the board, so Android Back behaves. Closing from the UI goes back the same number of entries.
+- **Manual order.** Tasks have an optional `order`; the sort key is `order ?? createdAt` (old tasks keep their place). A move
+  writes only the moved record with the midpoint between its new neighbours (`core/taskOrder.reorderKeys`); when there is no
+  room, or the keys are not increasing, the list is renumbered in steps of 1024. Dragging within a list while another sort is
+  on first freezes the order on screen into keys and switches the sort to "manual" (toast says so). `order` travels with
+  backup and sync (`transferLogic.parseTask`), last-write-wins like every field.
+- **Drag and drop** (`dnd.svelte.ts`, no library): `data-drag-id` on cards / rows, `data-drop-zone` on lists / columns,
+  `data-handle-only` + `data-drag-handle` for list rows (only the grip drags, so the rows scroll), `data-nodrag` on buttons.
+  Mouse starts after 6 px; touch / pen after a 350 ms hold (a hold without moving opens "Chuyển sang", for people who cannot
+  drag). A clone ghost and a drop line live on `<body>`; a non-passive `touchmove` stops the page from scrolling during a drag;
+  near an edge the column / board auto-scrolls (requestAnimationFrame, only while dragging); Esc cancels; the click after a drop
+  is swallowed. Keyboard: ↑ / ↓ on the grip (`ordering.nudge`).
+- **Phone.** Cards show only ⋯ (CSS on `html[data-layout='phone']`); its menu (`MoveMenu`) carries focus, next column and
+  every column, so it must stay the complete list of card actions. Tag / group / sort fold behind "Lọc" (`foldTools`).
+- **Shortcuts** (`core/workspace.shortcutAction`, window keydown in the capture phase): nothing while typing or with a
+  modifier; Enter / Space are left to the focused button; arrow keys are left to the grip, radios and tabs; `[data-ws-sub]`
+  (menus) handle their own keys; nothing while the end-of-phase overlay shows.
+- **Strings.** The board's words (`ws.*`, `guide.*`, `panel.todo.*`) are in `lib/workspace/messages/vi.ts` and `en.ts`, not in
+  the app dictionary, so they stay out of the initial bundle; `wt()` looks there first, then falls back to the app `t()`.
+  English loads as its own chunk. `tests/guide.test.ts` checks key parity, no overlap with the app dictionary, and that every key
+  built at run time (views, groups, guide items) exists.
+- **Quick add** (`core/quickAdd.parseQuickAdd`, accent-insensitive): `#tag` (`_` = space; unknown tags are created), `!cao/!vừa/
+!thấp` or `!3/!2/!1`, `@homnay @mai @mot @cuoituan @tuansau @t2…@cn @+N @dd/mm[/yy]`, `*hangngay *backlog *canlam *danglam`,
+  `~30 ~1h ~1h30`. Defaults come from the open list (Backlog → backlog, Today → seasonal doing…); a toast says where a task went
+  when the syntax sent it elsewhere.
+- **Bulk** (`core/taskOps.bulkChange`): status only for seasonal tasks, archive only when `canArchive`; every bulk action
+  returns one Undo that restores the previous records with a fresh `updatedAt` (`revertTo`) so sync does not bring the old
+  version back.
 
 ## Statistics, history, backup (Phase 3B)
 

@@ -118,6 +118,8 @@ function parseTask(r: Record<string, unknown>): TaskRec | null {
     updatedAt: r.updatedAt,
     deletedAt,
     tagIds: [...new Set(tagIds)],
+    // manual position (Lofi Focus only): kept when valid, dropped otherwise
+    ...(isNum(r.order) ? { order: r.order } : {}),
   };
 }
 

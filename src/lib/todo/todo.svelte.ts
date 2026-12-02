@@ -1,17 +1,13 @@
-import type { ListView, SortMode } from '$core/taskLogic';
 import { focus } from '../focus/focus.svelte';
 import { focusUi } from '../focus/ui.svelte';
 
 export const TOAST_MS = 5_000;
 
-/** Todo screen state (view, filters, which task is being edited) and the "Undo" toast. */
+/**
+ * The "Undo" toast shared by the task screens (and the history). The lists, filters and task details live in the
+ * task board (`lib/workspace`); the Focus panel only keeps today's list.
+ */
 class TodoUi {
-  view = $state<ListView | 'archive'>('today');
-  query = $state('');
-  tagId = $state<string | null>(null);
-  sort = $state<SortMode>('priority');
-  /** a task id, 'new', or null for the list */
-  editing = $state<string | null>(null);
   toast = $state<{ id: number; text: string; undo: (() => void) | null } | null>(null);
 
   private seq = 0;

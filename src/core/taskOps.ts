@@ -5,6 +5,7 @@
 import { ALL_DAYS } from './dates';
 import { cleanText } from './text';
 import type { ChecklistItem } from './checklistLogic';
+import { canArchive } from './archiveLogic';
 import { nextTagColor, normalizeTagName, type Tag } from './tagLogic';
 import type { TaskKind, TaskStatus } from './taskLogic';
 import type { ItemRec, TagRec, TaskRec } from './transferLogic';
@@ -108,6 +109,14 @@ export function newTag(name: string, existing: Tag[], now: number, id: string): 
   return { id, name: clean, color: nextTagColor(existing), createdAt: now, updatedAt: now, deletedAt: null };
 }
 
+export function renameTag(tag: TagRec, name: string, now: number): TagRec {
+  const clean = normalizeTagName(name);
+  return clean && clean !== tag.name ? { ...tag, name: clean, updatedAt: now } : tag;
+}
+
+export const recolorTag = (tag: TagRec, color: string, now: number): TagRec =>
+  color === tag.color ? tag : { ...tag, color, updatedAt: now };
+
 /** Deleting a tag removes it from every task that carried it (those tasks are returned, stamped). */
 export function deleteTag(
   tag: TagRec,
@@ -118,6 +127,73 @@ export function deleteTag(
     .filter((t) => t.deletedAt == null && t.tagIds.includes(tag.id))
     .map((t) => ({ ...t, tagIds: t.tagIds.filter((id) => id !== tag.id), updatedAt: now }));
   return { tag: { ...tag, deletedAt: now, updatedAt: now }, tasks: touched };
+}
+
+/** Puts a task at a manual position (see core/taskOrder.ts). */
+export const setOrder = (t: TaskRec, order: number, now: number): TaskRec => ({
+  ...t,
+  order,
+  updatedAt: now,
+});
+
+/**
+ * Undo of any change: the earlier version of the records, stamped `now` so it also wins over the change in a sync
+ * (putting back the old `updatedAt` would let the newer version come back from another device).
+ */
+export const revertTo = <T extends { updatedAt: number }>(prev: readonly T[], now: number): T[] =>
+  prev.map((p) => ({ ...p, updatedAt: now }));
+
+/* ---------- bulk actions (several selected tasks) ---------- */
+
+export type BulkAction =
+  | { type: 'status'; status: TaskStatus }
+  | { type: 'priority'; priority: number }
+  | { type: 'addTag'; tagId: string }
+  | { type: 'removeTag'; tagId: string }
+  | { type: 'archive' }
+  | { type: 'delete' };
+
+/**
+ * The changed records for `action` on the tasks `ids`. Tasks it does not apply to are skipped (a status for a daily
+ * task, archiving a task that is not finished, a tag the task already has).
+ */
+export function bulkChange(
+  tasks: readonly TaskRec[],
+  ids: readonly string[],
+  action: BulkAction,
+  now: number,
+): TaskRec[] {
+  const want = new Set(ids);
+  const out: TaskRec[] = [];
+  for (const t of tasks) {
+    if (!want.has(t.id) || t.deletedAt != null) continue;
+    let next: TaskRec | null = null;
+    switch (action.type) {
+      case 'status':
+        if (t.kind === 'seasonal' && t.status !== action.status && t.archivedAt == null)
+          next = patchTask(t, { status: action.status }, now);
+        break;
+      case 'priority':
+        if (t.priority !== action.priority) next = patchTask(t, { priority: action.priority }, now);
+        break;
+      case 'addTag':
+        if (!t.tagIds.includes(action.tagId))
+          next = { ...t, tagIds: [...t.tagIds, action.tagId], updatedAt: now };
+        break;
+      case 'removeTag':
+        if (t.tagIds.includes(action.tagId))
+          next = { ...t, tagIds: t.tagIds.filter((x) => x !== action.tagId), updatedAt: now };
+        break;
+      case 'archive':
+        if (t.archivedAt == null && canArchive(t)) next = archiveTask(t, now);
+        break;
+      case 'delete':
+        next = softDeleteTask(t, now);
+        break;
+    }
+    if (next) out.push(next);
+  }
+  return out;
 }
 
 /* ---------- daily ticks (a daily task is done "today" when it has a done record for today) ---------- */
@@ -139,6 +215,15 @@ export function checksOn(records: readonly CheckRec[], date: string): Record<str
   for (const r of records) if (r.date === date && r.done) out[r.taskId] = true;
   return out;
 }
+
+/** A tick for `date` set to `done` (not toggled): for "mark the selected tasks done". */
+export const setCheck = (taskId: string, date: string, done: boolean, now: number): CheckRec => ({
+  key: checkKey(taskId, date),
+  taskId,
+  date,
+  done,
+  updatedAt: now,
+});
 
 export function toggleCheck(
   existing: CheckRec | undefined,

@@ -1,5 +1,10 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { dockButton, openTodo, readIdb, reloadApp, seedIdb, start } from './helpers';
+import { openTodo, readIdb, reloadApp, seedIdb, start } from './helpers';
+
+/**
+ * The "To-do" tab of the Focus panel: only today's tasks, quick add and the way into the task board. Everything else
+ * (views, sorting, details, Kanban…) is covered by workspace.spec.ts.
+ */
 
 // The service worker is covered by sw-media.spec.ts; it only gets in the way here.
 test.use({ serviceWorkers: 'block' });
@@ -53,79 +58,42 @@ test('Todo: thêm nhanh bằng Enter, tiến độ hôm nay, đánh dấu xong, 
   const again = await openTodo(page);
   await expect(row(again, 'Viết báo cáo')).toBeVisible();
   await expect(again.getByTestId('today-progress')).toContainText('1/2 việc hôm nay');
-  const tasks = await readIdb<{ title: string; status: string; completedAt: number | null }>(page, 'tasks');
+  const tasks = await readIdb<{ title: string; status: string; kind: string }>(page, 'tasks');
   expect(tasks.map((t) => t.title).sort()).toEqual(['Viết báo cáo', 'Đọc sách']);
+  // added from the panel = a seasonal task already in progress, so it shows up in Today
+  expect(tasks.find((t) => t.title === 'Đọc sách')).toMatchObject({ kind: 'seasonal', status: 'doing' });
   expect(tasks.find((t) => t.title === 'Viết báo cáo')).toMatchObject({ status: 'done' });
   expect(errors).toEqual([]);
 });
 
-test('Todo: form đầy đủ — việc thời vụ có hạn, ưu tiên, ước lượng, tag mới và checklist; sửa lại được', async ({
+test('Todo: cú pháp nhanh trong panel — #tag mới, !cao, *backlog báo "đã thêm vào Backlog"', async ({
   page,
 }) => {
   await start(page);
   const dialog = await openTodo(page);
-  await dialog.getByRole('button', { name: 'Thời vụ', exact: true }).click(); // open the seasonal view first
-  await add(dialog, 'Dự án Alpha');
-  await row(dialog, 'Dự án Alpha')
-    .getByRole('button', { name: /^Sửa: / })
-    .click();
-
-  await dialog.getByLabel('Ghi chú').fill('Chuẩn bị bản demo');
-  await dialog.getByRole('button', { name: 'Hôm nay', exact: true }).click(); // quick due: today
-  await dialog.getByRole('radio', { name: 'Cao' }).click();
-  await dialog.getByLabel('Ước lượng (phút)').fill('90');
-  await dialog.getByPlaceholder('Tên tag mới').fill('Công việc');
-  await dialog.getByRole('button', { name: 'Tạo tag' }).click();
-  await expect(dialog.getByRole('button', { name: 'Công việc', pressed: true })).toBeVisible(); // new tag is selected
-  const ci = dialog.getByPlaceholder('Thêm mục con');
-  await ci.fill('Soạn slide');
-  await ci.press('Enter');
-  await ci.fill('Chạy thử');
-  await ci.press('Enter');
-  await dialog.getByRole('button', { name: 'Đánh dấu xong mục' }).first().click();
-  await dialog.getByRole('button', { name: 'Lưu' }).click();
-
-  const r = row(dialog, 'Dự án Alpha');
-  await expect(r).toContainText('Hạn hôm nay');
-  await expect(r).toContainText('Mục con 1/2');
+  const input = dialog.getByPlaceholder(/Thêm việc/);
+  await input.fill('Gọi khách hàng #Công_việc !cao ~45');
+  // live chips show what the tokens mean before Enter
+  await expect(dialog.getByText('#Công việc', { exact: true })).toBeVisible();
+  await input.press('Enter');
+  const r = row(dialog, 'Gọi khách hàng');
   await expect(r).toContainText('Công việc');
   await expect(r.getByTitle('Cao')).toBeVisible();
 
-  const [saved] = await readIdb<Record<string, unknown>>(page, 'tasks');
-  expect(saved).toMatchObject({
-    title: 'Dự án Alpha',
-    note: 'Chuẩn bị bản demo',
-    priority: 2,
-    estimateMin: 90,
-    kind: 'seasonal',
-  });
-  expect((saved.tagIds as string[]).length).toBe(1);
-  expect((await readIdb(page, 'items')).length).toBe(2);
+  await add(dialog, 'Ý tưởng sau *backlog');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Đã thêm "Ý tưởng sau" vào Backlog' }),
+  ).toBeVisible();
+  await expect(row(dialog, 'Ý tưởng sau')).toHaveCount(0); // not a today task
 
-  // edit: rename, drop the first checklist item, tick the rest off
-  await r.getByRole('button', { name: /^Sửa: / }).click();
-  await expect(dialog.getByLabel('Tên việc')).toHaveValue('Dự án Alpha');
-  await dialog.getByLabel('Tên việc').fill('Dự án Beta');
-  await dialog.getByRole('button', { name: 'Xóa mục' }).first().click();
-  await dialog.getByRole('button', { name: 'Lưu' }).click();
-  await expect(row(dialog, 'Dự án Beta')).toContainText('Mục con 0/1');
-  const items = await readIdb<{ deletedAt: number | null }>(page, 'items');
-  expect(items.filter((i) => i.deletedAt === null)).toHaveLength(1);
-  expect(items.filter((i) => i.deletedAt !== null)).toHaveLength(1); // soft-deleted, not erased
-});
-
-test('Todo: form báo lỗi khi thiếu tên và không lưu', async ({ page }) => {
-  await start(page);
-  const dialog = await openTodo(page);
-  await add(dialog, 'Tạm');
-  await row(dialog, 'Tạm')
-    .getByRole('button', { name: /^Sửa: / })
-    .click();
-  await dialog.getByLabel('Tên việc').fill('   ');
-  await dialog.getByRole('button', { name: 'Lưu' }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('Hãy nhập tên việc.');
-  await dialog.getByRole('button', { name: /Sửa việc/ }).click(); // back
-  await expect(row(dialog, 'Tạm')).toBeVisible(); // unchanged
+  const tasks = await readIdb<{ title: string; priority: number; estimateMin: number; status: string }>(
+    page,
+    'tasks',
+  );
+  expect(tasks.find((t) => t.title === 'Gọi khách hàng')).toMatchObject({ priority: 2, estimateMin: 45 });
+  expect(tasks.find((t) => t.title === 'Ý tưởng sau')).toMatchObject({ status: 'backlog' });
+  const tags = await readIdb<{ name: string }>(page, 'tags');
+  expect(tags.map((t) => t.name)).toEqual(['Công việc']);
 });
 
 test('Todo: việc hằng ngày tự reset sang ngày mới (đồng hồ giả), việc thời vụ thì không', async ({
@@ -134,106 +102,24 @@ test('Todo: việc hằng ngày tự reset sang ngày mới (đồng hồ giả)
   await page.clock.install({ time: new Date(2026, 10, 20, 12, 0, 0) });
   await start(page);
   const dialog = await openTodo(page);
-  await dialog.getByRole('button', { name: 'Hằng ngày', exact: true }).click();
-  await add(dialog, 'Tập thể dục'); // a daily task, every day
-  await dialog.getByRole('button', { name: 'Hôm nay', exact: true }).click();
-  await expect(dialog.getByTestId('today-progress')).toContainText('0/1');
+  await add(dialog, 'Tập thể dục *hangngay'); // a daily task, every day
+  await add(dialog, 'Báo cáo');
+  await expect(dialog.getByTestId('today-progress')).toContainText('0/2');
 
   await dialog.getByRole('button', { name: 'Đánh dấu xong: Tập thể dục' }).click();
-  await expect(dialog.getByTestId('today-progress')).toContainText('1/1');
+  await dialog.getByRole('button', { name: 'Đánh dấu xong: Báo cáo' }).click();
+  await expect(dialog.getByTestId('today-progress')).toContainText('2/2');
   const checks = await readIdb<{ date: string; done: boolean }>(page, 'checks');
   expect(checks).toEqual([expect.objectContaining({ date: '2026-11-20', done: true })]);
 
   await page.clock.fastForward('13:00:00'); // past midnight → 21/11
-  await expect(dialog.getByTestId('today-progress')).toContainText('0/1');
   await expect(dialog.getByRole('button', { name: 'Đánh dấu xong: Tập thể dục' })).toHaveAttribute(
     'aria-pressed',
     'false',
   );
-});
-
-test('Todo: xóa có "Hoàn tác" 5 giây; không hoàn tác thì xóa mềm và biến mất sau khi tải lại', async ({
-  page,
-}) => {
-  await start(page);
-  const dialog = await openTodo(page);
-  await add(dialog, 'Việc A');
-  await add(dialog, 'Việc B');
-
-  await row(dialog, 'Việc A')
-    .getByRole('button', { name: /^Tùy chọn khác: / })
-    .click();
-  await row(dialog, 'Việc A').getByRole('button', { name: 'Xóa', exact: true }).click();
-  const toast = page.getByRole('status').filter({ hasText: 'Đã xóa "Việc A"' });
-  await expect(toast).toBeVisible();
-  await expect(row(dialog, 'Việc A')).toHaveCount(0);
-  await toast.getByRole('button', { name: 'Hoàn tác' }).click();
-  await expect(row(dialog, 'Việc A')).toBeVisible();
-
-  await row(dialog, 'Việc B')
-    .getByRole('button', { name: /^Tùy chọn khác: / })
-    .click();
-  await row(dialog, 'Việc B').getByRole('button', { name: 'Xóa', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Đã xóa "Việc B"' })).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'Đã xóa "Việc B"' })).toHaveCount(0, {
-    timeout: 8_000,
-  }); // toast expires
-
-  await reloadApp(page);
-  const again = await openTodo(page);
-  await expect(row(again, 'Việc A')).toBeVisible();
-  await expect(row(again, 'Việc B')).toHaveCount(0);
-  const tasks = await readIdb<{ title: string; deletedAt: number | null }>(page, 'tasks');
-  expect(tasks.find((t) => t.title === 'Việc B')!.deletedAt).not.toBeNull(); // tombstone, not erased
-});
-
-test('Todo: lưu trữ việc đã xong, xem trong Lưu trữ, tái sử dụng tạo bản sao mới chưa làm', async ({
-  page,
-}) => {
-  await start(page);
-  await seedIdb(page, {
-    tasks: [rec({ id: 'a1', title: 'Báo cáo quý', status: 'done', completedAt: Date.now(), tagIds: [] })],
-    items: [
-      {
-        id: 'i1',
-        taskId: 'a1',
-        title: 'Gửi mail',
-        doneOn: '2026-11-01',
-        position: 0,
-        createdAt: 1,
-        updatedAt: 1,
-        deletedAt: null,
-      },
-    ],
-  });
-  await reloadApp(page);
-  const dialog = await openTodo(page);
-  await dialog.getByRole('button', { name: 'Thời vụ', exact: true }).click();
-  await row(dialog, 'Báo cáo quý')
-    .getByRole('button', { name: /^Tùy chọn khác: / })
-    .click();
-  await row(dialog, 'Báo cáo quý').getByRole('button', { name: 'Lưu trữ', exact: true }).click();
-  await expect(row(dialog, 'Báo cáo quý')).toHaveCount(0);
-
-  await dialog.getByRole('button', { name: 'Lưu trữ', exact: true }).click(); // the Archive view chip
-  const archived = row(dialog, 'Báo cáo quý');
-  await expect(archived).toBeVisible();
-  await archived.getByRole('button', { name: /^Tùy chọn khác: / }).click();
-  await archived.getByRole('button', { name: 'Tái sử dụng' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Đã tạo bản sao' })).toBeVisible();
-
-  await dialog.getByRole('button', { name: 'Thời vụ', exact: true }).click();
-  const copy = row(dialog, 'Báo cáo quý');
-  await expect(copy).toHaveCount(1);
-  await expect(copy.getByRole('button', { name: 'Đánh dấu xong: Báo cáo quý' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
-  const tasks = await readIdb<{ id: string; status: string; archivedAt: number | null }>(page, 'tasks');
-  expect(tasks).toHaveLength(2);
-  expect(tasks.find((t) => t.id === 'a1')!.archivedAt).not.toBeNull(); // the original stays in the archive
-  const items = await readIdb<{ taskId: string; doneOn: string | null }>(page, 'items');
-  expect(items.find((i) => i.taskId !== 'a1')).toMatchObject({ doneOn: null }); // checklist copied, unticked
+  // the seasonal task stays done: only daily ticks are per day
+  const tasks = await readIdb<{ title: string; status: string }>(page, 'tasks');
+  expect(tasks.find((t) => t.title === 'Báo cáo')).toMatchObject({ status: 'done' });
 });
 
 test('Todo: tự lưu trữ việc đã xong sau N ngày khi bật trong Cài đặt', async ({ page }) => {
@@ -255,35 +141,6 @@ test('Todo: tự lưu trữ việc đã xong sau N ngày khi bật trong Cài đ
     .not.toBeNull();
   const after = await readIdb<{ id: string; archivedAt: number | null }>(page, 'tasks');
   expect(after.find((t) => t.id === 'o2')!.archivedAt).toBeNull();
-});
-
-test('Todo: tìm không phân biệt dấu và hoa thường; lọc theo tag; sắp xếp', async ({ page }) => {
-  await start(page);
-  await seedIdb(page, {
-    tags: [{ id: 'g1', name: 'Học', color: '#5AA9FF', createdAt: 1, updatedAt: 1, deletedAt: null }],
-    tasks: [
-      rec({ id: 'b1', title: 'Học tiếng Anh', status: 'doing', tagIds: ['g1'], priority: 0 }),
-      rec({ id: 'b2', title: 'Dọn nhà', status: 'doing', priority: 2 }),
-      rec({ id: 'b3', title: 'Đọc sách', status: 'doing', priority: 1, tagIds: ['g1'] }),
-    ],
-  });
-  await reloadApp(page);
-  const dialog = await openTodo(page);
-  const titles = () => dialog.locator('li[data-task] .title').allInnerTexts();
-
-  expect(await titles()).toEqual(['Dọn nhà', 'Đọc sách', 'Học tiếng Anh']); // by priority, high first
-  await dialog.getByRole('searchbox', { name: 'Tìm việc' }).fill('HOC TIENG');
-  expect(await titles()).toEqual(['Học tiếng Anh']);
-  await dialog.getByRole('searchbox', { name: 'Tìm việc' }).fill('');
-
-  await dialog.getByRole('group', { name: 'Lọc theo tag' }).getByRole('button', { name: 'Học' }).click();
-  expect((await titles()).sort()).toEqual(['Học tiếng Anh', 'Đọc sách']);
-  await dialog.getByRole('group', { name: 'Lọc theo tag' }).getByRole('button', { name: 'Mọi tag' }).click();
-
-  await dialog.getByLabel('Sắp xếp').selectOption('title');
-  expect(await titles()).toEqual(
-    ['Dọn nhà', 'Học tiếng Anh', 'Đọc sách'].sort((a, b) => a.localeCompare(b, 'vi')),
-  );
 });
 
 test('Todo: số phiên và thời gian tập trung của mỗi việc tính từ danh sách phiên (hôm nay và tổng)', async ({
@@ -321,24 +178,38 @@ test('Todo: số phiên và thời gian tập trung của mỗi việc tính t�
   await expect(row(dialog, 'Việc chưa làm')).not.toContainText('phiên');
 });
 
-test('Todo: đổi sang tiếng Anh thì nhãn của danh sách và form đổi theo', async ({ page }) => {
+test('Todo: nút "Mở Bảng việc" đếm việc; chạm vào một việc mở thẳng chi tiết của nó trong Bảng việc', async ({
+  page,
+}) => {
   await start(page);
-  await dockButton(page, 'Cài đặt').click();
+  await seedIdb(page, {
+    tasks: [
+      rec({ id: 'p1', title: 'Viết slide', status: 'doing' }),
+      rec({ id: 'p2', title: 'Ý tưởng', status: 'backlog' }),
+    ],
+  });
+  await reloadApp(page);
+  const dialog = await openTodo(page);
+  await expect(dialog.getByRole('button', { name: /^Mở Bảng việc 2 việc/ })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Sửa: Viết slide' }).click();
+  const board = page.getByRole('dialog', { name: 'Bảng việc' });
+  await expect(board).toBeVisible();
+  await expect(board.getByRole('textbox', { name: 'Tên việc' })).toHaveValue('Viết slide');
+});
+
+test('Todo: đổi sang tiếng Anh thì nhãn của panel đổi theo', async ({ page }) => {
+  await start(page);
+  await page.getByRole('navigation').getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByRole('dialog').getByRole('radio', { name: 'English' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  await dockButton(page, 'Focus').click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Focus', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('radio', { name: 'To-do' }).click();
   await add(dialog, 'Write report');
   await expect(dialog.getByRole('button', { name: 'Mark done: Write report' })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Seasonal', exact: true })).toBeVisible();
   await expect(dialog.getByTestId('today-progress')).toContainText('0/1 tasks today');
-  await row(dialog, 'Write report')
-    .getByRole('button', { name: /^Edit: / })
-    .click();
-  await expect(dialog.getByLabel('Task name')).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Create tag' })).toBeVisible();
-  await expect(dialog.getByRole('radio', { name: 'High' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^Open the task board 1 task/ })).toBeVisible();
+  await expect(dialog.getByPlaceholder('Add a task… #tag !high @tomorrow ~30')).toBeVisible();
 });
 
 test('Todo: vùng chạm đủ lớn, không tràn ngang, panel không dịch khi cuộn danh sách dài', async ({
@@ -356,7 +227,7 @@ test('Todo: vùng chạm đủ lớn, không tràn ngang, panel không dịch kh
 
   const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   const min = coarse ? 48 : 44;
-  const small = await dialog.locator('li[data-task] button, button, input, select').evaluateAll(
+  const small = await dialog.locator('button, input, select').evaluateAll(
     (els, m) =>
       els
         .map((e) => ({
@@ -392,19 +263,4 @@ test('Todo: vùng chạm đủ lớn, không tràn ngang, panel không dịch kh
   );
   expect(overflow).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
-});
-
-test('Todo: cả 5 chế độ xem (Hôm nay … Lưu trữ) hiện đủ trong khung và bấm được', async ({ page }) => {
-  await start(page);
-  const dialog = await openTodo(page);
-  await page.waitForTimeout(600); // bottom sheet settled
-  const d = (await dialog.boundingBox())!;
-  for (const name of ['Hôm nay', 'Hằng ngày', 'Thời vụ', 'Backlog', 'Lưu trữ']) {
-    const chip = dialog.getByRole('button', { name, exact: true });
-    const b = (await chip.boundingBox())!;
-    expect(b.x, `${name} left`).toBeGreaterThanOrEqual(d.x);
-    expect(b.x + b.width, `${name} right`).toBeLessThanOrEqual(d.x + d.width + 0.5);
-    await chip.click();
-    await expect(chip).toHaveAttribute('aria-pressed', 'true');
-  }
 });

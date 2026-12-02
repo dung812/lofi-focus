@@ -2,7 +2,7 @@
 import { buildReuse } from './archiveLogic';
 import { searchArchive } from './archiveLogic';
 import { filterByTag } from './tagLogic';
-import { buildSections, type ListView, type SortMode, type TaskSection } from './taskLogic';
+import { buildSections, isDoneToday, type ListView, type SortMode, type TaskSection } from './taskLogic';
 import { matchesQuery } from './text';
 import type { ItemRec, TaskRec } from './transferLogic';
 
@@ -29,10 +29,14 @@ export function todoSections(
   todayKey: string,
   q: TodoQuery,
 ): TaskSection[] {
+  return buildSections(q.view, filterActive(all, q.query, q.tagId), checks, todayKey, q.sort);
+}
+
+/** Live, not archived tasks matching the search text (accents ignored) and the tag filter. */
+export function filterActive(all: readonly TaskRec[], query: string, tagId: string | null): TaskRec[] {
   const active = activeTasks(all);
-  const searched = q.query.trim() ? active.filter((t) => matchesQuery(q.query, t.title, t.note)) : active;
-  const tagged = filterByTag(searched, taskTagMap(searched), q.tagId);
-  return buildSections(q.view, tagged, checks, todayKey, q.sort);
+  const searched = query.trim() ? active.filter((t) => matchesQuery(query, t.title, t.note)) : active;
+  return filterByTag(searched, taskTagMap(searched), tagId);
 }
 
 export function archiveList(all: readonly TaskRec[], query: string): TaskRec[] {
@@ -50,5 +54,26 @@ export function reuseTask(
   return {
     task: { ...r.task, deletedAt: null, tagIds: r.tagIds },
     items: r.items.map((i) => ({ ...i, deletedAt: null })),
+  };
+}
+
+/** Badge numbers of the task board's views: open (not done) tasks in each, and the archive size. */
+export function viewCounts(
+  all: readonly TaskRec[],
+  checks: Record<string, true>,
+  todayKey: string,
+): Record<ListView | 'board' | 'archive', number> {
+  const active = activeTasks(all);
+  const open = (view: ListView) =>
+    buildSections(view, active, checks, todayKey, 'newest')
+      .flatMap((s) => s.data)
+      .filter((t) => !isDoneToday(t, checks)).length;
+  return {
+    today: open('today'),
+    daily: active.filter((t) => t.kind === 'daily').length,
+    seasonal: open('seasonal'),
+    backlog: open('backlog'),
+    board: active.filter((t) => t.kind === 'seasonal' && t.status !== 'done').length,
+    archive: archivedTasks(all).length,
   };
 }

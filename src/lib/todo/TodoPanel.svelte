@@ -1,144 +1,69 @@
 <script lang="ts">
-  import Chip from '../ui/Chip.svelte';
-  import { archiveList, todoSections } from '$core/todoView';
-  import { todayProgress, type ListView, type SortMode } from '$core/taskLogic';
-  import { sortTags } from '$core/tagLogic';
-  import type { Task } from '$core/taskLogic';
+  import Icon from '../ui/Icon.svelte';
+  import IExpand from '~icons/lucide/maximize-2';
+  import IHelp from '~icons/lucide/circle-help';
+  import { todoSections } from '$core/todoView';
+  import { todayProgress, type Task } from '$core/taskLogic';
   import type { TaskRec } from '$core/transferLogic';
-  import { t } from '../i18n/index.svelte';
+  import { wt as t } from '../workspace/wt.svelte';
   import { data } from '../data/data.svelte';
   import { today } from '../data/today.svelte';
-  import TaskForm from './TaskForm.svelte';
+  import QuickAddBar from '../workspace/QuickAddBar.svelte';
+  import { workspace } from '../workspace/state.svelte';
   import TaskRow from './TaskRow.svelte';
-  import { todoUi } from './todo.svelte';
 
-  const views: (ListView | 'archive')[] = ['today', 'daily', 'seasonal', 'backlog', 'archive'];
-  const sorts: SortMode[] = ['priority', 'due', 'newest', 'title'];
-
-  let draft = $state('');
-  // list sections carry the stored records; the type just says so
-  const asRec = (t: Task) => t as TaskRec;
-
+  /**
+   * The quick side of the tasks, in the Focus panel: today's list, quick add, tick, focus. Everything else (all lists,
+   * Kanban, details, tags, several at once) is in the task board, opened from here.
+   */
+  const asRec = (x: Task) => x as TaskRec;
   const sections = $derived(
-    todoUi.view === 'archive'
-      ? []
-      : todoSections(data.tasks, data.todayChecks, today.key, {
-          view: todoUi.view,
-          query: todoUi.query,
-          tagId: todoUi.tagId,
-          sort: todoUi.sort,
-        }),
+    todoSections(data.tasks, data.todayChecks, today.key, {
+      view: 'today',
+      query: '',
+      tagId: null,
+      sort: workspace.sort,
+    }),
   );
-  const archived = $derived(todoUi.view === 'archive' ? archiveList(data.tasks, todoUi.query) : []);
-  const progress = $derived(todayProgress(todoUi.view === 'today' ? sections : [], data.todayChecks));
-  const tags = $derived(sortTags(data.liveTags));
-  const empty = $derived(
-    todoUi.view === 'archive' ? archived.length === 0 : sections.every((s) => s.data.length === 0),
-  );
-
-  function add() {
-    const text = draft.trim();
-    if (!text) return;
-    // quick add: the open view decides the kind (daily view → a daily task for every day)
-    const created = data.addTask({
-      title: text,
-      kind: todoUi.view === 'daily' ? 'daily' : 'seasonal',
-      status: todoUi.view === 'backlog' ? 'backlog' : todoUi.view === 'seasonal' ? 'todo' : 'doing',
-      dueDate: null,
-    });
-    if (created) draft = '';
-  }
+  const progress = $derived(todayProgress(sections, data.todayChecks));
+  const empty = $derived(sections.every((s) => s.data.length === 0));
 </script>
 
-{#if todoUi.editing !== null}
-  <TaskForm />
-{:else}
-  {#if !data.persistent}<p class="warn" role="status">{t('todo.storage.memory')}</p>{/if}
+{#if !data.persistent}<p class="warn" role="status">{t('todo.storage.memory')}</p>{/if}
 
-  <form
-    class="quick"
-    onsubmit={(e) => {
-      e.preventDefault();
-      add();
-    }}
-  >
-    <input
-      class="input"
-      type="text"
-      maxlength="200"
-      placeholder={t('todo.add.placeholder')}
-      aria-label={t('todo.add.label')}
-      bind:value={draft}
-    />
-    <button type="submit" class="add" disabled={!draft.trim()}>{t('todo.add.button')}</button>
-  </form>
+<button type="button" class="open" onclick={() => workspace.show(null, workspace.lastView)}>
+  <Icon icon={IExpand} size={20} />
+  <span class="txt">
+    <span class="name">{t('panel.todo.openBoard')}</span>
+    <span class="sub">{t('panel.todo.openBoardHint', { n: data.active.length })}</span>
+  </span>
+</button>
 
-  <div class="views" role="group" aria-label={t('todo.views')}>
-    {#each views as v (v)}
-      <Chip on={todoUi.view === v} onclick={() => (todoUi.view = v)}>{t(`todo.view.${v}`)}</Chip>
-    {/each}
+<QuickAddBar defaults={{ kind: 'seasonal', status: 'doing' }} showHelp={false} />
+
+{#if progress[1] > 0}
+  <div class="prog" data-testid="today-progress">
+    <span>{t('todo.progress', { done: progress[0], total: progress[1] })}</span>
+    <span class="track" aria-hidden="true">
+      <span style:transform="scaleX({progress[0] / progress[1]})"></span>
+    </span>
   </div>
-
-  <div class="tools">
-    <input
-      class="input"
-      type="search"
-      placeholder={t('todo.search')}
-      aria-label={t('todo.search')}
-      bind:value={todoUi.query}
-    />
-    {#if todoUi.view !== 'archive'}
-      <select class="input sel" aria-label={t('todo.sort')} bind:value={todoUi.sort}>
-        {#each sorts as s (s)}<option value={s}>{t('todo.sort.' + s)}</option>{/each}
-      </select>
-    {/if}
-  </div>
-
-  {#if tags.length > 0 && todoUi.view !== 'archive'}
-    <div class="tagbar" role="group" aria-label={t('todo.filter.tag')}>
-      <Chip on={todoUi.tagId === null} onclick={() => (todoUi.tagId = null)}>{t('todo.filter.allTags')}</Chip>
-      {#each tags as tag (tag.id)}
-        <Chip
-          on={todoUi.tagId === tag.id}
-          color={tag.color}
-          onclick={() => (todoUi.tagId = todoUi.tagId === tag.id ? null : tag.id)}
-        >
-          {tag.name}
-        </Chip>
-      {/each}
-    </div>
-  {/if}
-
-  {#if todoUi.view === 'today' && progress[1] > 0}
-    <div class="prog" data-testid="today-progress">
-      <span>{t('todo.progress', { done: progress[0], total: progress[1] })}</span>
-      <span class="track" aria-hidden="true">
-        <span style:transform="scaleX({progress[0] / progress[1]})"></span>
-      </span>
-    </div>
-  {/if}
-
-  {#if empty}
-    <p class="empty">
-      {todoUi.view === 'archive'
-        ? t('todo.empty.archive')
-        : todoUi.view === 'today'
-          ? t('todo.empty.today')
-          : t('todo.empty')}
-    </p>
-  {:else if todoUi.view === 'archive'}
-    <ul class="list">
-      {#each archived as task (task.id)}<TaskRow {task} archived />{/each}
-    </ul>
-  {:else}
-    {#each sections as sec (sec.key)}
-      {#if sec.titleKey}<h3 class="sec">{t(sec.titleKey)}</h3>{/if}
-      <ul class="list">
-        {#each sec.data as task (task.id)}<TaskRow task={asRec(task)} />{/each}
-      </ul>
-    {/each}
-  {/if}
 {/if}
+
+{#if empty}
+  <p class="empty">{t('todo.empty.today')}</p>
+{:else}
+  {#each sections as sec (sec.key)}
+    {#if sec.titleKey}<h3 class="sec">{t(sec.titleKey)}</h3>{/if}
+    <ul class="list">
+      {#each sec.data as task (task.id)}<TaskRow task={asRec(task)} />{/each}
+    </ul>
+  {/each}
+{/if}
+
+<button type="button" class="guide" onclick={() => workspace.show(null, 'guide')}>
+  <Icon icon={IHelp} size={18} />{t('panel.todo.guide')}
+</button>
 
 <style>
   .warn {
@@ -149,48 +74,31 @@
     color: var(--c-danger);
     font-size: var(--fs-sm);
   }
-  .quick {
+  .open {
     display: flex;
-    gap: var(--s-2);
+    align-items: center;
+    gap: var(--s-3);
+    width: 100%;
+    min-height: calc(var(--tap) + var(--s-2));
     margin-bottom: var(--s-3);
+    padding: var(--s-2) var(--s-4);
+    border-radius: var(--r-md);
+    border: 1px solid var(--c-accent);
+    background: var(--c-accent-soft);
+    text-align: left;
   }
-  .input {
-    flex: 1;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0 var(--s-3);
-    border-radius: var(--r-sm);
-    border: 1px solid var(--c-border);
-    background: var(--c-surface-raised);
-    color: var(--c-text);
-    font: inherit;
-    color-scheme: dark;
+  .open :global(svg) {
+    color: var(--c-accent);
   }
-  .sel {
-    flex: none;
-    width: auto;
+  .txt {
+    display: grid;
   }
-  .add {
-    flex: none;
-    min-height: var(--tap);
-    padding: 0 var(--s-4);
-    border-radius: var(--r-pill);
-    background: var(--c-accent);
-    color: var(--c-accent-ink);
+  .name {
     font-weight: 600;
   }
-  /* Chips wrap onto a second row instead of scrolling sideways (a clipped row hides the last views). */
-  .views,
-  .tagbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-2);
-    padding-bottom: var(--s-2);
-  }
-  .tools {
-    display: flex;
-    gap: var(--s-2);
-    margin-bottom: var(--s-2);
+  .sub {
+    font-size: var(--fs-xs);
+    color: var(--c-text-dim);
   }
   .prog {
     display: grid;
@@ -228,5 +136,15 @@
     padding: var(--s-5) 0;
     color: var(--c-text-dim);
     text-align: center;
+  }
+  .guide {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: var(--tap);
+    margin-top: var(--s-4);
+    padding: 0 var(--s-2);
+    color: var(--c-text-dim);
+    font-size: var(--fs-sm);
   }
 </style>

@@ -199,11 +199,15 @@ test.describe('Đồng bộ: hai thiết bị', () => {
     await expect(row(aTodo, 'Gọi điện cho khách')).toBeVisible();
 
     // A deletes one: after both sync it is gone on B too and does not come back
-    await row(aTodo, 'Dọn bàn')
-      .getByRole('button', { name: /Tùy chọn|Thêm/ })
-      .first()
+    // (deleting lives in the task detail on the task board)
+    await aTodo.getByRole('button', { name: 'Sửa: Dọn bàn' }).click();
+    const board = page.getByRole('dialog', { name: 'Bảng việc' });
+    await board
+      .getByRole('article', { name: 'Chi tiết: Dọn bàn' })
+      .getByRole('button', { name: 'Xóa', exact: true })
       .click();
-    await aTodo.getByRole('button', { name: 'Xóa', exact: true }).click();
+    await board.getByRole('button', { name: 'Đóng Bảng việc' }).click();
+    await expect(board).toHaveCount(0);
     await expect(row(aTodo, 'Dọn bàn')).toHaveCount(0);
     await aTodo.getByRole('button', { name: 'Đóng' }).click();
     const a2 = await openSync(page);

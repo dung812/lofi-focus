@@ -79,3 +79,20 @@ p {
 :root[data-layout='phone'] {
   --dock-size: 60px;
 }
+
+/* Drag and drop on the task board (lib/workspace/dnd.svelte.ts): the lifted card and the insertion line live in <body>. */
+.dnd-ghost {
+  background: var(--c-surface-solid) !important;
+  border-color: var(--c-accent) !important;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.5);
+  opacity: 0.96;
+  will-change: transform;
+}
+.dnd-line {
+  height: 3px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  box-shadow: 0 0 10px var(--c-accent);
+  pointer-events: none;
+  will-change: transform;
+}

@@ -3,7 +3,8 @@ import { dateKey, isScheduledOn, parseDateKey } from './dates';
 export type TaskKind = 'daily' | 'seasonal';
 export type TaskStatus = 'backlog' | 'todo' | 'doing' | 'done';
 export type ListView = 'today' | 'daily' | 'seasonal' | 'backlog';
-export type SortMode = 'priority' | 'due' | 'newest' | 'title';
+/** 'manual' = the order the person dragged the tasks into (see core/taskOrder.ts). */
+export type SortMode = 'manual' | 'priority' | 'due' | 'newest' | 'title';
 
 export interface Task {
   id: string;
@@ -22,6 +23,11 @@ export interface Task {
   archivedAt: number | null;
   createdAt: number;
   updatedAt: number;
+  /**
+   * Manual position key (drag to reorder). Absent / null = `createdAt`, so new tasks land at the end without a write.
+   * Optional so Cà Chua files and records written before the field existed stay valid.
+   */
+  order?: number | null;
 }
 
 export interface TaskSection {
@@ -36,7 +42,9 @@ export const statusKey = (s: TaskStatus) => `status.${s}`;
 
 export function sortTasks(tasks: Task[], mode: SortMode): Task[] {
   const arr = [...tasks];
-  if (mode === 'priority') {
+  if (mode === 'manual') {
+    arr.sort((a, b) => (a.order ?? a.createdAt) - (b.order ?? b.createdAt) || a.createdAt - b.createdAt);
+  } else if (mode === 'priority') {
     arr.sort((a, b) => b.priority - a.priority || a.createdAt - b.createdAt);
   } else if (mode === 'due') {
     // nearest deadline first; tasks without a deadline last (by priority)

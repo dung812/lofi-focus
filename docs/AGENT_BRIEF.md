@@ -8,6 +8,37 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (Phase 5 prepared: the repository is deploy-ready, Dung runs the Cloudflare steps)
 
+**2026-12-02: task board, phone follow-up** (Dung agreed to both proposals). On a phone (`html[data-layout=phone]`) a Kanban card
+shows only ⋯ in its top corner; the ⋯ / long-press menu ("Thao tác") now holds "Tập trung với việc này", "Chuyển sang {next column}"
+and every column, so no action is lost (focus and next column take 2 taps instead of 1). The tag / group / sort boxes fold behind
+a "Lọc" button (badge = active filters; the open state is local to the board), so the list starts about 100 px higher. Tablet and
+desktop are unchanged. Guide texts updated; e2e cover both phone paths.
+
+**2026-12-02: task board ("Bảng việc")** (Dung: task management like the Cà Chua app, but the 380 px Focus panel is too small).
+The Focus panel's To-do tab now keeps only the quick work (open board button with the task count, quick add, today's progress
+and list, tick, ▶ focus, a link to the guide); tapping a task opens it on the board. The board is a large window
+(`lib/workspace/`, lazy chunk) opened from that button or the ⤢ next to the Focus tabs. Three layouts from the viewport
+(`core/workspace.ts` `workspaceMode`): **wide** ≥ 1200 px = rail (views with counts, tags, Tag page) + list + detail column;
+**medium** = landscape ≥ 800 px (MatePad landscape) = compact rail + detail slide-over; **narrow** (phone, tablet portrait) = full
+screen with tabs, the detail is its own page. Android Back closes the detail, then the board (history entries).
+Features (all six extras Dung asked for): Today / Daily / Seasonal / Backlog / **Kanban** / Archive; manual order (`order` field,
+`core/taskOrder.ts`) — dragging within a list or column switches the sort to "Thứ tự của tôi"; drag and drop on Pointer Events
+(no library; mouse after 6 px, touch / pen after a 350 ms hold, a hold without moving opens "Chuyển sang"); keyboard reorder
+on the grip (↑ / ↓); detail **autosaves** with "Hoàn tác thay đổi" (back to how it was when opened); **group by** tag / due /
+priority (`core/taskGroups.ts`); **quick-add syntax** `#tag !cao @mai ~30 *backlog` with live chips (`core/quickAdd.ts`);
+**keyboard shortcuts** on desktop (n, /, 1–6, j/k, Space, Enter/e, f, x, Delete, ?, Esc); **multi-select** bulk bar (done, move,
+priority, tag, archive, delete, all with Undo); **▶ focus** from any row / card (starts a focus phase if idle, closes the board);
+**tag manager** (create, rename, 10 colours, delete with Undo, "show tasks"); **guide** "Hướng dẫn" (10 sections: the three kinds
+of task, the seasonal life cycle, tags / priority / due / grouping, Kanban, syntax, focus, bulk, shortcuts, tips).
+Board strings live in their own dictionaries (`lib/workspace/messages/vi.ts`, `en.ts` lazy) so the initial bundle stays under
+budget: initial JS **78.8 KB gzip** (was 75.0). `TaskForm.svelte` is gone (the detail replaces it). Tests: 362 unit (31 new in
+`tests/core/workspace.test.ts`, dictionary / guide checks in `tests/guide.test.ts`), e2e `todo.spec.ts` rewritten for the panel,
+new `workspace.spec.ts` (open / close / Back, autosave + undo, quick add, search / filter / sort / group, Kanban next / move menu /
+focus, mouse drag across and within columns, keyboard reorder, shortcuts, bulk, tags, archive / reuse, guide, English, touch
+targets + overflow on every page); full `pnpm test:e2e` green. Fixed on the way: the board's arrow-key shortcut swallowed the
+grip's ↑ / ↓ on desktop. **Not verified:** touch drag (hold then drag) on the real S24 / MatePad, Android Back from the real
+browser, HarmonyOS browser. Details in `docs/ARCHITECTURE.md` ("Task board").
+
 **2026-12-02: a slow scene change now says so** (Dung: on weak machines, the first change of scene looks ignored for a while).
 Measured with 4x CPU and 5 Mbps throttling: the main thread stays responsive (frames ≤ 18 ms), the wait is the new video's first
 frame. Now, after 400 ms without it, the chosen card shows a spinner and a "Đang tải cảnh…" pill appears; nothing shows for cached

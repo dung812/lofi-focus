@@ -18,6 +18,19 @@
   --c-break-long: #6aa8ff;
   --c-danger: #ff5d6c;
   --c-scrim: rgb(8 6 14 / 0.55);
+  /* the task board (Bảng việc) sits over the scene: darker, still no blur */
+  --c-scrim-strong: rgb(8 6 14 / 0.72);
+  --c-surface-ws: #14121d; /* opaque: the Focus panel behind must not ghost through */
+  --c-accent-soft: rgb(255 107 87 / 0.16);
+  /* priority bars, board columns, due dates (Cà Chua "Ember Hours" palette) */
+  --c-prio-2: #ff5f6d;
+  --c-prio-1: #ffb547;
+  --c-prio-0: #5aa9ff;
+  --c-status-backlog: #9aa4b8;
+  --c-status-todo: #5aa9ff;
+  --c-status-doing: #ff6b57;
+  --c-status-done: #35d0a0;
+  --c-ok: #35d0a0;
 
   /* Font */
   --font-body: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -49,6 +62,10 @@
   --z-ui: 10;
   --z-panel: 20;
   --z-sheet: 30;
+  /* the task board covers the panels; toasts and the end-of-phase overlay stay above it */
+  --z-workspace: 34;
+  /* the card being dragged, above the board */
+  --z-drag: 38;
   --z-toast: 40;
   --z-overlay: 50;
   /* the update prompt stays clickable above everything, the start screen and the flip clock included */
@@ -74,6 +91,14 @@
   /* Layout (được ghi đè theo data-layout ở base.css) */
   --dock-size: 56px;
   --panel-w: 380px;
+  /* task board */
+  --ws-max-w: 1560px;
+  --ws-rail-w: 216px;
+  --ws-rail-compact: 76px;
+  --ws-detail-w: 400px;
+  --board-col-min: 216px;
+  --board-peek: 28px;
+  --prio-bar: 4px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

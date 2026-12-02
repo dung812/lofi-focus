@@ -12,6 +12,7 @@
   import FocusFlash from './lib/focus/FocusFlash.svelte';
   import UndoToast from './lib/todo/UndoToast.svelte';
   import { focus } from './lib/focus/focus.svelte';
+  import { workspace } from './lib/workspace/state.svelte';
   import { sharedLinkPresent } from './lib/presets/link';
   import { syncLinkPresent } from './lib/sync/flag';
   import { coach } from './lib/ui/coach.svelte';
@@ -25,6 +26,12 @@
   <FocusChip />
   <TimerWidget />
   <PanelHost />
+  {#if workspace.open}
+    <!-- the task board (Bảng việc): its own chunk, loaded the first time it opens -->
+    {#await import('./lib/workspace/Workspace.svelte') then { default: Workspace }}
+      <Workspace />
+    {/await}
+  {/if}
   <UndoToast />
   <SceneLoading />
   {#if coach.active}

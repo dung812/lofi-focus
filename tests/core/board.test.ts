@@ -5,6 +5,7 @@ import {
   PHONE_PEEK,
   boardColumns,
   boardGeometry,
+  MIN_COL_W,
   columnAtX,
   edgeDirection,
   nextStatus,
@@ -76,11 +77,13 @@ test('phone geometry: one column per page with a peek of the next', () => {
 test('tablet geometry: 4 columns side by side when they fit, else scroll', () => {
   const land = boardGeometry(1196); // MatePad landscape minus the 84 px rail
   assert.equal(land.paged, false);
-  assert.ok(land.colW >= 236);
+  assert.ok(land.colW >= MIN_COL_W);
+  // the board window on a 1100 px wide tablet (rail + paddings leave ~940 px) still shows all four columns
+  assert.equal(boardGeometry(940 + 40).paged, false);
   assert.ok(land.colW * 4 + land.gap * 3 <= 1196 - 40);
   const port = boardGeometry(800);
   assert.equal(port.paged, true);
-  assert.equal(port.colW, 236);
+  assert.equal(port.colW, MIN_COL_W);
   // column boundaries: the gap is split between neighbours
   const x1 = port.padding + port.colW + port.gap / 2 + 1;
   assert.equal(columnAtX(x1, 0, port), 1);

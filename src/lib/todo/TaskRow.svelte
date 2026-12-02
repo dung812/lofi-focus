@@ -2,22 +2,21 @@
   import Icon from '../ui/Icon.svelte';
   import ICheck from '~icons/lucide/check';
   import IPlay from '~icons/lucide/timer';
-  import IMore from '~icons/lucide/ellipsis';
   import { checklistProgress } from '$core/checklistLogic';
   import { describeWeekdays, formatMinutes } from '$core/dates';
   import { dueState, formatDue } from '$core/dueLogic';
-  import { canArchive } from '$core/archiveLogic';
   import { isDoneToday } from '$core/taskLogic';
   import { tagsOf } from '$core/tagLogic';
   import type { TaskRec } from '$core/transferLogic';
-  import { t } from '../i18n/index.svelte';
+  import { wt as t } from '../workspace/wt.svelte';
   import { data } from '../data/data.svelte';
   import { today } from '../data/today.svelte';
   import { todoUi } from './todo.svelte';
+  import { workspace } from '../workspace/state.svelte';
 
-  let { task, archived = false }: { task: TaskRec; archived?: boolean } = $props();
+  /** A row of today's list in the Focus panel: tick, open in the task board, focus. */
+  let { task }: { task: TaskRec } = $props();
 
-  let menu = $state(false);
   const done = $derived(isDoneToday(task, data.todayChecks));
   const tags = $derived(tagsOf(task.id, { [task.id]: task.tagIds }, data.tagById));
   const items = $derived(data.itemsOf(task.id));
@@ -25,47 +24,29 @@
   const totals = $derived(data.totals[task.id]);
   const due = $derived(task.dueDate && task.kind === 'seasonal' ? task.dueDate : null);
   const fmt = (sec: number) => formatMinutes(Math.max(1, Math.round(sec / 60)), t);
-
-  function remove() {
-    const undo = data.deleteTask(task.id);
-    todoUi.notify(t('todo.deleted', { title: task.title }), undo);
-    menu = false;
-  }
-  function archive() {
-    data.archive(task.id);
-    todoUi.notify(t('todo.archived', { title: task.title }), () => data.unarchive(task.id));
-    menu = false;
-  }
-  function reuse() {
-    data.reuse(task.id);
-    todoUi.notify(t('todo.reused', { title: task.title }));
-    menu = false;
-  }
 </script>
 
 <li class="row" class:done data-task={task.id}>
   <div class="main">
-    {#if !archived}
-      <button
-        type="button"
-        class="check"
-        class:on={done}
-        aria-pressed={done}
-        aria-label={done
-          ? t('todo.markOpen', { title: task.title })
-          : t('todo.markDone', { title: task.title })}
-        onclick={() => data.toggleDone(task.id)}
-      >
-        <span class="box" class:on={done}>
-          {#if done}<Icon icon={ICheck} size={16} />{/if}
-        </span>
-      </button>
-    {/if}
+    <button
+      type="button"
+      class="check"
+      class:on={done}
+      aria-pressed={done}
+      aria-label={done
+        ? t('todo.markOpen', { title: task.title })
+        : t('todo.markDone', { title: task.title })}
+      onclick={() => data.toggleDone(task.id)}
+    >
+      <span class="box" class:on={done}>
+        {#if done}<Icon icon={ICheck} size={16} />{/if}
+      </span>
+    </button>
 
     <button
       type="button"
       class="body"
-      onclick={() => (todoUi.editing = task.id)}
+      onclick={() => workspace.show(task.id)}
       aria-label="{t('todo.edit')}: {task.title}"
     >
       <span class="title">{task.title}</span>
@@ -100,7 +81,7 @@
       {/if}
     </button>
 
-    {#if !archived && !done}
+    {#if !done}
       <button
         type="button"
         class="act"
@@ -111,31 +92,7 @@
         <Icon icon={IPlay} size={20} />
       </button>
     {/if}
-    <button
-      type="button"
-      class="act"
-      aria-expanded={menu}
-      aria-label="{t('todo.more')}: {task.title}"
-      onclick={() => (menu = !menu)}
-    >
-      <Icon icon={IMore} size={20} />
-    </button>
   </div>
-
-  {#if menu}
-    <div class="menu">
-      {#if archived}
-        <button type="button" onclick={reuse}>{t('todo.reuse')}</button>
-        <button type="button" onclick={() => data.unarchive(task.id)}>{t('todo.unarchive')}</button>
-      {:else}
-        <button type="button" onclick={() => (todoUi.editing = task.id)}>{t('todo.edit')}</button>
-        {#if canArchive(task)}
-          <button type="button" onclick={archive}>{t('todo.archive')}</button>
-        {/if}
-      {/if}
-      <button type="button" class="danger" onclick={remove}>{t('todo.delete')}</button>
-    </div>
-  {/if}
 </li>
 
 <style>
@@ -224,22 +181,5 @@
     height: var(--tap);
     border-radius: 50%;
     color: var(--c-text-dim);
-  }
-  .menu {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-2);
-    padding: 0 0 var(--s-3) var(--tap);
-  }
-  .menu button {
-    min-height: var(--tap);
-    padding: 0 var(--s-4);
-    border-radius: var(--r-pill);
-    background: var(--c-surface-raised);
-    border: 1px solid var(--c-border);
-    font-size: var(--fs-sm);
-  }
-  .menu .danger {
-    color: var(--c-danger);
   }
 </style>
