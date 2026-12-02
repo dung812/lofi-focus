@@ -6,7 +6,7 @@ import { videoSrc, type VideoFiles, type VideoQuality } from './videoQuality.ts'
  */
 
 /** Name of the Cache Storage cache that `public/sw-media.js` fills (keep in sync with that file). */
-export const MEDIA_CACHE = 'lofi-media-v1';
+export const MEDIA_CACHE = 'lofi-media-v2';
 
 export type OfflineKind = 'music' | 'ambience' | 'video';
 

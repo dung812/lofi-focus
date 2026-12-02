@@ -38,9 +38,10 @@ const publicScenes: SceneDef[] = [
     kind: 'video',
     nameKey: 'scene.work',
     thumb: '/assets/ui/scene-thumbs/lofi-desk.webp',
+    // Christmas loft bedroom (Veo, 720p source, 2026-12-02). Boy ≈ 40 % of the width, laptop ≈ 55 %, mug ≈ 63 %, cat on the
+    // balcony ≈ 80 % (day and night only): a portrait crop keeps the boy's head, the laptop and the mug.
     variants: variants('lofi-desk'),
-    // Boy ≈ 32 % of the width, monitor ≈ 52 %, cat ≈ 71 %: a portrait crop keeps the monitor, mug and cat.
-    focus: { landscape: '50% 50%', portrait: '60% 50%' },
+    focus: { landscape: '50% 50%', portrait: '52% 50%' },
     accent: '#f2a65a',
     suggestedMix: { mood: 'chill', ambience: { 'city-rain': 20 } },
   },

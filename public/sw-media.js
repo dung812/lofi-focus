@@ -9,9 +9,23 @@
  *   - cold, Range        → streamed from the network right away; a full download fills the cache in the background
  * Plain JS on purpose: it is loaded as-is, without a build step.
  */
-const MEDIA_CACHE = 'lofi-media-v1';
+// Same name as MEDIA_CACHE in src/core/offlinePlan.ts (a unit test checks it). Bump both when a media file is replaced under
+// the same URL (2026-12-02: new Work and Chill Vibes videos), or devices keep playing the old one from the cache.
+const MEDIA_CACHE = 'lofi-media-v2';
 const MEDIA_PATH = /^\/assets\/(scenes|music|ambience)\/.+\.(mp4|mp3)$/;
 const filling = new Map();
+
+// Older media caches hold files that may have been replaced: drop them once this worker takes over.
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(names.filter((n) => n.startsWith('lofi-media-') && n !== MEDIA_CACHE).map((n) => caches.delete(n))),
+      )
+      .catch(() => undefined),
+  );
+});
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;

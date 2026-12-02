@@ -8,6 +8,15 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (Phase 5 prepared: the repository is deploy-ready, Dung runs the Cloudflare steps)
 
+**2026-12-02: new Work artwork, media cache v2.** `lofi-desk` ("Work") got Dung's new videos (`work-scene-lofi-desk.zip`, Veo:
+Christmas loft bedroom, boy at a laptop, cat on the balcony in day / night; 720p 24 fps 10 s masters at CRF 10, 1080p = temporary
+lanczos). Checked before integrating: 240 frames each, no unexpected jump (the 3 in `rain-day` are lightning), contact sheets
+clean; the loop seam of `day` / `night` shows a small pose change (head, hands, cat's ear), like the other scenes. Portrait focus
+`52% 50%`. Same URLs as before, so the media cache is now `lofi-media-v2` (`public/sw-media.js` and `core/offlinePlan.ts`, a unit test
+keeps them equal) and `sw-media.js` deletes older `lofi-media-*` caches on activate: devices drop the old Work / Chill Vibes files
+(and must download the offline pack again). **Waiting:** Dung runs `upscale-scene.mjs --src public/assets/scenes/lofi-desk --suffix
+.720 --id lofi-desk`, then `variants('lofi-desk', true)`. 305 unit tests; sw-media, offline, scenes, public e2e passed.
+
 **2026-12-01 (later): third public scene, Desk Work.** `desk-work` (pack `core`, a photoreal study with a glass wall onto a garden,
 lamp, laptop, fireplace) from Dung's `lofi-desk-work-scene.zip`. Added as a new scene next to Work, as Dung asked; the zip's own
 `AGENT_PROMPT.md` said to replace `lofi-desk`, which was not done (open question for Dung). Public = Chill Vibes, Work, Desk Work;
@@ -126,7 +135,7 @@ What 4A added:
   shown in a field to copy by hand. The link logic is only imported when the hash is present.
 - **Offline pack** (Settings → "Dùng ngoại tuyến", `lib/offline/*`, plan in `core/offlinePlan.ts`): lists every music, ambience
   and scene-video file from the manifests (video at 1080p, 720p on phones), sizes by `HEAD`, "download all" fetches each file in
-  full (concurrency 2) so `public/sw-media.js` stores it in `lofi-media-v1`; progress bar, pause / resume (cached files are
+  full (concurrency 2) so `public/sw-media.js` stores it in `lofi-media-v2`; progress bar, pause / resume (cached files are
   skipped), a failed file does not stop the rest and is counted with a retry, "delete downloaded media" = `caches.delete`. A
   storage estimate is shown here and in Device check. Without a service worker (dev server) the button is disabled with a hint.
 - Tests: unit (presets, share-link incl. hostile input, offline plan, schema migration, presets in backups) and e2e

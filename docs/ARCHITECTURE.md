@@ -64,7 +64,8 @@ tests/                     core/*.test.ts, content/i18n/viewport tests, e2e/*.sp
   imports i18n: it returns keys or receives a `Translate`. `tests/i18n-core.test.ts` scans core for keys and for
   hardcoded accented strings.
 - **PWA caching.** Precache app shell, fonts, posters, icons (about 755 KiB). Video / music / ambience are **not**
-  precached (47 MB); `public/sw-media.js` caches them on first use in `lofi-media-v1`. It replaces Workbox
+  precached (47 MB); `public/sw-media.js` caches them on first use in `lofi-media-v2` (bumped with `MEDIA_CACHE` in `core/offlinePlan.ts`
+  whenever a file is replaced under the same URL; older `lofi-media-*` caches are deleted on activate). It replaces Workbox
   `runtimeCaching` + `rangeRequests` on purpose: a media element only ever sends `Range: bytes=0-`, servers answer 206,
   Workbox stores only 200, so that cache would not fill. See "Service worker media cache" below. Phase 4 adds an
   explicit offline pack.
@@ -212,7 +213,7 @@ sessions }`; tombstones are included so deletions travel. `core/backup.parseBack
 - **Offline pack**: pure planning in `core/offlinePlan.ts` (`buildOfflinePlan` from manifest sources, `offlineStatus` against the
   cache keys, byte formatting); `lib/offline/offline.svelte.ts` does the work. It does **not** talk to the service worker: it
   `fetch`es each file in full from the page and `sw-media.js` caches complete 200 responses (see the table above). Cache name
-  `lofi-media-v1` is shared with the playback path, so files cached by normal playback count as downloaded. Clearing it removes
+  `lofi-media-v2` is shared with the playback path, so files cached by normal playback count as downloaded. Clearing it removes
   everything in that cache (it refills on use).
 
 ## Share-code sync (Phase 4B)
@@ -284,7 +285,7 @@ uses a different local database than `d1 execute`, and the function then fails w
   `public/assets/scenes/<folder>/{day,night,rain-day,rain-night}.{1080.mp4,720.mp4,webp}` plus a thumbnail in
   `public/assets/ui/scene-thumbs/`), a `focus` crop point per orientation, an accent colour and a suggested first-run mix. The list
   order is the order in the picker; the first one is the default in every build. Since 2026-12-01 that is `chill-porch`
-  ("Chill Vibes", Dung's own artwork: a country porch with a corgi, a cat and a wind bell), then `lofi-desk` ("Work") and `desk-work`
+  ("Chill Vibes", Dung's own artwork: a country porch with a corgi, a cat and a wind bell), then `lofi-desk` ("Work", since 2026-12-02 a Christmas loft bedroom, Veo, 720p) and `desk-work`
   ("Desk Work", a photoreal study, 1080p 30 fps source); locally the lofi.co scene follows as "Chill Vibes (lofi.co)". So the public
   build shows three scenes (all pack `core`), the local build four.
 - **Choosing a scene** (dock button "Cảnh", `lib/scene/ScenePanel.svelte`, shown only when the build has more than one scene) changes

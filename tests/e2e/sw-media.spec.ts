@@ -33,7 +33,7 @@ test('service worker: Range → 206 đúng, cache được lấp đầy, tua nh�
       [path, range ?? ''] as const,
     );
   const cached = (u: string) =>
-    page.evaluate(async (url) => !!(await (await caches.open('lofi-media-v1')).match(url)), u);
+    page.evaluate(async (url) => !!(await (await caches.open('lofi-media-v2')).match(url)), u);
 
   // Cold cache: a Range request is answered from the network at once…
   const cold = await get('bytes=0-99');

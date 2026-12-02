@@ -37,7 +37,7 @@ async function openOffline(page: Page): Promise<Locator> {
 
 const cachedUrls = (page: Page) =>
   page.evaluate(async () =>
-    (await (await caches.open('lofi-media-v1')).keys()).map((r) => new URL(r.url).pathname),
+    (await (await caches.open('lofi-media-v2')).keys()).map((r) => new URL(r.url).pathname),
   );
 
 test('Ngoại tuyến: danh sách đúng theo manifest, tải toàn bộ có tiến độ, đủ là dùng được khi mất mạng, xóa thì về 0', async ({

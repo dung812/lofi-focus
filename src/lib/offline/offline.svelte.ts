@@ -19,7 +19,7 @@ const baseName = (url: string) => url.slice(url.lastIndexOf('/') + 1);
 
 /**
  * The offline media pack: downloads every music / ambience / scene-video file the manifests list into the service
- * worker's media cache (`lofi-media-v1`). The page just `fetch`es each file in full; `public/sw-media.js` stores complete
+ * worker's media cache (`MEDIA_CACHE`). The page just `fetch`es each file in full; `public/sw-media.js` stores complete
  * 200 responses, so no new channel is needed. Resumable (cached files are skipped), failure tolerant (a failed file does
  * not stop the rest) and cancellable. Everything is `$state.raw`: the sets and maps are replaced, never mutated.
  */
