@@ -6,14 +6,16 @@
 {#if pwa.updateReady}
   <div class="toast" role="status">
     <span>{t('pwa.updateReady')}</span>
-    <button type="button" onclick={() => pwa.applyUpdate()}>{t('pwa.reload')}</button>
+    <button type="button" disabled={pwa.reloading} onclick={() => pwa.applyUpdate()}>
+      {pwa.reloading ? t('pwa.reloading') : t('pwa.reload')}
+    </button>
   </div>
 {/if}
 
 <style>
   .toast {
     position: absolute;
-    z-index: var(--z-toast);
+    z-index: var(--z-update);
     top: calc(var(--s-4) + var(--safe-top));
     left: 50%;
     transform: translateX(-50%);

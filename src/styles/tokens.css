@@ -51,6 +51,8 @@
   --z-sheet: 30;
   --z-toast: 40;
   --z-overlay: 50;
+  /* the update prompt stays clickable above everything, the start screen and the flip clock included */
+  --z-update: 60;
 
   /* Animation: chỉ transform + opacity. Thời lượng nhân với --motion để tắt khi reduced-motion/tiết kiệm pin. */
   --motion: 1;

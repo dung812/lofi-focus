@@ -8,6 +8,13 @@ writes the next phase's prompt at the end of its phase.
 
 ## Current state (Phase 5 prepared: the repository is deploy-ready, Dung runs the Cloudflare steps)
 
+**2026-12-02: "Tải lại" on the update toast now works** (Dung: pressing it did nothing on deskloop.pages.dev). Reproduced in real
+Chrome: after the press the new service worker stayed `installed` for 14 s (nothing playing) or more than 15 s (music and sounds
+playing), because `public/sw-media.js` keeps the old worker busy with background media downloads (`waitUntil`). Now the page asks
+the old worker to abort them first (`MEDIA_RELEASE_MESSAGE`), so the reload happens within about 1 s; a 5 s fallback reloads anyway;
+the button shows "Đang tải lại…"; the toast is above the "Chạm để bắt đầu" screen, which used to swallow the click (`--z-update`).
+Details in `docs/ARCHITECTURE.md` ("Updates"). The first update after deploying this is still slow on devices running the old worker.
+
 **2026-12-02: the scene video no longer stays frozen** (Dung, desktop Chrome on deskloop.pages.dev: "after a while the video stands
 still, pomodoro and sound go on", often when coming back to the app). Cause reproduced on a real Chrome 158 over the DevTools protocol:
 a GPU process restart leaves the decoding `<video>` with a permanent decode error (`error.code` 3) and its last frame; nothing in the app

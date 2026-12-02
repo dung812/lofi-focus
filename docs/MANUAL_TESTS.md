@@ -135,7 +135,8 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
 35. **No local-only content.** On the deployed address the Scenes panel has no "Chill Vibes (cổ điển)", and Settings, Music and
     licences lists the packs without the local-only scene pack.
 36. **Update.** Change something small, deploy again (DEPLOY.md section 5): the installed app shows "Có phiên bản mới" and updates
-    when pressed, without losing tasks, presets or the sync code.
+    when pressed, without losing tasks, presets or the sync code. Also with music and sounds playing: after "Tải lại" the page
+    reloads within a couple of seconds (needs a second deploy after the fix of 2026-12-02 to be in effect).
 
 ## Ambient sounds (recordings, 2026-12-02)
 

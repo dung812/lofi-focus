@@ -150,6 +150,16 @@ The first play of a file therefore downloads it twice (stream + background fill)
 `clientsClaim: true` makes the first visit's service worker take control immediately. Covered by
 `tests/e2e/sw-media.spec.ts` (206 slices, 416, whole file, a real `<audio>` load and seek, cold and warm).
 
+**Updates ("Có phiên bản mới" → "Tải lại").** `registerType: 'prompt'`: a new deploy installs a worker that waits; pressing
+"Tải lại" (`lib/pwa/pwa.svelte.ts#applyUpdate`) sends `SKIP_WAITING` and the page reloads when the new worker takes control.
+Chrome activates a skip-waiting worker only once the old one has no unfinished event, and the background fills above are kept
+alive by `waitUntil` (a large video or track: seconds to minutes, reproduced 2026-12-02: the button seemed dead). So the page
+first posts `MEDIA_RELEASE_MESSAGE` (`core/offlinePlan.ts`) to the running worker, which aborts every fill and starts no new one;
+the takeover then happens in about a second. If the page has not reloaded after 5 s it reloads anyway. The toast uses
+`--z-update`, above the start screen (`--z-overlay`) and the flip clock. Unit tests run `sw-media.js` in a fake worker scope
+(`tests/core/mediaCache.test.ts`). The fix only helps once the deployed worker has it: the first update after deploying it is
+still slow for a device that runs the older worker.
+
 ## Focus, Todo and storage (Phase 3A)
 
 ```

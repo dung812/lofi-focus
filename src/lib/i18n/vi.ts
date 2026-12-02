@@ -336,6 +336,7 @@ export const vi = {
 
   'pwa.updateReady': 'Có phiên bản mới',
   'pwa.reload': 'Tải lại',
+  'pwa.reloading': 'Đang tải lại…',
   'pwa.offlineReady': 'Đã sẵn sàng dùng ngoại tuyến',
 
   // --- Chuỗi dùng bởi src/core (có tham số {name}) ---

@@ -6,6 +6,12 @@ import { videoSrc, type VideoFiles, type VideoQuality } from './videoQuality.ts'
  */
 
 /** Name of the Cache Storage cache that `public/sw-media.js` fills (keep in sync with that file). */
+/**
+ * The message the page sends to the running service worker before a waiting update takes over: public/sw-media.js then aborts
+ * its background downloads, so the new worker can activate at once (same text there, a unit test checks it).
+ */
+export const MEDIA_RELEASE_MESSAGE = 'LOFI_RELEASE_MEDIA';
+
 export const MEDIA_CACHE = 'lofi-media-v2';
 
 export type OfflineKind = 'music' | 'ambience' | 'video';

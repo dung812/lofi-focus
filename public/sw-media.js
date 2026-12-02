@@ -13,7 +13,22 @@
 // the same URL (2026-12-02: new Work and Chill Vibes videos), or devices keep playing the old one from the cache.
 const MEDIA_CACHE = 'lofi-media-v2';
 const MEDIA_PATH = /^\/assets\/(scenes|music|ambience)\/.+\.(mp4|mp3)$/;
+// Same text as MEDIA_RELEASE_MESSAGE in src/core/offlinePlan.ts (a unit test checks it).
+const RELEASE_MESSAGE = 'LOFI_RELEASE_MEDIA';
+/** Background downloads in progress: file key → AbortController. */
 const filling = new Map();
+let released = false;
+
+// "Tải lại" on the update toast: Chrome activates the waiting worker only once this one has no unfinished event, and a
+// background fill (kept alive by waitUntil) of a large video or track can take minutes. So the page asks this worker to let go
+// first: every fill is aborted (its waitUntil settles at once) and no new one starts. Files not yet cached are simply fetched
+// again later by the new worker.
+self.addEventListener('message', (event) => {
+  if (!event.data || event.data.type !== RELEASE_MESSAGE) return;
+  released = true;
+  for (const controller of filling.values()) controller.abort();
+  filling.clear();
+});
 
 // Older media caches hold files that may have been replaced: drop them once this worker takes over.
 self.addEventListener('activate', (event) => {
@@ -52,12 +67,13 @@ async function handle(event, request, key) {
 }
 
 function fillInBackground(event, cache, key) {
-  if (filling.has(key)) return;
-  const job = fetch(key)
+  if (released || filling.has(key)) return;
+  const controller = new AbortController();
+  const job = fetch(key, { signal: controller.signal })
     .then((res) => (res.status === 200 ? cache.put(key, res) : undefined))
     .catch(() => undefined)
-    .finally(() => filling.delete(key));
-  filling.set(key, job);
+    .finally(() => filling.get(key) === controller && filling.delete(key));
+  filling.set(key, controller);
   event.waitUntil(job);
 }
 

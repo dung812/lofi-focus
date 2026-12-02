@@ -339,6 +339,7 @@ export const en: Record<MessageKey, string> = {
 
   'pwa.updateReady': 'A new version is available',
   'pwa.reload': 'Reload',
+  'pwa.reloading': 'Reloading…',
   'pwa.offlineReady': 'Ready to use offline',
 
   // --- Strings used by src/core (with {name} params) ---
