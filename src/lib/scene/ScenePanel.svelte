@@ -2,12 +2,14 @@
   import Icon from '../ui/Icon.svelte';
   import ICheck from '~icons/lucide/check';
   import IUpload from '~icons/lucide/upload';
+  import IHelp from '~icons/lucide/circle-help';
   import ITrash from '~icons/lucide/trash-2';
   import ILoader from '~icons/lucide/loader-circle';
   import { isLocalOnlyPack, type SceneDef } from '$content';
   import { planSceneImport, VARIANT_STEMS } from '$core/sceneImport';
   import { t } from '../i18n/index.svelte';
   import { todoUi } from '../todo/todo.svelte';
+  import SceneImportHelp from './SceneImportHelp.svelte';
   import { importedScenes } from './imported.svelte';
   import { sceneState } from './scene.svelte';
 
@@ -18,6 +20,12 @@
   let chosen = $state.raw<File[]>([]);
   let name = $state('');
   let confirmRemove = $state<string | null>(null);
+  let helpOpen = $state(false);
+  let helpLink: HTMLButtonElement | undefined = $state();
+  function closeHelp() {
+    helpOpen = false;
+    helpLink?.focus();
+  }
 
   const plan = $derived(
     chosen.length > 0
@@ -116,6 +124,15 @@
 <section class="import" data-testid="scene-import">
   <h3>{t('sceneImport.title')}</h3>
   <p class="hint">{t('sceneImport.hint')}</p>
+  <button
+    type="button"
+    class="link"
+    bind:this={helpLink}
+    aria-haspopup="dialog"
+    onclick={() => (helpOpen = true)}
+  >
+    <Icon icon={IHelp} size={18} />{t('sceneHelp.link')}
+  </button>
   <input
     bind:this={picker}
     type="file"
@@ -159,6 +176,8 @@
     <p class="warn" role="alert" data-testid="scene-import-error">{t(importedScenes.error)}</p>
   {/if}
 </section>
+
+{#if helpOpen}<SceneImportHelp onclose={closeHelp} />{/if}
 
 <style>
   .hint {
@@ -273,6 +292,17 @@
     font-family: var(--font-display);
     font-size: var(--fs-md);
     font-weight: 600;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    justify-self: start;
+    min-height: var(--tap);
+    color: var(--c-accent);
+    font-size: var(--fs-sm);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .file {
     position: absolute;

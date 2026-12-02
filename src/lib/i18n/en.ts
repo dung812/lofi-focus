@@ -512,8 +512,6 @@ export const en: Record<MessageKey, string> = {
   'scenes.removeConfirm':
     'Delete the scene "{name}" from this device? You can import it again from the files.',
   'sceneImport.title': 'Import a scene from files',
-  'sceneImport.hint':
-    "Choose the scene files: day.webp, day.1080.mp4, day.720.mp4, night.…, rain-day.…, rain-night.… (each variant needs a picture and at least one video). The files are kept only in this device's browser: nothing is uploaded or synced, each device imports its own.",
   'sceneImport.pick': 'Choose scene files…',
   'sceneImport.pickAgain': 'Choose again',
   'sceneImport.found': 'Recognised {files} files. Variants: {variants}.',
@@ -532,4 +530,31 @@ export const en: Record<MessageKey, string> = {
   'sceneImport.err.tooBig': 'A file is larger than 80 MB, too large to import.',
   'sceneImport.err.total': 'The files together are more than 250 MB, too large to import.',
   'sceneImport.err.save': 'Could not save the scene in the browser (out of space or storage is blocked).',
+  'sceneImport.hint':
+    "Choose the picture and video files of the scene. The files are kept only in this device's browser: nothing is uploaded or synced, each device imports its own.",
+  'sceneHelp.link': 'How to prepare the scene files',
+  'sceneHelp.title': 'Prepare the files for your scene',
+  'sceneHelp.close': 'Close',
+  'sceneHelp.intro':
+    'A scene is a few picture + video pairs. The app recognises the files by name, so just name them as below and choose them all at once.',
+  'sceneHelp.required.title': 'Required (the minimum)',
+  'sceneHelp.required.text':
+    'One pair for daytime: day.webp (the picture) and day.mp4 (the video). That alone makes a usable scene.',
+  'sceneHelp.recommended.title': 'Recommended',
+  'sceneHelp.recommended.text':
+    'A pair for night: night.webp and night.mp4. Pairs for rain: rain-day.webp + rain-day.mp4 and rain-night.webp + rain-night.mp4; when you turn the rain sound up, the scene switches to them. Any variant that is missing falls back to the day scene.',
+  'sceneHelp.quality.title': 'Two video qualities (optional)',
+  'sceneHelp.quality.text':
+    'Add .1080 for computers and tablets and .720 for phones (lighter), for example day.1080.mp4 and day.720.mp4. With only one video, name it day.mp4. .2160 (4K) files are ignored.',
+  'sceneHelp.format.title': 'Recommended format',
+  'sceneHelp.format.video':
+    'MP4 video (H.264), 16:9, preferably without sound, 8 to 30 seconds long, the end flowing into the start so the loop does not jump.',
+  'sceneHelp.format.poster':
+    'A .webp picture of the same shape as the video, its first frame (shown before the video has loaded and in battery saver).',
+  'sceneHelp.format.size': 'Each file up to 80 MB, the whole scene up to 250 MB.',
+  'sceneHelp.example.title': 'Examples',
+  'sceneHelp.example.minimal': 'Minimum (2 files)',
+  'sceneHelp.example.full': 'Complete (12 files)',
+  'sceneHelp.where':
+    'Phones and tablets: copy the files to the device first, then choose several files at once in the picker. Each device imports once.',
 };

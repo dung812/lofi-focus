@@ -48,7 +48,7 @@ export type ImportPlan =
     }
   | { ok: false; error: ImportErrorKey };
 
-const FILE = /^(day|night|rain-day|rain-night)\.(1080\.mp4|720\.mp4|webp)$/i;
+const FILE = /^(day|night|rain-day|rain-night)\.(1080\.mp4|720\.mp4|mp4|webp)$/i;
 
 const typeOk = (key: string, type: string) =>
   type === '' || (key.endsWith('.mp4') ? type === 'video/mp4' : type === 'image/webp');
@@ -71,9 +71,9 @@ export function planSceneImport(files: readonly FileInfo[]): ImportPlan {
   for (const v of VARIANT_ORDER) {
     const stem = VARIANT_STEMS[v];
     const poster = found.has(`${stem}.webp`);
-    const videos = [`${stem}.1080.mp4`, `${stem}.720.mp4`].filter((k) => found.has(k));
+    const videos = [`${stem}.1080.mp4`, `${stem}.720.mp4`, `${stem}.mp4`].filter((k) => found.has(k));
     if (!poster || videos.length === 0) {
-      for (const k of [`${stem}.webp`, `${stem}.1080.mp4`, `${stem}.720.mp4`])
+      for (const k of [`${stem}.webp`, `${stem}.1080.mp4`, `${stem}.720.mp4`, `${stem}.mp4`])
         if (found.has(k)) ignored.push(k);
       continue;
     }
@@ -114,8 +114,9 @@ export function sceneFromImport(rec: { id: string; name: string }, urls: Record<
   for (const v of VARIANT_ORDER) {
     const stem = VARIANT_STEMS[v];
     const poster = urls[`${stem}.webp`];
-    const hd = urls[`${stem}.1080.mp4`];
-    const sd = urls[`${stem}.720.mp4`];
+    const plain = urls[`${stem}.mp4`]; // one video for every screen
+    const hd = urls[`${stem}.1080.mp4`] ?? plain;
+    const sd = urls[`${stem}.720.mp4`] ?? plain;
     if (!poster || !(hd || sd)) continue;
     const variant: VideoVariant = { src1080: (hd ?? sd)!, src720: (sd ?? hd)!, poster };
     variants[v] = variant;

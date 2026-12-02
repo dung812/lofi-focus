@@ -508,8 +508,6 @@ export const vi = {
   'scenes.removeAria': 'Xóa cảnh {name} khỏi thiết bị này',
   'scenes.removeConfirm': 'Xóa cảnh "{name}" khỏi thiết bị này? Bạn có thể nhập lại từ tệp.',
   'sceneImport.title': 'Nhập cảnh từ tệp',
-  'sceneImport.hint':
-    'Chọn các tệp của cảnh: day.webp, day.1080.mp4, day.720.mp4, night.…, rain-day.…, rain-night.… (mỗi biến thể cần một ảnh và ít nhất một video). Tệp chỉ được lưu trong trình duyệt của thiết bị này: không tải lên đâu, không đồng bộ sang máy khác, mỗi máy tự nhập.',
   'sceneImport.pick': 'Chọn tệp cảnh…',
   'sceneImport.pickAgain': 'Chọn lại',
   'sceneImport.found': 'Nhận ra {files} tệp. Biến thể: {variants}.',
@@ -528,6 +526,33 @@ export const vi = {
   'sceneImport.err.tooBig': 'Có tệp lớn hơn 80 MB, quá lớn để nhập.',
   'sceneImport.err.total': 'Tổng dung lượng các tệp vượt 250 MB, quá lớn để nhập.',
   'sceneImport.err.save': 'Không lưu được cảnh vào trình duyệt (hết dung lượng hoặc bị chặn lưu trữ).',
+  'sceneImport.hint':
+    'Chọn các tệp ảnh và video của cảnh. Tệp chỉ được lưu trong trình duyệt của thiết bị này: không tải lên đâu, không đồng bộ, mỗi máy tự nhập.',
+  'sceneHelp.link': 'Cách chuẩn bị tệp cảnh',
+  'sceneHelp.title': 'Chuẩn bị tệp cho cảnh của bạn',
+  'sceneHelp.close': 'Đóng',
+  'sceneHelp.intro':
+    'Mỗi cảnh gồm vài cặp ảnh + video. App nhận ra tệp theo tên, nên bạn chỉ cần đặt đúng tên rồi chọn tất cả các tệp cùng lúc.',
+  'sceneHelp.required.title': 'Bắt buộc (tối thiểu)',
+  'sceneHelp.required.text':
+    'Một cặp cho ban ngày: day.webp (ảnh) và day.mp4 (video). Chỉ cần vậy là cảnh dùng được.',
+  'sceneHelp.recommended.title': 'Nên có',
+  'sceneHelp.recommended.text':
+    'Cặp cho ban đêm: night.webp và night.mp4. Cặp cho trời mưa: rain-day.webp + rain-day.mp4 và rain-night.webp + rain-night.mp4; khi bạn kéo âm mưa lên, cảnh chuyển sang đó. Thiếu biến thể nào thì app giữ cảnh ngày thay vào.',
+  'sceneHelp.quality.title': 'Hai chất lượng video (không bắt buộc)',
+  'sceneHelp.quality.text':
+    'Thêm đuôi .1080 cho máy tính và tablet, .720 cho điện thoại (nhẹ hơn), ví dụ day.1080.mp4 và day.720.mp4. Chỉ có một video thì cứ đặt day.mp4. Tệp .2160 (4K) sẽ bị bỏ qua.',
+  'sceneHelp.format.title': 'Định dạng nên dùng',
+  'sceneHelp.format.video':
+    'Video MP4 (H.264), tỉ lệ 16:9, nên bỏ tiếng, dài 8 đến 30 giây, đầu và cuối nối liền để lặp không giật.',
+  'sceneHelp.format.poster':
+    'Ảnh .webp cùng tỉ lệ với video, là khung hình đầu tiên (hiện trước khi video tải xong và khi bật tiết kiệm pin).',
+  'sceneHelp.format.size': 'Mỗi tệp tối đa 80 MB, cả cảnh tối đa 250 MB.',
+  'sceneHelp.example.title': 'Ví dụ',
+  'sceneHelp.example.minimal': 'Tối thiểu (2 tệp)',
+  'sceneHelp.example.full': 'Đầy đủ (12 tệp)',
+  'sceneHelp.where':
+    'Điện thoại và tablet: chép các tệp sang máy trước, rồi chọn nhiều tệp cùng lúc trong hộp chọn. Mỗi thiết bị nhập một lần.',
 } as const;
 
 export type MessageKey = keyof typeof vi;

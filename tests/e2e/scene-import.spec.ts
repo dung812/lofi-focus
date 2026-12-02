@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -199,4 +199,88 @@ test('đổi sang tiếng Anh thì nhãn nhập cảnh đổi theo; vùng chạm
   const en = page.getByRole('dialog', { name: 'Choose a scene' });
   await expect(en.getByRole('heading', { name: 'Import a scene from files' })).toBeVisible();
   await expect(en.getByRole('button', { name: 'Choose scene files…' })).toBeVisible();
+});
+
+test('hộp hướng dẫn "Cách chuẩn bị tệp cảnh": mở giữa màn hình, nói rõ tệp bắt buộc và ví dụ, đóng bằng nút / Esc / bấm ra ngoài', async ({
+  page,
+}) => {
+  await start(page, { mix: DRY });
+  const dialog = await openScenes(page);
+  const link = dialog.getByRole('button', { name: 'Cách chuẩn bị tệp cảnh' });
+  await expect(link).toBeVisible();
+  await link.click();
+
+  const help = page.getByTestId('scene-import-help');
+  await expect(help).toBeVisible();
+  await expect(help.getByRole('heading', { name: 'Chuẩn bị tệp cho cảnh của bạn' })).toBeVisible();
+  await expect(help).toContainText('Bắt buộc (tối thiểu)');
+  await expect(help).toContainText('day.webp (ảnh) và day.mp4 (video)');
+  await expect(help).toContainText('.2160 (4K) sẽ bị bỏ qua');
+  await expect(help.getByTestId('scene-help-minimal').locator('li')).toHaveText(['day.webp', 'day.mp4']);
+  await expect(help.getByTestId('scene-help-full').locator('li')).toHaveCount(12);
+  // it is in the middle of the window and fits inside it
+  const box = (await help.boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 0.5);
+  expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 0.5);
+  expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(2);
+  await expect(help.getByRole('button', { name: 'Đóng' }).first()).toBeFocused(); // focus moved into the dialog
+
+  // Esc closes the help only (the scene panel stays), and the link gets the focus back
+  await page.keyboard.press('Escape');
+  await expect(help).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(link).toBeFocused();
+
+  // the close button and a tap outside close it as well
+  await link.click();
+  await page.getByTestId('scene-import-help').getByRole('button', { name: 'Đóng' }).last().click();
+  await expect(page.getByTestId('scene-import-help')).toHaveCount(0);
+  await link.click();
+  await page.mouse.click(3, 3);
+  await expect(page.getByTestId('scene-import-help')).toHaveCount(0);
+});
+
+test('hộp hướng dẫn có tiếng Anh và nội dung cuộn được khi màn hình thấp', async ({ page }) => {
+  await start(page, { mix: DRY });
+  await dockButton(page, 'Cài đặt').click();
+  await page.getByRole('dialog').getByRole('radio', { name: 'English' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Scenes', exact: true }).click();
+  await page.getByRole('button', { name: 'How to prepare the scene files' }).click();
+  const help = page.getByTestId('scene-import-help');
+  await expect(help.getByRole('heading', { name: 'Prepare the files for your scene' })).toBeVisible();
+  await expect(help).toContainText('Required (the minimum)');
+  await expect(help).toContainText('.2160 (4K) files are ignored');
+  // the last paragraph is reachable by scrolling, whatever the height of the window
+  await help.getByText('Each device imports once.').scrollIntoViewIfNeeded();
+  await expect(help.getByText('Each device imports once.')).toBeInViewport();
+});
+
+test('nhập cảnh với tên đơn giản day.mp4 / night.mp4 (một chất lượng video, tệp 4K bị bỏ qua) hoạt động', async ({
+  page,
+}) => {
+  const errors = await start(page, { mix: DRY });
+  const read = (name: string) => readFileSync(join(SAMPLE, name));
+  const dialog = await openScenes(page);
+  await dialog.getByTestId('scene-import-input').setInputFiles([
+    { name: 'day.webp', mimeType: 'image/webp', buffer: read('day.webp') },
+    { name: 'day.mp4', mimeType: 'video/mp4', buffer: read('day.720.mp4') },
+    { name: 'night.webp', mimeType: 'image/webp', buffer: read('night.webp') },
+    { name: 'night.mp4', mimeType: 'video/mp4', buffer: read('night.720.mp4') },
+    { name: 'day.2160.mp4', mimeType: 'video/mp4', buffer: read('day.720.mp4') },
+  ]);
+  await expect(dialog.getByTestId('scene-import-found')).toContainText('Nhận ra 4 tệp');
+  await expect(dialog.getByTestId('scene-import-found')).toContainText('ngày, đêm');
+  await dialog.getByLabel('Tên cảnh').fill('Cảnh đơn giản');
+  await dialog.getByRole('button', { name: 'Nhập cảnh' }).click();
+  await expect(imported(dialog).filter({ hasText: 'Cảnh đơn giản' })).toBeVisible();
+  await expect.poll(() => shownVideo(page), { timeout: 10_000 }).toMatch(/^blob:/);
+  const night = await shownVideo(page);
+  await dialog.getByRole('button', { name: 'Đóng' }).click();
+  await dockButton(page, 'Đổi ngày / đêm').click();
+  await expect.poll(() => shownVideo(page), { timeout: 10_000 }).not.toBe(night);
+  expect(errors.filter((e) => !/favicon/.test(e))).toEqual([]);
 });

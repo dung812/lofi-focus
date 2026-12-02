@@ -420,3 +420,10 @@ For scenes that must never be on the server (the classic "Chill Vibes", personal
   when the build has a single scene.
 - **To use the classic scene on a device**: choose the 12 files of `public/assets/scenes/chill-vibes/` (they stay in the repository for local
   use; on a phone, copy that folder to the phone first). A scene imported this way has a centred crop (`50% 50%`).
+
+- **File names and the help dialog.** A variant is complete with a picture and one video: `day.webp` + `day.mp4` is enough (a plain `.mp4` serves
+  every screen); `.1080.mp4` / `.720.mp4` are optional per-screen qualities and win over the plain one for their own screen; `.2160.mp4` and any
+  other file are ignored. A link above the picker ("Cách chuẩn bị tệp cảnh", `lib/scene/SceneImportHelp.svelte`) opens a dialog in the middle of the
+  window that explains the required files, the recommended ones, the formats, the limits and gives a minimum and a complete example. The dialog is
+  moved to `<body>` (a `position: fixed` element inside the animated side panel would be centred in the panel); Esc closes only it, in the capture
+  phase, and the focus goes back to the link.

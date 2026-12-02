@@ -151,3 +151,35 @@ describe('sceneFromImport', () => {
     expect(s.thumb).toBe('blob:n');
   });
 });
+
+describe('one plain video per variant (day.mp4)', () => {
+  it('"day.webp + day.mp4" is a complete variant, and it plays on every screen', () => {
+    const p = planSceneImport([f('day.webp'), f('day.mp4'), f('night.webp'), f('night.mp4')]);
+    expect(p.ok).toBe(true);
+    if (p.ok) {
+      expect(p.variants).toEqual(['day', 'night']);
+      expect(p.files.map((x) => x.key).sort()).toEqual(['day.mp4', 'day.webp', 'night.mp4', 'night.webp']);
+    }
+    const scene = sceneFromImport({ id: 'i', name: 'N' }, { 'day.webp': 'blob:p', 'day.mp4': 'blob:v' });
+    expect(scene.variants.day).toEqual({ src1080: 'blob:v', src720: 'blob:v', poster: 'blob:p' });
+  });
+
+  it('a specific quality wins over the plain one for its own screen; 4K files are ignored', () => {
+    const scene = sceneFromImport(
+      { id: 'i', name: 'N' },
+      { 'day.webp': 'blob:p', 'day.mp4': 'blob:any', 'day.1080.mp4': 'blob:hd' },
+    );
+    expect(scene.variants.day).toEqual({ src1080: 'blob:hd', src720: 'blob:any', poster: 'blob:p' });
+    const p = planSceneImport([f('day.webp'), f('day.mp4'), f('day.2160.mp4', 5000)]);
+    expect(p.ok).toBe(true);
+    if (p.ok) {
+      expect(p.files.map((x) => x.key).sort()).toEqual(['day.mp4', 'day.webp']);
+      expect(p.ignored).toEqual(['day.2160.mp4']);
+    }
+  });
+
+  it('the minimum is a picture and a video; a video alone is not a scene', () => {
+    expect(planSceneImport([f('day.webp'), f('day.mp4')]).ok).toBe(true);
+    expect(planSceneImport([f('day.mp4')])).toEqual({ ok: false, error: 'sceneImport.err.noVariant' });
+  });
+});

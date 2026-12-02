@@ -164,3 +164,6 @@ Subjective, tunable defaults (decide after listening): master 70, music 60, firs
     that line: "lỗi giải mã" confirms the cause found (Chrome's GPU process restarted under the video).
 43. **If it still freezes** (it should not): before reloading, open `chrome://media-internals` in a new tab, Players, the
     `.mp4` with the highest number, and send the red lines of its log, plus the Device check line.
+44. **Help dialog.** Scenes, "Cách chuẩn bị tệp cảnh": a dialog opens in the middle of the screen (also on the S24 and the MatePad, portrait and
+    landscape) and its text scrolls when the window is short. Is the explanation clear enough to prepare a scene without help? Import a scene made
+    of just `day.webp` + `day.mp4` to check the minimum works.
